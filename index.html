@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>レストラン予約台帳</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;margin:0;background:#fff;color:#2b3440;font-size:14px;line-height:1.55}
+header{background:#fff;color:#111;padding:12px 16px 4px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{font-size:19px;margin:0;letter-spacing:.08em}
+header .mode{font-size:12px;color:#555;font-weight:700}
+header #userLabel{font-size:12px}
+nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:6px 16px 0;background:#fff}
+button{font:inherit;padding:7px 16px;border:1px solid #c3ccd8;background:#fff;border-radius:8px;cursor:pointer;font-weight:600;color:#2b3440}
+button:hover{background:#f2f5f9}
+button:disabled{opacity:.65;cursor:wait}
+button.saving{position:relative}
+button.saved-ok{background:#1e7d32!important;color:#fff!important;border-color:#1e7d32!important}
+button.dirty{ background:#e65100!important;color:#fff!important;border-color:#bf360c!important;box-shadow:0 0 0 3px rgba(230,81,0,.35)}
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);z-index:9999;background:#1e7d32;color:#fff;font-weight:800;font-size:16px;padding:14px 30px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.error{background:#b00020}
+#ukeshoDirtyNote{color:#bf360c;font-weight:800}
+button.primary{background:#1f3a5f;color:#fff;border-color:#1f3a5f}
+button.danger{background:#fff;color:#b03a3a;border-color:#e0b4b4}
+button.small{padding:4px 14px;font-size:13px;border-radius:7px}
+button.tab{border-radius:10px 10px 0 0;border-bottom:none;background:#f2f5f9;padding:9px 20px;color:#5a6a7d}
+button.tab.active{background:#fff;color:#1f3a5f;box-shadow:inset 0 -3px 0 #1f3a5f}
+.badge{display:inline-block;background:#c00;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:5px;vertical-align:1px}
+main{padding:18px 20px 32px;max-width:1560px;margin:auto;background:#fff;min-height:70vh;border-top:1px solid #d7dee8}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}
+.toolbar .spacer{flex:1}
+input,select,textarea{font:inherit;padding:7px 10px;border:1px solid #c3ccd8;border-radius:8px;background:#fff;max-width:100%;color:#2b3440}
+h2.sheet-title{font-size:19px;margin:6px 0 2px;letter-spacing:.05em;font-weight:600}
+.updated{font-size:12.5px;font-weight:700;text-align:right;margin:0 0 6px}
+table{border-collapse:collapse;background:#fff;width:100%}
+th,td{border:1px solid #d7dee8;padding:7px 9px;vertical-align:middle;word-break:break-word;overflow-wrap:anywhere}
+th{background:#e8edf3;font-weight:600;text-align:center;color:#41536a}
+.scroll{overflow-x:auto;border:1px solid #d7dee8;border-radius:10px}
+.scroll table{border:none}
+/* 月間表 */
+.month{font-size:11px;table-layout:fixed;width:100%;min-width:1200px}
+.month th,.month td{height:54px;vertical-align:top;padding:3px}
+.month th.date{background:#eef2f7;cursor:pointer;font-weight:700;height:46px;vertical-align:middle;text-align:center;padding:4px 0;line-height:1;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;box-sizing:border-box}
+.month th.date .dnum{display:block;font-size:13px;font-weight:800;line-height:16px;height:16px;white-space:nowrap}
+.month th.date .dow{display:block;font-size:9.5px;font-weight:600;color:#41536a;line-height:14px;height:14px;white-space:nowrap;word-break:keep-all;overflow-wrap:normal}
+.month th.date.sat{background:#dbe7f5}.month th.date.sun{background:#f6dddd}
+.month th.today{box-shadow:inset 0 0 0 3px #c00;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.month td.slotcell,.month th.slotcell{width:42px;text-align:center;vertical-align:middle;background:#f7f9fb}
+.month td.venuecell,.month th.venuecell{width:96px;text-align:center;vertical-align:middle;background:#f2f5f9;font-weight:700;font-size:13px}
+.month td.total,.month th.total{width:50px;text-align:center;vertical-align:middle;font-size:14px;background:#f7f9fb}
+.month .entry{font-weight:700;line-height:1.35;cursor:pointer;border-radius:4px;padding:1px 2px}.month .entry:hover{background:#fff3b0;text-decoration:underline}
+.month tr.slot-total td{background:#eef2f7;font-weight:700;text-align:center;height:30px}
+.month .entry .n{font-weight:800;white-space:nowrap}
+.month .flag{display:block;font-weight:700;text-align:center;border:1px solid #d7c46a;border-radius:6px;padding:1px 2px;margin-bottom:2px;font-size:11px}
+.month .flag.stop{background:#f7b500;border-color:#d99a00;color:#1a1a1a}.month .flag.charter{background:#e05252;border-color:#c23b3b;color:#fff}
+/* 昼夜バッジ・帯・境目 */
+.slothead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 8px}
+.slothead .spacer{flex:1}
+.slot-count{font-size:14px;color:#41536a}
+.band-btns{display:flex;align-items:center;gap:0}
+.band-btns .band-label{margin-right:8px;color:#41536a}
+.band-btns button{border-radius:0;margin-left:-1px;padding:7px 18px;background:#fff}
+.band-btns button:first-of-type{border-radius:8px 0 0 8px}
+.band-btns button:last-of-type{border-radius:0 8px 8px 0}
+.band-btns button.on-normal{background:#1f3a5f;color:#fff;border-color:#1f3a5f;position:relative}
+.band-btns button.on-stop{background:#f7b500;border-color:#d99a00;color:#1a1a1a;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.band-btns button.on-charter{background:#e05252;border-color:#c23b3b;color:#fff;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.slotbadge{display:inline-block;padding:6px 34px;border-radius:10px;font-weight:700;font-size:19px;border:2px solid #c9a227;letter-spacing:.35em;text-indent:.35em;line-height:1.3}
+.slotbadge.lunch{background:#f7c948;color:#3a2f00}
+.slotbadge.dinner{background:#1f3a5f;color:#fff;border-color:#1f3a5f}
+.band-stop{background:#f7b500;color:#1a1a1a;border:none;border-radius:6px;padding:10px 14px;font-weight:800;margin:2px 0 10px;font-size:17px;text-align:center;letter-spacing:.55em;text-indent:.55em}
+.band-charter{background:#e05252;color:#fff;border:none;border-radius:6px;padding:10px 14px;font-weight:800;margin:2px 0 10px;font-size:17px;text-align:center;letter-spacing:.55em;text-indent:.55em}
+.divider{height:22px;background:#fff;border-top:4px solid #41536a;margin:26px 0 6px}
+/* 日別表 */
+.day{font-size:14px;table-layout:fixed;border-radius:10px;overflow:hidden}
+.day th{height:38px;background:#e8edf3}
+.day td{height:52px}
+.day td.venue{width:92px;background:#f2f5f9;font-weight:700;font-size:15px;padding-left:14px}
+.day col.c-venue{width:92px}.day col.c-time{width:76px}.day col.c-name{width:24%}
+.day col.c-count{width:64px}.day col.c-content{width:18%}.day col.c-ukesho{width:76px}
+.day col.c-received{width:104px}.day col.c-booker{width:13%}.day col.c-contact{width:15%}.day col.c-receiver{width:84px}
+.day td.time,.day td.count,.day td.received,.day td.receiver{text-align:center}
+.day td.name{font-weight:600;font-size:15px}
+.day td.count{font-weight:700;font-size:15px}
+.day tr.cancelled td{color:#9aa7b8;background:#f7f9fb;text-decoration:line-through}
+.day tr.cancelled td.venue{text-decoration:none}
+.day .cancel-mark{font-weight:700;color:#b03a3a;text-decoration:none;display:inline-block}
+
+.day-cols{font-size:13px;table-layout:fixed;width:100%}
+.day-cols th.venue-head{background:#eee;font-size:15px;height:38px}
+.day-cols td.venue-col{vertical-align:top;height:190px;padding:0}
+.day-cols .vempty{height:100%}
+.vres{padding:7px 8px;border-bottom:1.5px dashed #999}
+.vres:last-child{border-bottom:none}
+.vres .vtime{font-weight:800}
+.vres .vname{font-weight:800;font-size:15px;line-height:1.35}
+.vres .vcount{font-weight:800}
+.vres .vmeta{font-size:12px;line-height:1.5}
+.vres.cancelled{color:#777;background:#f0f0f0;text-decoration:line-through}
+.day td.op{text-align:center}
+.day td.op button{display:block;width:100%;margin:3px 0;padding:6px 8px}
+.day td.op button.ukesho-btn{background:#1f3a5f;color:#fff;border-color:#1f3a5f}
+.day-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
+.day-toolbar .sheet-title{margin:0 0 0 8px}
+.day-cards{display:none}
+.res-card{border:1px solid #d7dee8;border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff}
+.res-card .rc-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.res-card .rc-venue{background:#f2f5f9;border:1px solid #d7dee8;border-radius:8px;font-weight:700;padding:2px 12px}
+.res-card .rc-name{font-weight:800;font-size:16px}
+.res-card.cancelled{opacity:.6;background:#f0f0f0}
+.res-card dl{display:grid;grid-template-columns:76px 1fr;gap:2px 8px;margin:8px 0 4px}
+.res-card dt{font-weight:800;color:#333}.res-card dd{margin:0}
+dialog{width:min(920px,96vw);max-height:92vh;overflow:auto;border:1px solid #d7dee8;border-radius:14px;padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+label{display:block;font-weight:700;margin:6px 0}
+label input,label select,label textarea{width:100%;margin-top:3px;font-weight:400}
+fieldset{border:1px solid #d7dee8;border-radius:12px;margin:16px 0;padding:12px 16px}
+legend{font-weight:700;font-size:16px;padding:0 8px}
+/* 予約フォーム */
+#resDialog{padding:22px 22px 0}
+#resDialog .form-lead{margin:0 0 6px;color:#41536a;font-size:13px}
+.form-group{border:1px solid #d7dee8;border-radius:12px;margin:14px 0;padding:6px 16px 14px;background:#fbfcfe}
+.form-group>h3{font-size:15px;margin:10px 0 2px;color:#1f3a5f;display:flex;align-items:center;gap:8px}
+.form-group>h3 .step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1f3a5f;color:#fff;font-size:13px;flex:none}
+.form-group .group-note{margin:0 0 4px;font-size:12.5px;color:#5a6a7d}
+.req{display:inline-block;background:#c00;color:#fff;border-radius:4px;font-size:11px;font-weight:700;padding:0 6px;margin-left:6px;vertical-align:2px}
+.hint{display:block;font-size:12px;font-weight:400;color:#5a6a7d;margin-top:2px}
+.unit-wrap{display:flex;align-items:center;gap:6px;margin-top:3px}
+.unit-wrap input{flex:1;min-width:0;margin-top:0}
+.unit{font-weight:700;color:#41536a;flex:none}
+label.field-err input,label.field-err select{border-color:#c00;background:#fdf2f2}
+details.ukesho-details{border:1px solid #d7dee8;border-radius:12px;margin:14px 0;padding:6px 16px 14px;background:#fbfcfe}
+details.ukesho-details>summary{font-size:15px;font-weight:700;color:#1f3a5f;cursor:pointer;padding:8px 0;list-style-position:outside}
+details.ukesho-details>summary .step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1f3a5f;color:#fff;font-size:13px;margin-right:8px;vertical-align:-5px}
+.ukesho-subhead{font-size:14px;font-weight:700;color:#1f3a5f;margin:16px 0 2px;padding-bottom:3px;border-bottom:2px solid #d7dee8}
+.form-actions{position:sticky;bottom:0;background:#fff;border-top:1px solid #d7dee8;margin:16px -22px 0;padding:12px 22px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.form-actions .spacer{flex:1}
+.form-actions #resSave{padding:10px 34px;font-size:15px}
+@media(max-width:760px){
+ #resDialog .grid{grid-template-columns:1fr}
+ .form-actions #resSave{flex:1}
+}
+.err{color:#b00020;font-weight:800}.warn{color:#8a5a00;font-weight:800}.ok{color:#075e07;font-weight:800}
+.hidden{display:none!important}
+.note{font-size:12.5px;font-weight:700}
+/* 今日・明日／検索／集計／未記入／バックアップ／使い方 */
+.today-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.today-grid{grid-template-columns:1fr}}
+.today-box{border:1px solid #d7dee8;border-radius:14px;padding:14px 16px;background:#fbfcfe}
+.today-box h3{margin:0 0 8px;font-size:17px;color:#1f3a5f}
+.today-slot{margin:12px 0}
+.today-res{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid #d7dee8;border-radius:10px;background:#fff;padding:8px 10px;margin:6px 0}
+.today-res.cancelled{opacity:.6;background:#f0f0f0}
+.today-res .tname{font-weight:800;font-size:15px}
+.rc-venue{background:#f2f5f9;border:1px solid #d7dee8;border-radius:8px;font-weight:700;padding:2px 12px}
+.missing-mark{display:inline-block;background:#fff3e0;color:#bf360c;border:1px solid #e65100;border-radius:999px;font-size:11.5px;font-weight:800;padding:0 8px;margin-left:4px;vertical-align:1px}
+.ok-mark{display:inline-block;background:#e8f5e9;color:#1e7d32;border:1px solid #a5d6a7;border-radius:999px;font-size:11.5px;font-weight:800;padding:0 8px;margin-left:4px;vertical-align:1px}
+.day-summary{border:1px solid #d7dee8;border-radius:12px;background:#fbfcfe;padding:10px 14px;margin:8px 0 4px;font-size:14px}
+.day-summary b{color:#1f3a5f}
+.search-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.search-bar input{flex:1;min-width:220px;font-size:16px;padding:10px 14px}
+#backupNotice{border:2px solid #c9a227;background:#fffbe6;border-radius:12px;padding:12px 16px;margin:0 0 14px;font-weight:700}
+details.howto{border:1px solid #d7dee8;border-radius:12px;margin:22px 0 0;padding:6px 16px 12px;background:#fbfcfe}
+details.howto>summary{font-weight:700;color:#1f3a5f;cursor:pointer;padding:8px 0;font-size:15px}
+details.howto li{margin:4px 0}
+/* 受書（様式どおり：黒地ラベル・太罫線・直接記入） */
+#ukeshoView{background:#fff;padding:6px 2px;font-size:13px;color:#000;max-width:840px;margin:0 auto}
+#ukeshoView table{margin:0 0 10px;table-layout:fixed;border:2px solid #111;width:100%}
+#ukeshoView th,#ukeshoView td{font-weight:800;height:32px;border:1px solid #111;padding:3px 6px;vertical-align:middle}
+#ukeshoView .lbl{background:#111;color:#fff;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#ukeshoView .sublbl{background:#fff;text-align:center}
+#ukeshoView .vlabel{writing-mode:vertical-rl;letter-spacing:.5em;font-size:16px}
+#ukeshoView .note-line{font-size:11.5px;font-weight:800;text-align:center;margin:-6px 0 8px}
+#ukeshoView .sign-line{font-weight:800;text-align:right;margin:2px 0 8px;font-size:14px}
+#ukeshoView input,#ukeshoView textarea,#ukeshoView select{border:none;border-radius:0;padding:2px 3px;width:100%;font-weight:800;background:transparent;color:#000;font-size:13.5px}
+#ukeshoView input[type=number]{width:64px;text-align:right}
+#ukeshoView input.inline{width:auto}
+#ukeshoView input:focus,#ukeshoView textarea:focus,#ukeshoView select:focus{outline:2px dashed #1f3a5f;outline-offset:-2px;background:#fffbe6}
+#ukeshoView textarea{resize:vertical;min-height:30px}
+#ukeshoView .kitchen-head th{background:#111;color:#fff;height:24px;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.choice{display:inline-block;padding:1px 9px;margin:1px 2px;border:2px solid transparent;border-radius:999px;cursor:pointer;font-weight:800;background:none;color:#000}
+.choice:hover{background:#f2f2f2}
+.choice.sel{border-color:#111}
+@media(max-width:760px){
+ main{padding:10px}
+ .day-table-wrap{display:none}
+ .day-cards{display:block}
+ .month{min-width:1200px}
+ button.tab{padding:8px 12px}
+}
+@media print{
+ body{background:#fff;font-size:12px}
+ header,nav,.toolbar,.noprint,.print-bar,#printNotice,#backupNotice,#toast,button,details.howto{display:none!important}
+ main{padding:0;max-width:none;border-top:none;min-height:0}
+ section.view{display:none!important}
+ body[data-print="month"] #view-month,body[data-print="day"] #view-day,body[data-print="ukesho"] #view-ukesho{display:block!important}
+ .scroll{overflow:visible;border:none}
+ .month{font-size:8.5px}.month th,.month td{height:auto;min-height:30px;padding:2px}
+ 
+ .month th.date{min-width:0;width:auto;height:30px;padding:2px 0;line-height:1;white-space:nowrap}
+ .month th.date .dnum{font-size:9.5px;line-height:12px;height:12px}.month th.date .dow{font-size:8px;line-height:11px;height:11px;white-space:nowrap}
+ .month{min-width:0}
+ .month td.slotcell,.month th.slotcell{width:30px;min-width:30px}
+ .month td.venuecell,.month th.venuecell{width:64px;font-size:9.5px}
+ .month td.total,.month th.total{width:40px;min-width:40px;font-size:10px}
+ .day-table-wrap{display:block!important}.day-cards{display:none!important}
+ .day-toolbar button,.day-toolbar input{display:none!important}
+ .day{font-size:11.5px}.day td{height:36px}.day td.name{font-size:12.5px}
+ .slotbadge{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .band-stop,.band-charter,.month .flag{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #ukeshoView{border:none;padding:0;page:ukesho;font-size:11.5px;max-width:none}
+ #ukeshoView table{margin-bottom:7px}
+ #ukeshoView th,#ukeshoView td{height:26px;padding:2px 4px}
+ #ukeshoView input,#ukeshoView textarea,#ukeshoView select{background:transparent;border:none!important;outline:none;appearance:none;-webkit-appearance:none;font-size:12px}
+ #ukeshoView input[type=date]::-webkit-calendar-picker-indicator,#ukeshoView input[type=time]::-webkit-calendar-picker-indicator{display:none}
+ #ukeshoView .lbl,#ukeshoView .kitchen-head th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .choice{cursor:default}
+ @page{size:A4 landscape;margin:8mm}
+ @page ukesho{size:A4 portrait;margin:8mm}
+}
+</style>
+</head>
+<body data-print="day">
+<div id="toast" role="status" aria-live="polite"></div>
+<header><h1>レストラン予約台帳</h1><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span>
+<span style="flex:1"></span><button id="logoutBtn" class="small hidden">ログアウト</button></header>
+
+<section id="loginView" class="hidden" style="max-width:420px;margin:40px auto;background:#fff;padding:20px;border:1px solid #d7dee8;border-radius:14px">
+<h2>スタッフ共通ログイン</h2>
+<label>メールアドレス<input id="loginEmail" type="email" autocomplete="username"></label>
+<label>パスワード<input id="loginPass" type="password" autocomplete="current-password"></label>
+<button class="primary" id="loginBtn" style="width:100%">ログイン</button>
+<p class="err" id="loginErr"></p>
+<p class="note">ログイン情報はスタッフ以外に渡さないでください。</p>
+</section>
+
+<div id="appView" class="hidden">
+<nav>
+<button class="tab" data-tab="today">今日・明日</button>
+<button class="tab active" data-tab="month">月間表</button>
+<button class="tab" data-tab="day">日別表</button>
+<button class="tab" data-tab="search">検索</button>
+<button class="tab" data-tab="csv">CSV取り込み</button>
+<button class="tab" data-tab="history">変更履歴<span class="badge hidden" id="histBadge">0</span></button>
+<span style="flex:1"></span>
+<button id="addBtn" class="primary">＋ 予約を追加</button>
+</nav>
+<main>
+<div id="backupNotice" class="hidden noprint"></div>
+<section class="view hidden" id="view-today">
+<h2 class="sheet-title">今日・明日の予約</h2>
+<p class="note">朝礼・申し送り用の一覧です。予約から日別表・受書へ移動できます。</p>
+<div class="today-grid" id="todayGrid"></div>
+</section>
+
+<section class="view hidden" id="view-search">
+<h2 class="sheet-title">予約を検索</h2>
+<div class="search-bar"><input id="searchInput" type="search" placeholder="予約名称・予約者・連絡先で検索（例：懇親会）" autocomplete="off">
+<button id="searchClearBtn">クリア</button></div>
+<p class="note" id="searchCount">文字を入れると検索します。取消済みも区別して表示します。</p>
+<div id="searchResults"></div>
+</section>
+
+<section class="view" id="view-month">
+<div class="toolbar noprint"><button id="prevMonth">← 前月</button><input type="month" id="monthInput"><button id="nextMonth">翌月 →</button>
+<button onclick="printView('month')">月間表を印刷（A4横）</button></div>
+<h2 class="sheet-title" id="monthTitle"></h2><p class="updated" id="monthUpdated"></p><div class="scroll" id="monthTable"></div>
+</section>
+
+<section class="view hidden" id="view-day">
+<div class="day-toolbar"><button id="prevDay">← 前日</button><input type="date" id="dayInput"><button id="nextDay">翌日 →</button><button id="todayBtn">今日</button>
+<h2 class="sheet-title" id="dayTitle"></h2><span style="flex:1"></span>
+<button onclick="printView('day')">日別表を印刷（A4横）</button></div>
+<p class="updated" id="dayUpdated" style="display:none"></p><div id="dayTable"></div>
+</section>
+
+<section class="view hidden" id="view-history">
+<h2>変更履歴（3日で自動削除）</h2><p class="note">自分の変更も未読バッジに数えます。履歴を開くとバッジは消えます。</p>
+<div id="historyList"></div>
+</section>
+
+<section class="view hidden" id="view-csv">
+<h2>CSV取り込み</h2>
+<p>Shift_JIS / UTF-8 どちらでも読み込めます。Excelファイル（.xlsx）はCSV形式で保存し直してから取り込んでください。人数は合計1つの数字のみ（「10＋5」形式はエラー）。</p>
+<div class="toolbar"><input type="file" id="csvFile" accept=".csv,text/csv"><button id="sampleCsvBtn">サンプルCSVをダウンロード</button>
+<button id="exportCsvBtn">現在の予約をCSV書き出し（バックアップ）</button></div>
+<p class="note" id="backupStatus"></p>
+<div id="csvPreview"></div>
+</section>
+
+
+<section class="view hidden" id="view-ukesho">
+<div class="toolbar noprint"><button id="ukeshoBack">← 日別表に戻る</button>
+<button class="primary" id="ukeshoSave">記入内容を保存</button><span id="ukeshoDirtyNote" class="hidden">未保存の変更があります</span>
+<button onclick="printView('ukesho')">受書を印刷（A4縦）</button>
+<span class="note">欄を直接タップして記入できます。選択式はタップで○囲み（もう一度で解除）。</span></div>
+<p class="err" id="ukeshoErr"></p>
+<div id="ukeshoView"></div>
+</section>
+
+<details class="howto noprint">
+<summary>使い方：スマホのホーム画面に追加する</summary>
+<p>ホーム画面に追加すると、アプリのようにアイコンから開けます。</p>
+<p><b>iPhone（Safari）</b></p>
+<ol>
+<li>このページをSafariで開く</li>
+<li>画面下の共有ボタン（四角に上向き矢印）を押す</li>
+<li>「ホーム画面に追加」を選ぶ</li>
+<li>名前を確認して「追加」を押す</li>
+</ol>
+<p><b>Android（Chrome）</b></p>
+<ol>
+<li>このページをChromeで開く</li>
+<li>右上の「︙」メニューを押す</li>
+<li>「ホーム画面に追加」または「アプリをインストール」を選ぶ</li>
+<li>名前を確認して「追加」を押す</li>
+</ol>
+<p class="note">公開後のURL（GitHub Pages）を開いた状態で追加してください。プレビュー画面では追加できません。</p>
+</details>
+</main>
+</div>
+
+<dialog id="resDialog">
+<h2 id="resDialogTitle">予約</h2>
+<p class="form-lead">①〜③を入れて「保存」すれば登録できます。④受書用項目は後からでも大丈夫です（受書画面で直接記入もできます）。<span class="req">必須</span> は必ず入れてください。</p>
+<form id="resForm" method="dialog">
+<input type="hidden" id="f_id"><input type="hidden" id="f_version">
+<section class="form-group">
+<h3><span class="step">1</span>基本</h3>
+<p class="group-note">いつ・どこで開くか</p>
+<div class="grid">
+<label>日付<span class="req">必須</span><input type="date" id="f_date" required></label>
+<label>昼／夜<span class="req">必須</span><select id="f_slot"><option value="lunch">昼</option><option value="dinner">夜</option></select></label>
+<label>会場<span class="req">必須</span><select id="f_venue"></select></label>
+<label>時間<input type="time" id="f_time"><span class="hint">開始時刻。未定なら空欄でOK</span></label>
+</div>
+</section>
+<section class="form-group">
+<h3><span class="step">2</span>予約内容</h3>
+<p class="group-note">何の集まりで、何名か</p>
+<div class="grid">
+<label>予約名称（催名）<span class="req">必須</span><input id="f_name" required placeholder="例：○○会 懇親会"></label>
+<label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label>
+<label>内容<input id="f_content" placeholder="例：郷土料理コース"><span class="hint">コース名など、ひとことで</span></label>
+</div>
+</section>
+<section class="form-group">
+<h3><span class="step">3</span>受付情報</h3>
+<p class="group-note">誰から受けた予約か</p>
+<div class="grid">
+<label>予約者<input id="f_booker" placeholder="例：幹事の方のお名前"></label>
+<label>連絡先<input id="f_contact" placeholder="例：090-0000-0000"></label>
+<label>受付日<input type="date" id="f_received_date"><span class="hint">予約を受けた日</span></label>
+<label>受付（担当）<input id="f_receiver" placeholder="例：受付したスタッフ名"></label>
+</div>
+</section>
+<details class="ukesho-details" id="ukeshoDetails">
+<summary><span class="step">4</span><span id="ukeshoSummaryText">受書用項目を開く（任意）</span></summary>
+<p class="group-note">受書に載せる詳しい内容です。ここで入れなくても、保存後に日別表の「受書」ボタンから受書画面で直接記入できます。</p>
+<div id="ukeshoFormFields"></div>
+</details>
+<p class="err" id="resErr"></p>
+<div class="form-actions">
+<button type="button" id="resClose">閉じる（保存しない）</button>
+<span class="spacer"></span>
+<button type="button" id="resCancelBtn" class="danger hidden">この予約を取消</button>
+<button type="button" id="resRestoreBtn" class="hidden">取消を取り消す</button>
+<button type="button" class="primary" id="resSave">保存</button>
+</div>
+</form>
+</dialog>
+
+<script>
+/* ============================================================
+   設定：Supabaseプロジェクトを作ったら、ここに2つ入れてください。
+   SUPABASE_URL … Project URL（https://xxxx.supabase.co）
+   SUPABASE_PUBLISHABLE_KEY … publishable key（旧 anon key）
+   ★ secret key / service_role key は絶対に入れないでください。
+   未設定（空）の間はデモモード（この端末のlocalStorageのみ）で動きます。
+============================================================ */
+const CONFIG = {
+  SUPABASE_URL: "https://yhzxzxsfftbonfdqiask.supabase.co",
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_tkj52VGBPfUToLhzYdPcRQ_w0TnjfM6"
+};
+</script>
+<script>
+"use strict";
+const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当"];
+const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]]];
+const SLOTS=[["lunch","昼"],["dinner","夜"]];
+/* 受書用項目定義：key, ラベル, 種別(text/number/select/date/textarea), 選択肢 */
+const U_FIELDS=[
+ ["purpose","開催目的","text"],["contact2","連絡先2","text"],["bento_purpose","弁当・会議 目的","text"],["food_price","予算料理 単価（円）","number"],["drink_price","飲み放題 単価（円）","number"],
+ ["banquet_count","宴会 人数","number"],["bo_count","B/O 人数","number"],["meeting_count","会議のみ 人数","number"],["bento_count","弁当 個数","number"],
+ ["route","予約経路","select",["一般","関連会社","個人宿泊","旅行代理店宿泊"]],
+ ["course","コース","select",["郷土料理","折衷","松花堂","その他"]],["course_other","コース その他","text"],
+ ["serving","料理提供","select",["個々盛","卓盛","バイキング","その他"]],["serving_other","料理提供 その他","text"],
+ ["allergy","アレルギー","select",["なし","あり"]],["allergy_detail","アレルギー 対象項目","text"],
+ ["special","特記事項","textarea"],
+ ["layout","レイアウト","select",["貸切（全）","Aホール","Bホール","会議室","その他"]],["layout_other","レイアウト その他","text"],
+ ["sign","案内板","select",["なし","あり"]],["sign_text","案内板 表記","text"],["sign_note","案内板 備忘","text"],
+ ["reception","受付台","select",["なし","あり"]],["reception_seats","受付台 席数","text"],["reception_note","受付台 備忘","text"],
+ ["mic_count","マイク 本数","number"],["projector","プロジェクター","select",["なし","あり"]],["screen","スクリーン","select",["なし","あり"]],
+ ["setup_other","設営 その他","text"],["customer_request","お客様要望","textarea"],
+ ["other_note","その他＆備考（B/O、弁当等）","textarea"],
+ ["age_group","年齢層","text"],["gender_ratio","男女比","text"],["children","子供","text"],
+ ["payment","決済","select",["現金","クレジット","前受","宿泊込 売掛","請求書送付"]],["billing_to","請求先","text"],
+ ["final_check_date","最終確認日","date"],["final_checker","最終確認担当","text"],
+ ["kitchen_appetizer1","厨房確認 前菜1","text"],["kitchen_appetizer2","厨房確認 前菜2","text"],
+ ["kitchen_sashimi","厨房確認 刺身","text"],["kitchen_fried","厨房確認 揚げ物","text"],
+ ["kitchen_fish","厨房確認 魚料理","text"],["kitchen_meat","厨房確認 肉料理","text"],["kitchen_other","厨房確認 その他","text"]
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const uid=()=> (crypto.randomUUID?crypto.randomUUID():"id-"+Date.now()+"-"+Math.random().toString(16).slice(2));
+function fmtDate(ds){if(!ds)return"";const[y,m,d]=ds.split("-").map(Number);const w="日月火水木金土"[new Date(y,m-1,d).getDay()];return `${y}年${m}月${d}日（${w}）`}
+
+let sb=null, demoMode=!(CONFIG.SUPABASE_URL&&CONFIG.SUPABASE_PUBLISHABLE_KEY);
+let reservations=[], dayFlags=[], historyItems=[];
+let currentMonth=todayStr().slice(0,7), currentDay=todayStr(), currentUkeshoId=null, ukeshoDirty=false;
+
+/* ---------- データ層（デモ=localStorage / 本番=Supabase） ---------- */
+const LS_KEY="restaurant-ledger-demo-v1";
+function demoLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY))||{reservations:[],dayFlags:[],history:[]}}catch(e){return{reservations:[],dayFlags:[],history:[]}}}
+function demoSave(d){localStorage.setItem(LS_KEY,JSON.stringify(d))}
+async function loadAll(){
+  const cutoff=new Date(Date.now()-3*24*3600*1000).toISOString();
+  if(demoMode){
+    const d=demoLoad();
+    d.history=d.history.filter(h=>h.created_at>=cutoff); demoSave(d);
+    reservations=d.reservations; dayFlags=d.dayFlags; historyItems=d.history.sort((a,b)=>b.created_at.localeCompare(a.created_at));
+  }else{
+    const [r,f,h]=await Promise.all([
+      sb.from("reservations").select("*").order("date").order("time"),
+      sb.from("day_flags").select("*"),
+      sb.from("history").select("*").gte("created_at",cutoff).order("created_at",{ascending:false})
+    ]);
+    if(r.error)throw r.error; if(f.error)throw f.error; if(h.error)throw h.error;
+    reservations=r.data; dayFlags=f.data; historyItems=h.data;
+  }
+  renderAll();
+}
+async function addHistory(action,summary,reservationId){
+  const item={id:uid(),created_at:new Date().toISOString(),action,summary,reservation_id:reservationId||null};
+  if(demoMode){const d=demoLoad();d.history.push(item);demoSave(d)}
+  else{const{error}=await sb.from("history").insert(item);if(error)console.warn(error)}
+}
+async function saveReservation(rec,isNew,expectedVersion){
+  /* 戻り値: {ok} / {conflict:true,latest} */
+  if(demoMode){
+    const d=demoLoad();
+    if(isNew){d.reservations.push(rec)}
+    else{
+      const i=d.reservations.findIndex(x=>x.id===rec.id);
+      if(i<0||d.reservations[i].version!==expectedVersion)return{conflict:true,latest:d.reservations[i]||null};
+      d.reservations[i]=rec;
+    }
+    demoSave(d); return{ok:true};
+  }else{
+    if(isNew){const{error}=await sb.from("reservations").insert(rec);if(error)throw error;return{ok:true}}
+    const{data,error}=await sb.from("reservations").update(rec).eq("id",rec.id).eq("version",expectedVersion).select();
+    if(error)throw error;
+    if(!data||data.length===0){
+      const{data:latest}=await sb.from("reservations").select("*").eq("id",rec.id).single();
+      return{conflict:true,latest};
+    }
+    return{ok:true};
+  }
+}
+async function saveFlag(date,slot,type){ /* type=nullで解除 */
+  if(demoMode){
+    const d=demoLoad(); d.dayFlags=d.dayFlags.filter(f=>!(f.date===date&&f.slot===slot));
+    if(type)d.dayFlags.push({id:uid(),date,slot,type,version:1});
+    demoSave(d);
+  }else{
+    await sb.from("day_flags").delete().eq("date",date).eq("slot",slot);
+    if(type){const{error}=await sb.from("day_flags").insert({date,slot,type});if(error)throw error}
+  }
+}
+function flagFor(date,slot){return dayFlags.find(f=>f.date===date&&f.slot===slot)}
+function activeRes(){return reservations.filter(r=>r.status!=="cancelled")}
+</script>
+<script>
+/* ---------- 表示 ---------- */
+let toastTimer=null;
+function showToast(msg,isError){
+  const el=$("toast");
+  const dlg=$("resDialog");
+  /* dialog表示中は最前面レイヤーの中へ移さないと通知が見えない */
+  if(dlg&&dlg.open){if(el.parentNode!==dlg)dlg.appendChild(el)}
+  else if(el.parentNode!==document.body)document.body.appendChild(el);
+  el.textContent=msg;
+  el.classList.toggle("error",!!isError); el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove("show"),isError?5000:3000);
+}
+function btnBusy(btn,label){
+  if(!btn)return()=>{};
+  const orig=btn.textContent;
+  btn.disabled=true; btn.classList.add("saving"); btn.classList.remove("saved-ok");
+  btn.textContent=label||"保存中…";
+  return {
+    ok(doneLabel){
+      btn.classList.remove("saving"); btn.classList.add("saved-ok");
+      btn.textContent=doneLabel||"保存しました ✓";
+      setTimeout(()=>{btn.disabled=false;btn.classList.remove("saved-ok");btn.textContent=orig},1600);
+    },
+    fail(){
+      btn.disabled=false; btn.classList.remove("saving","saved-ok"); btn.textContent=orig;
+    }
+  };
+}
+function setUkeshoDirty(v){
+  ukeshoDirty=!!v;
+  const btn=$("ukeshoSave"), note=$("ukeshoDirtyNote");
+  if(btn)btn.classList.toggle("dirty",ukeshoDirty);
+  if(note)note.classList.toggle("hidden",!ukeshoDirty);
+}
+function renderAll(){renderToday();renderMonth();renderDay();renderHistory();updateBadge();renderBackup();if(!$("view-search").classList.contains("hidden"))renderSearch()}
+function updateBadge(){
+  const seen=localStorage.getItem("ledger-history-seen-at")||"";
+  const n=historyItems.filter(h=>h.created_at>seen).length;
+  const b=$("histBadge"); b.textContent=n>99?"99+":n; b.classList.toggle("hidden",n===0);
+}
+function goDay(ds){currentDay=ds;renderDay();switchTab("day")}
+/* 受書の未記入チェック（コース・アレルギー・決済など） */
+const UKESHO_REQUIRED=[["course","コース"],["serving","料理提供"],["allergy","アレルギー"],["payment","決済"],["route","予約経路"]];
+function ukeshoMissing(r){
+  if(!r||r.status==="cancelled")return[];
+  const u=r.ukesho||{};
+  return UKESHO_REQUIRED.filter(([k])=>!u[k]||String(u[k]).trim()==="").map(([,label])=>label);
+}
+function ukeshoMark(r){
+  if(r.status==="cancelled")return"";
+  const miss=ukeshoMissing(r);
+  return miss.length?`<span class="missing-mark" title="受書の未記入：${esc(miss.join("、"))}">受書未記入：${esc(miss.join("・"))}</span>`
+    :'<span class="ok-mark">受書記入済</span>';
+}
+function addDays(ds,n){const[y,m,d]=ds.split("-").map(Number);const dt=new Date(y,m-1,d+n);
+  return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0")}
+function renderToday(){
+  const box=$("todayGrid"); if(!box)return;
+  const days=[[todayStr(),"今日"],[addDays(todayStr(),1),"明日"]];
+  box.innerHTML=days.map(([ds,label])=>{
+    let inner=`<h3>${label}　${esc(fmtDate(ds))}</h3>`;
+    for(const[slot,slotLabel]of SLOTS){
+      const flag=flagFor(ds,slot);
+      const list=reservations.filter(r=>r.date===ds&&r.slot===slot)
+        .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
+      const act=list.filter(r=>r.status!=="cancelled");
+      const people=act.reduce((s,r)=>s+(+r.headcount||0),0);
+      inner+=`<div class="today-slot"><span class="slotbadge ${slot}" style="padding:3px 20px;font-size:15px">${slotLabel}</span>
+        <span class="slot-count"> ${act.length}件・${people}名</span>
+        <button class="small" onclick="goDay('${ds}')">日別表へ</button>`;
+      if(flag)inner+=flag.type==="stop"?'<div class="band-stop" style="margin-top:8px">予 約 S T O P</div>':'<div class="band-charter" style="margin-top:8px">貸 切</div>';
+      inner+=list.length?list.map(r=>{
+        const cancelled=r.status==="cancelled";
+        return `<div class="today-res ${cancelled?"cancelled":""}">
+          <span class="rc-venue">${esc(r.venue)}</span>
+          <span>${esc(r.time?r.time.slice(0,5):"")}</span>
+          <span class="tname">${esc(r.name)}</span>
+          ${r.headcount?`<b>${esc(r.headcount)}名</b>`:""}
+          ${cancelled?'<span class="cancel-mark">取消済</span>':ukeshoMark(r)}
+          <span style="flex:1"></span>
+          <button class="small" onclick="openRes('${r.id}')">変更</button>
+          <button class="small" onclick="openUkesho('${r.id}')">受書</button>
+        </div>`}).join("")
+        :'<p class="note">予約はありません。</p>';
+      inner+="</div>";
+    }
+    return `<div class="today-box">${inner}</div>`;
+  }).join("");
+}
+function renderSearch(){
+  const q=($("searchInput").value||"").trim().toLowerCase();
+  const box=$("searchResults"), cnt=$("searchCount");
+  if(!q){box.innerHTML="";cnt.textContent="文字を入れると検索します。取消済みも区別して表示します。";return}
+  const list=reservations.filter(r=>[r.name,r.booker,r.contact].some(v=>String(v||"").toLowerCase().includes(q)))
+    .sort((a,b)=>(a.date+String(a.time||"")).localeCompare(b.date+String(b.time||"")));
+  cnt.textContent=`「${$("searchInput").value.trim()}」の検索結果：${list.length}件`;
+  box.innerHTML=list.length?list.map(r=>{
+    const cancelled=r.status==="cancelled";
+    return `<div class="today-res ${cancelled?"cancelled":""}">
+      <span>${esc(fmtDate(r.date))}</span>
+      <span class="slotbadge ${r.slot}" style="padding:1px 14px;font-size:13px">${r.slot==="lunch"?"昼":"夜"}</span>
+      <span class="rc-venue">${esc(r.venue)}</span>
+      <span>${esc(r.time?r.time.slice(0,5):"")}</span>
+      <span class="tname">${esc(r.name)}</span>
+      ${r.headcount?`<b>${esc(r.headcount)}名</b>`:""}
+      ${r.booker?`<span>予約者：${esc(r.booker)}</span>`:""}
+      ${r.contact?`<span>連絡先：${esc(r.contact)}</span>`:""}
+      ${cancelled?'<span class="cancel-mark">取消済</span>':ukeshoMark(r)}
+      <span style="flex:1"></span>
+      <button class="small" onclick="goDay('${r.date}')">日別表</button>
+      <button class="small" onclick="openRes('${r.id}')">変更</button>
+      <button class="small" onclick="openUkesho('${r.id}')">受書</button>
+    </div>`}).join("")
+    :'<p class="note">見つかりませんでした。</p>';
+}
+/* バックアップ案内（週1回のCSV書き出し） */
+const BACKUP_KEY="ledger-last-csv-export";
+function renderBackup(){
+  const last=localStorage.getItem(BACKUP_KEY);
+  const status=$("backupStatus"), notice=$("backupNotice");
+  let days=null;
+  if(last)days=Math.floor((new Date(todayStr())-new Date(last))/86400000);
+  if(status)status.textContent=last?`バックアップ（CSV書き出し）の最終日：${fmtDate(last)}（${days}日前）`
+    :"バックアップ（CSV書き出し）はまだ記録がありません。週1回程度の書き出しをおすすめします。";
+  if(notice){
+    const need=!last||days>=7;
+    notice.classList.toggle("hidden",!need);
+    if(need)notice.innerHTML=`バックアップのおすすめ：${last?`前回のCSV書き出しから${days}日経っています。`:"CSV書き出しの記録がまだありません。"}`
+      +`週1回程度、CSVを書き出して保管してください。 `
+      +`<button class="small primary" onclick="exportCsv()">今すぐCSV書き出し</button> `
+      +`<button class="small" onclick="switchTab('csv')">CSV画面へ</button>`;
+  }
+}
+function renderMonth(){
+  $("monthInput").value=currentMonth;
+  const[y,m]=currentMonth.split("-").map(Number);
+  const days=new Date(y,m,0).getDate();
+  const today=todayStr();
+  $("monthTitle").textContent=`レストラン予約状況　${y}年${m}月`;
+  $("monthUpdated").textContent="更新日："+fmtDate(today);
+  let html='<table class="month"><tr><th class="slotcell">昼／夜</th><th class="venuecell">会場</th>';
+  for(let d=1;d<=days;d++){
+    const ds=`${currentMonth}-${String(d).padStart(2,"0")}`;
+    const dow=new Date(y,m-1,d).getDay();
+    const w="日月火水木金土"[dow];
+    html+=`<th class="date ${dow===0?"sun":dow===6?"sat":""} ${ds===today?"today":""}" onclick="goDay('${ds}')" title="この日の日別表へ"><span class="dnum">${d}</span><span class="dow">（${w}）</span></th>`;
+  }
+  html+='<th class="total">件数</th><th class="total">人数合計</th></tr>';
+  for(const[slot,slotLabel]of SLOTS){
+    let slotCnt=0,slotPeople=0;
+    MONTH_VENUES.forEach(([venueLabel,venues],vi)=>{
+      let cnt=0,people=0,cells="";
+      for(let d=1;d<=days;d++){
+        const ds=`${currentMonth}-${String(d).padStart(2,"0")}`;
+        const flag=flagFor(ds,slot);
+        const list=activeRes().filter(r=>r.date===ds&&r.slot===slot&&venues.includes(r.venue))
+          .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
+        cnt+=list.length; people+=list.reduce((sum,r)=>sum+(+r.headcount||0),0);
+        let cell="";
+        if(flag&&vi===0)cell+=flag.type==="stop"?'<span class="flag stop">予約STOP</span>':'<span class="flag charter">貸切</span>';
+        cell+=list.map(r=>`<div class="entry" onclick="openRes('${r.id}')" title="タップで変更">${esc(r.name)}${r.headcount?` <span class="n">${esc(r.headcount)}名</span>`:""}</div>`).join("");
+        cells+=`<td onclick="if(event.target===this)goDay('${ds}')">${cell}</td>`;
+      }
+      slotCnt+=cnt; slotPeople+=people;
+      const slotCell=vi===0?`<td class="slotcell" rowspan="${MONTH_VENUES.length+1}"><span class="slotbadge ${slot}" style="padding:3px 12px;font-size:15px">${slotLabel}</span></td>`:"";
+      html+=`<tr>${slotCell}<td class="venuecell">${venueLabel}</td>${cells}<td class="total"><b>${cnt}</b></td><td class="total"><b>${people}</b></td></tr>`;
+    });
+    let totalCells="";
+    for(let d=1;d<=days;d++){
+      const ds=`${currentMonth}-${String(d).padStart(2,"0")}`;
+      totalCells+=`<td></td>`;
+    }
+    html+=`<tr class="slot-total"><td class="venuecell">${slotLabel} 合計</td>${totalCells}<td class="total">${slotCnt}</td><td class="total">${slotPeople}</td></tr>`;
+  }
+  $("monthTable").innerHTML=html+"</table>";
+}
+function venueBlock(r){
+  const cancelled=r.status==="cancelled";
+  return `<div class="vres ${cancelled?"cancelled":""}">
+    <div><span class="vtime">${esc(r.time?r.time.slice(0,5):"")}</span>
+    <span class="vname">${esc(r.name)}</span>
+    ${r.headcount?`<span class="vcount">${esc(r.headcount)}名</span>`:""}
+    ${cancelled?'<span class="cancel-mark">取消済</span>':""}</div>
+    ${r.content?`<div>${esc(r.content)}</div>`:""}
+    <div class="vmeta">
+    ${r.received_date?`受付日：${esc(r.received_date)}<br>`:""}
+    ${r.booker?`予約者：${esc(r.booker)}<br>`:""}
+    ${r.contact?`連絡先：${esc(r.contact)}<br>`:""}
+    ${r.receiver?`受付：${esc(r.receiver)}<br>`:""}
+    ${r.ukesho&&Object.keys(r.ukesho).length?"受書：記入済":""}
+    </div>
+    <div class="toolbar noprint" style="margin:4px 0 0">
+      <button class="small" onclick="openRes('${r.id}')">変更</button>
+      <button class="small" onclick="openUkesho('${r.id}')">受書</button>
+    </div></div>`;
+}
+function resCard(r){
+  const cancelled=r.status==="cancelled";
+  return `<div class="res-card ${cancelled?"cancelled":""}">
+    <div class="rc-head"><span class="rc-venue">${esc(r.venue)}</span>
+    <span>${esc(r.time?r.time.slice(0,5):"")}</span>
+    <span class="rc-name">${esc(r.name)}</span>
+    ${r.headcount?`<b>${esc(r.headcount)}名</b>`:""}
+    ${cancelled?'<span class="cancel-mark">取消済</span>':ukeshoMark(r)}</div>
+    <dl>
+    ${r.content?`<dt>内容</dt><dd>${esc(r.content)}</dd>`:""}
+    ${r.received_date?`<dt>受付日</dt><dd>${esc(r.received_date)}</dd>`:""}
+    ${r.booker?`<dt>予約者</dt><dd>${esc(r.booker)}</dd>`:""}
+    ${r.contact?`<dt>連絡先</dt><dd>${esc(r.contact)}</dd>`:""}
+    ${r.receiver?`<dt>受付</dt><dd>${esc(r.receiver)}</dd>`:""}
+    </dl>
+    <div class="toolbar noprint" style="margin:4px 0 0">
+      <button class="small" onclick="openRes('${r.id}')">変更</button>
+      <button class="small" onclick="openUkesho('${r.id}')">受書</button>
+    </div></div>`;
+}
+function shortDate(ds){if(!ds)return"";const[y,m,d]=ds.split("-").map(Number);return m+"/"+d}
+function renderDay(){
+  $("dayInput").value=currentDay;
+  $("dayTitle").textContent=`レストラン予約表　${fmtDate(currentDay)}`;
+  let html="";
+  /* 人数の集計（昼／夜の合計と会場ごとの内訳） */
+  html+='<div class="day-summary noprint">'+SLOTS.map(([slot,slotLabel])=>{
+    const act=activeRes().filter(r=>r.date===currentDay&&r.slot===slot);
+    const people=act.reduce((s,r)=>s+(+r.headcount||0),0);
+    const byVenue=VENUES.map(v=>{
+      const l=act.filter(r=>r.venue===v);
+      return l.length?`${v} ${l.reduce((s,r)=>s+(+r.headcount||0),0)}名（${l.length}件）`:null;
+    }).filter(Boolean).join("／");
+    return `<div><b>${slotLabel} 合計 ${act.length}件・${people}名</b>${byVenue?`　内訳：${esc(byVenue)}`:""}</div>`;
+  }).join("")+"</div>";
+  SLOTS.forEach(([slot,slotLabel],idx)=>{
+    if(idx===1)html+='<div class="divider" aria-hidden="true"></div>';
+    const flag=flagFor(currentDay,slot);
+    const slotRes=activeRes().filter(r=>r.date===currentDay&&r.slot===slot);
+    const people=slotRes.reduce((s,r)=>s+(+r.headcount||0),0);
+    html+=`<div class="slothead"><span class="slotbadge ${slot}">${slotLabel}</span>
+      <span class="slot-count">${slotRes.length}件・${people}名</span><span class="spacer"></span>
+      <span class="band-btns noprint"><span class="band-label">帯：</span><button class="${!flag?"on-normal":""}" onclick="setFlag('${slot}',null,this)">通常</button><button class="${flag&&flag.type==="stop"?"on-stop":""}" onclick="setFlag('${slot}','stop',this)">予約STOP</button><button class="${flag&&flag.type==="charter"?"on-charter":""}" onclick="setFlag('${slot}','charter',this)">貸切</button></span></div>`;
+    if(flag)html+=flag.type==="stop"?'<div class="band-stop" role="status">予 約 S T O P</div>':'<div class="band-charter" role="status">貸 切</div>';
+    html+='<div class="day-table-wrap"><table class="day"><colgroup><col class="c-venue"><col class="c-time"><col class="c-name"><col class="c-count"><col class="c-content"><col class="c-ukesho"><col class="c-received"><col class="c-booker"><col class="c-contact"><col class="c-receiver"><col style="width:96px"></colgroup>'
+      +'<tr><th>会場</th><th>時間</th><th>予約名称</th><th>人数</th><th>内容</th><th>受書</th><th>受付日</th><th>予約者</th><th>連絡先</th><th>受付</th><th class="noprint">操作</th></tr>';
+    let cards="";
+    for(const v of VENUES){
+      const list=reservations.filter(r=>r.date===currentDay&&r.slot===slot&&r.venue===v)
+        .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
+      cards+=list.map(resCard).join("");
+      if(!list.length){
+        html+=`<tr><td class="venue">${v}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          <td class="op noprint"><button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></td></tr>`;
+      }else{
+        list.forEach((r,i)=>{
+          const cancelled=r.status==="cancelled";
+          html+=`<tr class="${cancelled?"cancelled":""}">
+            <td class="venue">${i===0?v:""}</td>
+            <td class="time">${esc(r.time?r.time.slice(0,5):"")}</td>
+            <td class="name">${esc(r.name)}${cancelled?' <span class="cancel-mark">取消済</span>':""}</td>
+            <td class="count">${r.headcount?esc(r.headcount)+"名":""}</td>
+            <td>${esc(r.content||"")}</td>
+            <td style="text-align:center">${cancelled?"":(ukeshoMissing(r).length?`<span class="missing-mark" title="受書の未記入：${esc(ukeshoMissing(r).join("、"))}">未記入</span>`:'<span class="ok-mark">済</span>')}</td>
+            <td class="received">${esc(shortDate(r.received_date))}</td>
+            <td>${esc(r.booker||"")}</td>
+            <td>${esc(r.contact||"")}</td>
+            <td class="receiver">${esc(r.receiver||"")}</td>
+            <td class="op noprint"><button class="small" onclick="openRes('${r.id}')">変更</button><button class="small ukesho-btn" onclick="openUkesho('${r.id}')">受書</button></td></tr>`;
+        });
+      }
+    }
+    html+='</table></div><div class="day-cards">'+(cards||'<p class="note">この区分の予約はありません。</p>')+"</div>";
+  });
+  $("dayTable").innerHTML=html;
+}
+async function setFlag(slot,type,btn){
+  const cur=flagFor(currentDay,slot);
+  if((cur?cur.type:null)===type)return;
+  const group=btn?btn.closest(".band-btns"):null;
+  const btns=group?[...group.querySelectorAll("button")]:[];
+  btns.forEach(b=>b.disabled=true);
+  const busy=btnBusy(btn,"保存中…");
+  try{
+    await saveFlag(currentDay,slot,type);
+    await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${type?(type==="stop"?"予約STOP":"貸切")+"を設定":"通常に戻した"}`);
+    await loadAll();
+    showToast("帯を保存しました ✓");
+  }catch(e){
+    btns.forEach(b=>b.disabled=false); busy.fail();
+    showToast("保存できませんでした："+(e.message||e),true);
+  }
+}
+async function toggleFlag(slot,type,btn){
+  const cur=flagFor(currentDay,slot);
+  const next=(cur&&cur.type===type)?null:type;
+  const busy=btnBusy(btn,"保存中…");
+  try{
+    await saveFlag(currentDay,slot,next);
+    await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${next?(type==="stop"?"予約STOP":"貸切")+"を設定":"帯を解除"}`);
+    await loadAll();
+    showToast("帯を保存しました ✓");
+  }catch(e){busy.fail();showToast("保存できませんでした："+(e.message||e),true)}
+}
+function renderHistory(){
+  $("historyList").innerHTML=historyItems.length?
+    "<table><tr><th>日時</th><th>内容</th></tr>"+
+    historyItems.map(h=>`<tr><td>${esc(new Date(h.created_at).toLocaleString("ja-JP"))}</td><td>${esc(h.summary)}</td></tr>`).join("")+"</table>"
+    :"<p>履歴はありません。</p>";
+}
+/* ---------- 印刷 ----------
+   通常のブラウザ表示（GitHub Pages公開後など）では従来どおり window.print()。
+   Museのプレビュー等の iframe 内では window.print() も新規タブも効かないため、
+   待ち時間を挟まず、押した瞬間に印刷用HTMLのダウンロードを開始し、案内も即時に出す
+   （保存したファイルをブラウザで開くと自動で印刷ダイアログが出る）。 */
+function buildPrintHtml(kind){
+  const titles={month:"月間表",day:"日別表",ukesho:"受書"};
+  const src=$("view-"+kind);
+  const clone=src.cloneNode(true);
+  clone.classList.remove("hidden");
+  /* 入力中の値（受書の直接記入など）を複製側へ反映 */
+  const srcFields=src.querySelectorAll("input,textarea,select");
+  const cloneFields=clone.querySelectorAll("input,textarea,select");
+  srcFields.forEach((f,i)=>{
+    const c=cloneFields[i]; if(!c)return;
+    if(f.tagName==="TEXTAREA")c.textContent=f.value;
+    else if(f.tagName==="SELECT")c.selectedIndex=f.selectedIndex;
+    else{c.setAttribute("value",f.value); if(f.checked)c.setAttribute("checked","");}
+  });
+  clone.querySelectorAll("[onclick]").forEach(el=>el.removeAttribute("onclick"));
+  clone.querySelectorAll(".noprint,.toolbar").forEach(el=>el.remove());
+  clone.querySelectorAll(".day-toolbar button,.day-toolbar input").forEach(el=>el.remove());
+  const css=document.querySelector("style").textContent;
+  return "<!DOCTYPE html>\n<html lang=\"ja\"><head><meta charset=\"UTF-8\">"+
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"+
+    "<title>"+titles[kind]+"（印刷用）</title><style>"+css+
+    "\nbody{margin:12px}.print-bar{margin:0 0 14px;padding:14px 16px;background:#fffbe6;border:2px solid #c9a227;border-radius:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}"+
+    ".print-bar button{font-size:20px;font-weight:700;padding:12px 36px;border-radius:10px;cursor:pointer}"+
+    ".print-bar .note{color:#1a1a1a;font-size:16px;font-weight:700;line-height:1.6}</style></head>"+
+    "<body data-print=\""+kind+"\">"+
+    "<div class=\"print-bar noprint\"><button class=\"primary\" onclick=\"window.print()\">印刷する</button>"+
+    "<span class=\"note\">このファイルをブラウザで開いたら、自動で印刷ダイアログが出ます。出ない場合は左の「印刷する」ボタンを押してください。"+
+    (kind==="ukesho"?"A4縦":"A4横")+"で印刷されます。</span></div>"+
+    clone.outerHTML+
+    "<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},300)});<\/script>"+
+    "</body></html>";
+}
+function printFileName(kind){
+  const titles={month:"月間表",day:"日別表",ukesho:"受書"};
+  let datePart="";
+  if(kind==="month")datePart=currentMonth||"";
+  else if(kind==="day")datePart=currentDay||"";
+  else{
+    const r=reservations.find(x=>x.id===currentUkeshoId);
+    datePart=(r&&r.date)||currentDay||"";
+  }
+  return titles[kind]+(datePart?"_"+datePart:"")+"_ブラウザで開いて印刷.html";
+}
+function downloadPrintHtml(html,kind){
+  const url=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+  const a=document.createElement("a");
+  a.href=url; a.download=printFileName(kind);
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+function showPrintNotice(html,kind){
+  let box=$("printNotice");
+  if(!box){
+    box=document.createElement("div"); box.id="printNotice";
+    box.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#fffbe6;border:2px solid #c9a227;border-radius:12px;padding:14px 16px;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px;line-height:1.6";
+    document.body.appendChild(box);
+  }
+  box.innerHTML="<strong>印刷用ファイルを保存しています。</strong>"+
+    "ダウンロードしたファイル「"+printFileName(kind)+"」を<b>ブラウザで開いてください</b>。自動で印刷ダイアログが出ます。"+
+    "公開後のURLではそのまま印刷できます。<br>"+
+    "<button class=\"primary\" id=\"printNoticeDl\" style=\"margin-top:8px\">もう一度保存</button> "+
+    "<button id=\"printNoticeClose\" style=\"margin-top:8px\">閉じる</button>";
+  $("printNoticeClose").onclick=()=>box.remove();
+  $("printNoticeDl").onclick=()=>downloadPrintHtml(html,kind);
+}
+function printView(kind){
+  document.body.dataset.print=kind;
+  let inFrame=false;
+  try{inFrame=(window.self!==window.top)}catch(e){inFrame=true}
+  if(!inFrame){window.print();return}
+  /* iframe内（プレビュー等）：新規タブの試行や待ち時間を挟まず、即ダウンロード＋即案内 */
+  const html=buildPrintHtml(kind);
+  showPrintNotice(html,kind);
+  downloadPrintHtml(html,kind);
+}
+</script>
+<script>
+/* ---------- 予約フォーム ---------- */
+/* 受書用項目のグループ分け・単位・入力例（データ項目名はU_FIELDSのまま） */
+const U_GROUPS=[
+ ["宴会内容",["purpose","contact2","route","course","course_other","serving","serving_other","allergy","allergy_detail","special","food_price","drink_price","banquet_count","bo_count","meeting_count","bento_count","bento_purpose"]],
+ ["レイアウト・設営",["layout","layout_other","sign","sign_text","sign_note","reception","reception_seats","reception_note","mic_count","projector","screen","setup_other","customer_request","other_note"]],
+ ["お客様情報・決済",["age_group","gender_ratio","children","payment","billing_to","final_check_date","final_checker"]],
+ ["厨房確認",["kitchen_appetizer1","kitchen_appetizer2","kitchen_sashimi","kitchen_fried","kitchen_fish","kitchen_meat","kitchen_other"]]
+];
+const U_UNITS={food_price:"円",drink_price:"円",banquet_count:"名",bo_count:"名",meeting_count:"名",bento_count:"個",mic_count:"本",reception_seats:"席"};
+const U_HINTS={
+ purpose:"例：歓送迎会",contact2:"連絡先が2つあるとき",route:"どこからの予約か",
+ course_other:"コースで「その他」のとき",serving_other:"料理提供で「その他」のとき",
+ allergy_detail:"アレルギー「あり」のとき、対象を記入",special:"受書の特記事項にそのまま出ます",
+ food_price:"1名あたり",drink_price:"1名あたり",banquet_count:"空欄なら人数合計が入ります",
+ bo_count:"B/Oは5名以上",bento_purpose:"弁当・会議のみの目的",
+ layout_other:"レイアウトで「その他」のとき",sign_text:"案内板「あり」のときの表記",
+ reception_seats:"受付台「あり」のとき",customer_request:"設営などお客様の希望",
+ other_note:"B/O・弁当など、その他の連絡事項",age_group:"例：30〜50代中心",
+ gender_ratio:"例：男性7・女性3",children:"例：小学生2名",billing_to:"請求書送付のときの宛先",
+ kitchen_appetizer1:"品名・材料など",kitchen_appetizer2:"品名・材料など",
+ kitchen_sashimi:"品名・材料など",kitchen_fried:"品名・材料など",
+ kitchen_fish:"品名・材料など",kitchen_meat:"品名・材料など",kitchen_other:"品名・材料など"
+};
+function uFieldHtml(key){
+  const f=U_FIELDS.find(x=>x[0]===key); if(!f)return"";
+  const[,label,type,opts]=f;
+  const hint=U_HINTS[key]?`<span class="hint">${U_HINTS[key]}</span>`:"";
+  const dispLabel=label.replace(/（円）$/,"");
+  if(type==="select")return `<label>${dispLabel}<select id="u_${key}"><option value="">選んでください</option>${opts.map(o=>`<option>${o}</option>`).join("")}</select>${hint}</label>`;
+  if(type==="textarea")return `<label>${dispLabel}<textarea id="u_${key}" rows="2"></textarea>${hint}</label>`;
+  const input=`<input id="u_${key}" type="${type==="date"?"date":type==="number"?"number":"text"}"${type==="number"?' inputmode="numeric" min="0"':""}>`;
+  const body=U_UNITS[key]?`<span class="unit-wrap">${input}<span class="unit">${U_UNITS[key]}</span></span>`:input;
+  return `<label>${dispLabel}${body}${hint}</label>`;
+}
+function buildFormFields(){
+  $("f_venue").innerHTML=VENUES.map(v=>`<option>${v}</option>`).join("");
+  const grouped=new Set(U_GROUPS.flatMap(g=>g[1]));
+  const rest=U_FIELDS.map(f=>f[0]).filter(k=>!grouped.has(k));
+  const groups=rest.length?[...U_GROUPS,["その他",rest]]:U_GROUPS;
+  $("ukeshoFormFields").innerHTML=groups.map(([title,keys])=>
+    `<h4 class="ukesho-subhead">${title}</h4><div class="grid">${keys.map(uFieldHtml).join("")}</div>`
+  ).join("");
+}
+function openRes(id,slot,venue){
+  const r=id?reservations.find(x=>x.id===id):null;
+  $("resDialogTitle").textContent=r?"予約を変更":"予約を追加";
+  $("resErr").textContent="";
+  $("f_id").value=r?r.id:""; $("f_version").value=r?r.version:"";
+  $("f_date").value=r?r.date:currentDay;
+  $("f_slot").value=r?r.slot:(slot||"lunch");
+  $("f_venue").value=r?r.venue:(venue||"A①");
+  $("f_time").value=r&&r.time?r.time.slice(0,5):"";
+  $("f_name").value=r?r.name:""; $("f_headcount").value=r&&r.headcount!=null?r.headcount:"";
+  $("f_content").value=r?r.content||"":""; $("f_received_date").value=r?r.received_date||"":todayStr();
+  $("f_booker").value=r?r.booker||"":""; $("f_contact").value=r?r.contact||"":""; $("f_receiver").value=r?r.receiver||"":"";
+  const u=(r&&r.ukesho)||{};
+  for(const[key]of U_FIELDS){const el=$("u_"+key); if(el)el.value=u[key]??""}
+  document.querySelectorAll("#resForm label.field-err").forEach(el=>el.classList.remove("field-err"));
+  $("ukeshoDetails").open=false;
+  const uCount=U_FIELDS.filter(([key])=>u[key]!=null&&String(u[key]).trim()!=="").length;
+  $("ukeshoSummaryText").textContent=uCount?`受書用項目を開く（入力済み${uCount}件）`:"受書用項目を開く（任意）";
+  $("resCancelBtn").classList.toggle("hidden",!r||r.status==="cancelled");
+  $("resRestoreBtn").classList.toggle("hidden",!r||r.status!=="cancelled");
+  $("resDialog").showModal();
+}
+function collectForm(){
+  const hcRaw=$("f_headcount").value.trim();
+  if(/[+＋]/.test(hcRaw))throw new Error("人数は「○＋○」ではなく合計1つの数字で入力してください。");
+  if(hcRaw&&!/^\d+$/.test(hcRaw))throw new Error("人数は数字のみで入力してください。");
+  const ukesho={};
+  for(const[key]of U_FIELDS){const v=$("u_"+key).value.trim(); if(v!=="")ukesho[key]=v}
+  return{
+    id:$("f_id").value||uid(),
+    date:$("f_date").value, slot:$("f_slot").value, venue:$("f_venue").value,
+    time:$("f_time").value||null, name:$("f_name").value.trim(),
+    headcount:hcRaw?parseInt(hcRaw,10):null, content:$("f_content").value.trim(),
+    received_date:$("f_received_date").value||null, booker:$("f_booker").value.trim(),
+    contact:$("f_contact").value.trim(), receiver:$("f_receiver").value.trim(),
+    status:"active", ukesho
+  };
+}
+async function persist(rec,isNew,expectedVersion,actionLabel){
+  rec.version=isNew?1:expectedVersion+1;
+  rec.updated_at=new Date().toISOString();
+  if(isNew)rec.created_at=rec.updated_at;
+  const res=await saveReservation(rec,isNew,expectedVersion);
+  if(res.conflict){
+    await loadAll();
+    alert("他の人が先に変更しました。最新の内容を表示します。もう一度確認してから保存してください。");
+    if(res.latest)openRes(res.latest.id);
+    return false;
+  }
+  await addHistory(actionLabel,`${actionLabel}：${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}${rec.headcount?" "+rec.headcount+"名":""}`,rec.id);
+  await loadAll();
+  return true;
+}
+function markFieldErr(id,on){
+  const el=$(id); if(el&&el.closest("label"))el.closest("label").classList.toggle("field-err",!!on);
+}
+async function onResSave(){
+  const saveBtn=$("resSave");
+  if(saveBtn.disabled)return;
+  $("resErr").textContent="";
+  let busy=null;
+  try{
+    const isNew=!$("f_id").value;
+    const required=[["f_date","日付"],["f_slot","昼／夜"],["f_venue","会場"],["f_name","予約名称（催名）"],["f_headcount","人数（合計のみ）"]];
+    const missing=required.filter(([id])=>!$(id).value.trim());
+    required.forEach(([id])=>markFieldErr(id,missing.some(m=>m[0]===id)));
+    if(missing.length){
+      $(missing[0][0]).focus();
+      throw new Error("必須項目が未入力です："+missing.map(m=>m[1]).join("、"));
+    }
+    let rec;
+    try{ rec=collectForm(); markFieldErr("f_headcount",false); }
+    catch(e){ markFieldErr("f_headcount",true); $("f_headcount").focus(); throw e; }
+    if(isNew||rec.date!==undefined){
+      const flag=flagFor(rec.date,rec.slot);
+      const existing=reservations.find(x=>x.id===rec.id);
+      const slotChanged=!existing||existing.date!==rec.date||existing.slot!==rec.slot;
+      if(flag&&slotChanged){
+        const label=flag.type==="stop"?"予約STOP":"貸切";
+        if(!confirm(`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「${label}」になっています。それでも登録しますか？`))return;
+      }
+    }
+    busy=btnBusy(saveBtn,"保存中…");
+    const ok=await persist(rec,isNew,parseInt($("f_version").value||"0",10),isNew?"予約追加":"予約変更");
+    if(ok){
+      busy.ok("保存しました ✓");
+      showToast("保存しました ✓");
+      setTimeout(()=>$("resDialog").close(),750);
+    }else{
+      busy.fail();
+      showToast("保存できませんでした：他の人が先に変更しています",true);
+    }
+  }catch(e){
+    if(busy)busy.fail();
+    $("resErr").textContent=e.message||String(e);
+    showToast("保存できませんでした："+(e.message||e),true);
+  }
+}
+async function onResStatus(status){
+  const id=$("f_id").value; const cur=reservations.find(x=>x.id===id); if(!cur)return;
+  const btn=status==="cancelled"?$("resCancelBtn"):$("resRestoreBtn");
+  if(btn&&btn.disabled)return;
+  const busy=btnBusy(btn,"保存中…");
+  try{
+    const rec={...cur,status};
+    const ok=await persist(rec,false,cur.version,status==="cancelled"?"予約取消":"取消を取消");
+    if(ok){
+      busy.ok("保存しました ✓");
+      showToast(status==="cancelled"?"予約を取消しました ✓":"取消を取り消しました ✓");
+      setTimeout(()=>$("resDialog").close(),750);
+    }else{
+      busy.fail();
+      showToast("保存できませんでした：他の人が先に変更しています",true);
+    }
+  }catch(e){
+    busy.fail();
+    $("resErr").textContent=e.message||String(e);
+    showToast("保存できませんでした："+(e.message||e),true);
+  }
+}
+</script>
+<script>
+/* ---------- 受書 ---------- */
+function choiceHtml(key,opts,val){
+  return opts.map(o=>`<button type="button" class="choice ${val===o?"sel":""}" data-choice="${key}" data-value="${esc(o)}">${esc(o)}</button>`).join("");
+}
+function uInput(key,val,type){return `<input data-u="${key}" type="${type||"text"}" value="${esc(val??"")}">`}
+function openUkesho(id){
+  currentUkeshoId=id; setUkeshoDirty(false);
+  switchTab("ukesho");
+  renderUkesho();
+}
+function renderUkesho(){
+  const r=reservations.find(x=>x.id===currentUkeshoId); if(!r)return;
+  const u=r.ukesho||{};
+  const layoutDefault=u.layout||(r.venue.startsWith("A")?"Aホール":r.venue==="B"?"Bホール":r.venue==="会議室"?"会議室":"");
+  const banquet=u.banquet_count??(r.headcount??"");
+  const slotLabel=r.slot==="lunch"?"昼":"夜";
+  $("ukeshoView").innerHTML=`
+  <table><colgroup><col style="width:12%"><col style="width:15%"><col style="width:38%"><col style="width:10%"><col style="width:25%"></colgroup>
+  <tr><td class="lbl" style="font-size:20px;letter-spacing:.2em">受書</td><td class="sublbl" style="font-size:16px">ご予約日</td>
+  <td><input data-basic="date" type="date" value="${esc(r.date)}" style="width:165px;font-size:16px"> <span>${esc(fmtDate(r.date))}</span></td>
+  <td class="sublbl">時間</td><td><input data-basic="time" type="time" value="${esc(r.time?r.time.slice(0,5):"")}" style="width:110px;font-size:16px"> <span class="note">${slotLabel}・${esc(r.venue)}</span></td></tr></table>
+  <table><colgroup><col style="width:18%"><col style="width:42%"><col style="width:13%"><col style="width:27%"></colgroup>
+  <tr><td class="sublbl" rowspan="3" style="font-size:19px;letter-spacing:.3em">催名</td>
+  <td rowspan="3"><input data-basic="name" value="${esc(r.name)}" style="font-size:19px"></td>
+  <td class="sublbl" style="font-size:11px">ご予約者<br>（幹事）</td><td><input data-basic="booker" value="${esc(r.booker||"")}" style="width:82%"> 様</td></tr>
+  <tr><td class="sublbl">連絡先</td><td><input data-basic="contact" value="${esc(r.contact||"")}"></td></tr>
+  <tr><td class="sublbl">連絡先</td><td>${uInput("contact2",u.contact2)}</td></tr></table>
+  <p class="note-line">1時間：貸切￥10万（80名）・Aホール￥5万（60名）・Bホール￥3万（30）・会議室￥1万（10名）　／　飲み放題：￥2,000</p>
+  <table><colgroup><col style="width:19%"><col style="width:11%"><col style="width:8%"><col style="width:20%"><col style="width:9%"><col style="width:13%"><col style="width:8%"><col style="width:12%"></colgroup>
+  <tr><td class="sublbl" style="font-size:16px">宴会 <span style="font-size:12px">@¥4,000〜</span></td>
+      <td style="text-align:right">${uInput("banquet_count",banquet,"number")} 名</td>
+      <td class="sublbl" style="font-size:11px">開催<br>目的</td><td>${uInput("purpose",u.purpose)}</td>
+      <td class="sublbl" style="font-size:11px">予算<br>料理</td><td>@¥<input data-u="food_price" type="number" value="${esc(u.food_price??"")}" style="width:70%"></td>
+      <td class="sublbl" style="font-size:11px">飲み<br>放題</td><td>@¥<input data-u="drink_price" type="number" value="${esc(u.drink_price??"")}" style="width:70%"></td></tr>
+  <tr><td class="sublbl" style="font-size:16px">B/O <span style="font-size:11px">※5名以上</span></td>
+      <td style="text-align:right">${uInput("bo_count",u.bo_count,"number")} 名</td>
+      <td class="sublbl" colspan="2" style="font-size:16px">会議のみ　<span style="text-align:right">${uInput("meeting_count",u.meeting_count,"number")} 名</span></td>
+      <td class="sublbl" colspan="2">弁当 @¥2,000〜　${uInput("bento_count",u.bento_count,"number")} 個</td>
+      <td class="sublbl">目的</td><td>${uInput("bento_purpose",u.bento_purpose)}</td></tr>
+  <tr><td class="sublbl" style="font-size:16px">予約経路</td>
+      <td colspan="7">${choiceHtml("route",["一般","関連会社","個人宿泊","旅行代理店宿泊"],u.route)}<span class="note">※旅行代理店宿泊は料金案内注意</span></td></tr>
+  </table>
+  <p class="sign-line"><input data-basic="received_date" type="date" value="${esc(r.received_date||"")}" style="width:165px"> 受付担当
+  <input data-basic="receiver" value="${esc(r.receiver||"")}" style="width:200px;border-bottom:1px solid #111"></p>
+  <table><colgroup><col style="width:6%"><col style="width:15%"><col style="width:79%"></colgroup>
+  <tr><td class="lbl vlabel" rowspan="9">宴会</td>
+      <td class="sublbl">コース</td><td>${choiceHtml("course",["郷土料理","折衷","松花堂","その他"],u.course)} <input data-u="course_other" value="${esc(u.course_other||"")}" style="width:30%"></td></tr>
+  <tr><td class="sublbl">料理提供</td><td>${choiceHtml("serving",["個々盛","卓盛","バイキング","その他"],u.serving)} <input data-u="serving_other" value="${esc(u.serving_other||"")}" style="width:30%"></td></tr>
+  <tr><td class="sublbl">アレルギー</td><td>${choiceHtml("allergy",["なし","あり"],u.allergy)} <span class="note">対象項目</span> <input data-u="allergy_detail" value="${esc(u.allergy_detail||"")}" style="width:55%"></td></tr>
+  <tr><td class="sublbl">特記事項</td><td><textarea data-u="special" rows="2">${esc(u.special||"")}</textarea></td></tr>
+  <tr><td class="sublbl">レイアウト</td><td>${choiceHtml("layout",["貸切（全）","Aホール","Bホール","会議室","その他"],layoutDefault)} <input data-u="layout_other" value="${esc(u.layout_other||"")}" style="width:25%"></td></tr>
+  <tr><td class="sublbl">案内板</td><td>${choiceHtml("sign",["なし","あり"],u.sign)} 表記：<input data-u="sign_text" value="${esc(u.sign_text||"")}" style="width:38%"> 備忘 <input data-u="sign_note" value="${esc(u.sign_note||"")}" style="width:22%"></td></tr>
+  <tr><td class="sublbl">受付台</td><td>${choiceHtml("reception",["なし","あり"],u.reception)} 席数：<input data-u="reception_seats" value="${esc(u.reception_seats||"")}" style="width:38%"> 備忘 <input data-u="reception_note" value="${esc(u.reception_note||"")}" style="width:22%"></td></tr>
+  <tr><td class="sublbl">設営</td><td>マイク ${uInput("mic_count",u.mic_count,"number")} 本
+      プロジェクター ${choiceHtml("projector",["なし","あり"],u.projector)}
+      スクリーン ${choiceHtml("screen",["なし","あり"],u.screen)} その他 <input data-u="setup_other" value="${esc(u.setup_other||"")}" style="width:20%"></td></tr>
+  <tr><td class="sublbl">お客様要望</td><td><textarea data-u="customer_request" rows="2">${esc(u.customer_request||"")}</textarea></td></tr>
+  </table>
+  <table><tr><td style="height:74px;vertical-align:top"><b>その他＆備考（B/O、弁当等）</b>
+  <textarea data-u="other_note" rows="3">${esc(u.other_note||r.content||"")}</textarea></td></tr></table>
+  <table><colgroup><col style="width:18%"><col style="width:10%"><col style="width:20%"><col style="width:10%"><col style="width:20%"><col style="width:9%"><col style="width:13%"></colgroup>
+  <tr><td class="lbl" style="font-size:16px">お客様情報</td><td class="sublbl">年齢層</td><td>${uInput("age_group",u.age_group)}</td>
+      <td class="sublbl">男女比</td><td>${uInput("gender_ratio",u.gender_ratio)}</td>
+      <td class="sublbl">子供</td><td>${uInput("children",u.children)}</td></tr>
+  <tr><td class="lbl" style="font-size:16px;letter-spacing:.3em">決済</td>
+      <td colspan="6">${choiceHtml("payment",["現金","クレジット","前受","宿泊込 売掛","請求書送付"],u.payment)} 請求先 <input data-u="billing_to" value="${esc(u.billing_to||"")}" style="width:30%"></td></tr>
+  </table>
+  <p class="sign-line"><input data-u="final_check_date" type="date" value="${esc(u.final_check_date||"")}" style="width:165px"> 最終確認担当
+  <input data-u="final_checker" value="${esc(u.final_checker||"")}" style="width:200px;border-bottom:1px solid #111"></p>
+  <table><colgroup><col style="width:6%"><col style="width:14%"><col style="width:34%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:10%"></colgroup>
+  <tr class="kitchen-head"><th></th><th>コース</th><th>品名・材料</th><th>発注</th><th>仕込</th><th>担当</th><th>チェック</th><th>備考</th></tr>
+  ${[["前菜","kitchen_appetizer1"],["前菜","kitchen_appetizer2"],["刺身","kitchen_sashimi"],["揚げ物","kitchen_fried"],["魚料理","kitchen_fish"],["肉料理","kitchen_meat"],["その他","kitchen_other"]]
+    .map(([label,key],i)=>`<tr>${i===0?'<td class="lbl vlabel" rowspan="7">厨房確認</td>':""}
+      <td class="sublbl" style="font-size:15px">${label}</td><td>${uInput(key,u[key])}</td>
+      <td>${uInput(key+"_order",u[key+"_order"])}</td><td>${uInput(key+"_prep",u[key+"_prep"])}</td>
+      <td>${uInput(key+"_staff",u[key+"_staff"])}</td><td>${uInput(key+"_check",u[key+"_check"])}</td>
+      <td>${uInput(key+"_note",u[key+"_note"])}</td></tr>`).join("")}
+  </table>`;
+  $("ukeshoView").querySelectorAll("[data-choice]").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const key=btn.dataset.choice, was=btn.classList.contains("sel");
+      $("ukeshoView").querySelectorAll(`[data-choice="${key}"]`).forEach(b=>b.classList.remove("sel"));
+      if(!was)btn.classList.add("sel");
+      setUkeshoDirty(true);
+    });
+  });
+  $("ukeshoView").querySelectorAll("input,textarea,select").forEach(el=>el.addEventListener("input",()=>setUkeshoDirty(true)));
+}
+async function saveUkesho(){
+  const r=reservations.find(x=>x.id===currentUkeshoId); if(!r)return;
+  const saveBtn=$("ukeshoSave");
+  if(saveBtn.disabled)return;
+  $("ukeshoErr").textContent="";
+  let busy=null;
+  try{
+    const rec=JSON.parse(JSON.stringify(r));
+    rec.ukesho={...(r.ukesho||{})};
+    $("ukeshoView").querySelectorAll("[data-basic]").forEach(el=>{
+      const k=el.dataset.basic; let v=el.value.trim();
+      if(k==="headcount")rec.headcount=v?parseInt(v,10):null;
+      else if(k==="time"||k==="received_date")rec[k]=v||null;
+      else rec[k]=v;
+    });
+    if(!rec.date||!rec.name)throw new Error("ご予約日と催名は必須です。");
+    $("ukeshoView").querySelectorAll("[data-u]").forEach(el=>{
+      const v=el.value.trim(); if(v==="")delete rec.ukesho[el.dataset.u]; else rec.ukesho[el.dataset.u]=v;
+    });
+    const choiceKeys=[...new Set([...$("ukeshoView").querySelectorAll("[data-choice]")].map(b=>b.dataset.choice))];
+    for(const key of choiceKeys){
+      const sel=$("ukeshoView").querySelector(`[data-choice="${key}"].sel`);
+      if(sel)rec.ukesho[key]=sel.dataset.value; else delete rec.ukesho[key];
+    }
+    busy=btnBusy(saveBtn,"保存中…");
+    const ok=await persist(rec,false,r.version,"受書記入");
+    if(ok){
+      setUkeshoDirty(false);
+      renderUkesho();
+      busy.ok("保存しました ✓");
+      showToast("受書の記入内容を保存しました ✓");
+    }else{
+      busy.fail();
+      showToast("保存できませんでした：他の人が先に変更しています",true);
+    }
+  }catch(e){
+    if(busy)busy.fail();
+    $("ukeshoErr").textContent=e.message||String(e);
+    showToast("保存できませんでした："+(e.message||e),true);
+  }
+}
+</script>
+<script>
+/* ---------- CSV ---------- */
+const CSV_COLS=[["日付","date"],["昼夜","slot"],["会場","venue"],["時間","time"],["予約名称","name"],["人数","headcount"],
+ ["内容","content"],["受付日","received_date"],["予約者","booker"],["連絡先","contact"],["受付","receiver"]];
+function parseCSV(text){
+  const rows=[];let row=[],cell="",q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"')q=true;
+    else if(c===","){row.push(cell);cell=""}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cell);cell="";if(row.some(x=>x.trim()!==""))rows.push(row);row=[]}
+    else cell+=c;
+  }
+  row.push(cell); if(row.some(x=>x.trim()!==""))rows.push(row);
+  return rows;
+}
+let csvRows=[];
+async function onCsvFile(ev){
+  const file=ev.target.files[0]; if(!file)return;
+  const buf=await file.arrayBuffer();
+  let text;
+  try{text=new TextDecoder("utf-8",{fatal:true}).decode(buf)}
+  catch(e){text=new TextDecoder("shift_jis").decode(buf)}
+  const rows=parseCSV(text.replace(/^\uFEFF/,""));
+  if(rows.length<2){$("csvPreview").innerHTML='<p class="err">データ行がありません。</p>';return}
+  const head=rows[0].map(h=>h.trim());
+  const idx={};
+  for(const[jp,key]of CSV_COLS)idx[key]=head.indexOf(jp);
+  for(const[key]of U_FIELDS.map(f=>[f[0]]))idx["u_"+key]=head.indexOf(key);
+  csvRows=rows.slice(1).map((cols,i)=>{
+    const get=k=>idx[k]>=0?(cols[idx[k]]||"").trim():"";
+    const slotRaw=get("slot");
+    const rec={id:uid(),date:get("date").replace(/\//g,"-"),
+      slot:slotRaw==="夜"||slotRaw==="dinner"?"dinner":"lunch",
+      venue:get("venue")||"A①",time:get("time")||null,name:get("name"),
+      headcountRaw:get("headcount"),content:get("content"),
+      received_date:get("received_date").replace(/\//g,"-")||null,
+      booker:get("booker"),contact:get("contact"),receiver:get("receiver"),
+      status:"active",ukesho:{},line:i+2,errors:[],warnings:[]};
+    for(const[key]of U_FIELDS){const v=idx["u_"+key]>=0?(cols[idx["u_"+key]]||"").trim():"";if(v)rec.ukesho[key]=v}
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(rec.date))rec.errors.push("日付は YYYY-MM-DD 形式");
+    if(!rec.name)rec.errors.push("予約名称が空");
+    if(!VENUES.includes(rec.venue))rec.errors.push("会場が不正（会議室/A①〜A⑤/B/弁当）");
+    if(/[+＋]/.test(rec.headcountRaw))rec.errors.push("人数は合計1つの数字のみ（○＋○不可）");
+    else if(rec.headcountRaw&&!/^\d+$/.test(rec.headcountRaw))rec.errors.push("人数は数字のみ");
+    rec.headcount=rec.headcountRaw?parseInt(rec.headcountRaw,10):null; delete rec.headcountRaw;
+    if(reservations.some(r=>r.date===rec.date&&r.slot===rec.slot&&r.venue===rec.venue&&r.name===rec.name&&r.status!=="cancelled"))
+      rec.warnings.push("同じ日付・昼夜・会場・名称の予約が既にあります（重複の可能性）");
+    const flag=flagFor(rec.date,rec.slot);
+    if(flag)rec.warnings.push(flag.type==="stop"?"予約STOPの枠です":"貸切の枠です");
+    return rec;
+  });
+  const errCount=csvRows.filter(r=>r.errors.length).length;
+  $("csvPreview").innerHTML=`<p>読み込み ${csvRows.length} 件／エラー ${errCount} 件。エラー行は取り込まれません。</p>
+  <div class="scroll"><table><tr><th>行</th><th>日付</th><th>昼夜</th><th>会場</th><th>予約名称</th><th>人数</th><th>判定</th></tr>
+  ${csvRows.map(r=>`<tr><td>${r.line}</td><td>${esc(r.date)}</td><td>${r.slot==="lunch"?"昼":"夜"}</td><td>${esc(r.venue)}</td>
+    <td>${esc(r.name)}</td><td>${esc(r.headcount??"")}</td>
+    <td>${r.errors.length?'<span class="err">'+esc(r.errors.join("／"))+"</span>":""}
+        ${r.warnings.length?'<span class="warn">'+esc(r.warnings.join("／"))+"</span>":""}
+        ${!r.errors.length&&!r.warnings.length?'<span class="ok">OK</span>':""}</td></tr>`).join("")}
+  </table></div>
+  <div class="toolbar"><button class="primary" id="csvImportBtn">エラーなしの ${csvRows.length-errCount} 件を取り込む</button></div>`;
+  $("csvImportBtn").addEventListener("click",importCsv);
+}
+async function importCsv(){
+  const targets=csvRows.filter(r=>!r.errors.length);
+  if(targets.some(r=>r.warnings.length)&&!confirm("警告のある行が含まれています。それでも取り込みますか？"))return;
+  const importBtn=$("csvImportBtn");
+  const busy=btnBusy(importBtn,"取り込み中…");
+  let n=0;
+  try{
+  for(const r of targets){
+    const{line,errors,warnings,...rec}=r;
+    const ok=await persist(rec,true,0,"CSV取り込み");
+    if(ok)n++;
+  }
+  $("csvPreview").innerHTML=`<p class="ok">${n} 件を取り込みました。</p>`;
+  showToast(n+" 件を取り込みました ✓");
+  csvRows=[];
+  }catch(e){busy.fail();showToast("保存できませんでした："+(e.message||e),true)}
+}
+function download(name,text){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\uFEFF"+text],{type:"text/csv;charset=utf-8"}));
+  a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+function csvEscape(v){v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function sampleCsv(){
+  const head=CSV_COLS.map(c=>c[0]).join(",");
+  download("予約台帳_サンプル.csv",head+"\n2027-01-10,夜,A①,18:30,サンプル団体,25,宴会コース,2026-12-17,予約者名,連絡先,受付担当\n");
+}
+function exportCsv(){
+  const head=[...CSV_COLS.map(c=>c[0]),"状態",...U_FIELDS.map(f=>f[0])];
+  const lines=reservations.map(r=>[...CSV_COLS.map(([jp,key])=>{
+      if(key==="slot")return r.slot==="lunch"?"昼":"夜";
+      return r[key]??""}),r.status,...U_FIELDS.map(([k])=>(r.ukesho||{})[k]??"")].map(csvEscape).join(","));
+  download("予約台帳_書き出し_"+todayStr()+".csv",[head.join(","),...lines].join("\n"));
+  localStorage.setItem(BACKUP_KEY,todayStr());
+  renderBackup();
+  showToast("CSVを書き出しました ✓");
+}
+
+/* ---------- 画面切替・初期化 ---------- */
+function switchTab(tab){
+  document.querySelectorAll("section.view").forEach(s=>s.classList.add("hidden"));
+  $("view-"+tab).classList.remove("hidden");
+  document.querySelectorAll("button.tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  if(tab==="history"){
+    renderHistory();
+    localStorage.setItem("ledger-history-seen-at",new Date().toISOString());
+    setTimeout(updateBadge,50);
+  }
+}
+function shiftMonth(n){const[y,m]=currentMonth.split("-").map(Number);const d=new Date(y,m-1+n,1);
+  currentMonth=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");renderMonth()}
+function shiftDay(n){const[y,m,d]=currentDay.split("-").map(Number);const dt=new Date(y,m-1,d+n);
+  currentDay=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");renderDay()}
+async function init(){
+  buildFormFields();
+  document.querySelectorAll("button.tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+  $("addBtn").addEventListener("click",()=>openRes(null));
+    $("resSave").addEventListener("click",onResSave);
+  $("resClose").addEventListener("click",()=>$("resDialog").close());
+  $("resCancelBtn").addEventListener("click",()=>onResStatus("cancelled"));
+  $("resRestoreBtn").addEventListener("click",()=>onResStatus("active"));
+  $("prevMonth").addEventListener("click",()=>shiftMonth(-1));
+  $("nextMonth").addEventListener("click",()=>shiftMonth(1));
+  $("monthInput").addEventListener("change",e=>{currentMonth=e.target.value;renderMonth()});
+  $("prevDay").addEventListener("click",()=>shiftDay(-1));
+  $("nextDay").addEventListener("click",()=>shiftDay(1));
+  $("todayBtn").addEventListener("click",()=>{currentDay=todayStr();renderDay()});
+  $("dayInput").addEventListener("change",e=>{currentDay=e.target.value;renderDay()});
+  $("csvFile").addEventListener("change",onCsvFile);
+  $("searchInput").addEventListener("input",renderSearch);
+  $("searchClearBtn").addEventListener("click",()=>{$("searchInput").value="";renderSearch();$("searchInput").focus()});
+  $("sampleCsvBtn").addEventListener("click",sampleCsv);
+  $("exportCsvBtn").addEventListener("click",exportCsv);
+  $("ukeshoSave").addEventListener("click",saveUkesho);
+  $("ukeshoBack").addEventListener("click",()=>{
+    if(ukeshoDirty&&!confirm("未保存の記入があります。保存せずに戻りますか？"))return;
+    switchTab("day");
+  });
+    if(demoMode){
+    $("modeLabel").textContent="デモモード（未共有）";
+    $("appView").classList.remove("hidden");
+    await loadAll();
+  }else{
+    sb=window.supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_PUBLISHABLE_KEY);
+    $("modeLabel").textContent="共有モード";
+    const{data:{session}}=await sb.auth.getSession();
+    if(session){showApp(session.user.email)}else{$("loginView").classList.remove("hidden")}
+    $("loginBtn").addEventListener("click",async()=>{
+      $("loginErr").textContent="";
+      const{data,error}=await sb.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPass").value});
+      if(error){$("loginErr").textContent="ログインできませんでした。メールアドレスとパスワードを確認してください。";return}
+      showApp(data.user.email);
+    });
+    $("logoutBtn").addEventListener("click",async()=>{await sb.auth.signOut();location.reload()});
+  }
+  setInterval(()=>{if(!$("appView").classList.contains("hidden"))loadAll().catch(()=>{})},30000);
+}
+async function showApp(email){
+  $("loginView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("logoutBtn").classList.remove("hidden");
+  $("userLabel").textContent=email;
+  await loadAll();
+}
+document.addEventListener("DOMContentLoaded",()=>init().catch(e=>alert(e.message||String(e))));
+</script>
+</body>
+</html>
