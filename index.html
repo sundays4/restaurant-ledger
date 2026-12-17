@@ -484,6 +484,53 @@ async function saveFlag(date,slot,type){ /* type=nullで解除 */
     if(type){const{error}=await sb.from("day_flags").insert({date,slot,type});if(error)throw error}
   }
 }
+async function bulkImport(recs,flags,onProgress){
+  /* 取り込み専用：一括insertで高速化。recs=新規予約、flags=設定する帯 */
+  const now=new Date().toISOString();
+  recs.forEach(r=>{r.version=1;r.created_at=now;r.updated_at=now;if(!r.id)r.id=uid()});
+  const hist=recs.map(r=>({id:uid(),created_at:now,action:"取り込み",
+    summary:`取り込み：${fmtDate(r.date)} ${r.slot==="lunch"?"昼":"夜"} ${r.venue} ${r.name}${r.headcount?" "+r.headcount+"名":""}`,
+    reservation_id:r.id}));
+  if(flags.length)hist.push({id:uid(),created_at:now,action:"帯取り込み",
+    summary:`帯取り込み：予約STOP／貸切 ${flags.length}件を設定`,reservation_id:null});
+  const total=recs.length+flags.length; let done=0;
+  const tick=n=>{done+=n; if(onProgress)onProgress(done,total)};
+  if(demoMode){
+    const d=demoLoad();
+    d.reservations.push(...recs); tick(recs.length);
+    for(const f of flags){
+      d.dayFlags=d.dayFlags.filter(x=>!(x.date===f.date&&x.slot===f.slot));
+      d.dayFlags.push({id:uid(),date:f.date,slot:f.slot,type:f.type,version:1});
+    }
+    tick(flags.length);
+    d.history.push(...hist); demoSave(d);
+  }else{
+    const CH=200;
+    for(let i=0;i<recs.length;i+=CH){
+      const part=recs.slice(i,i+CH);
+      const{error}=await sb.from("reservations").insert(part);
+      if(error)throw error;
+      tick(part.length);
+    }
+    if(flags.length){
+      /* 既存の帯を消してから一括insert（unique date,slot） */
+      const orExpr=flags.map(f=>`and(date.eq.${f.date},slot.eq.${f.slot})`).join(",");
+      const{error:de}=await sb.from("day_flags").delete().or(orExpr);
+      if(de)throw de;
+      for(let i=0;i<flags.length;i+=CH){
+        const part=flags.slice(i,i+CH).map(f=>({date:f.date,slot:f.slot,type:f.type}));
+        const{error}=await sb.from("day_flags").insert(part);
+        if(error)throw error;
+        tick(part.length);
+      }
+    }
+    for(let i=0;i<hist.length;i+=CH){
+      const{error}=await sb.from("history").insert(hist.slice(i,i+CH));
+      if(error)console.warn(error);
+    }
+  }
+  await loadAll();
+}
 function flagFor(date,slot){return dayFlags.find(f=>f.date===date&&f.slot===slot)}
 function activeRes(){return reservations.filter(r=>r.status!=="cancelled")}
 </script>
@@ -1551,34 +1598,33 @@ async function onCsvFile(ev){
   }
 }
 async function importCsv(){
+  const importBtn=$("csvImportBtn");
+  if(importBtn.disabled)return;
   const checked=new Set([...document.querySelectorAll(".import-check:checked")].map(c=>Number(c.dataset.i)));
   const targets=csvRows.filter((r,i)=>!r.errors.length&&(checked.size?checked.has(i):true));
   const flagCheck=$("importFlagsCheck");
-  const flagsToImport=(flagCheck&&flagCheck.checked)?csvFlags:[];
+  const flagsAll=(flagCheck&&flagCheck.checked)?csvFlags:[];
+  const flagsToImport=flagsAll.filter(f=>{const cur=flagFor(f.date,f.slot);return !(cur&&cur.type===f.type)});
   const overwrite=flagsToImport.filter(f=>{const cur=flagFor(f.date,f.slot);return cur&&cur.type!==f.type});
   if((targets.some(r=>r.warnings.length)||overwrite.length)
      &&!confirm("警告のある行"+(overwrite.length?"や、現在の帯を上書きする帯":"")+"が含まれています。それでも取り込みますか？"))return;
-  const importBtn=$("csvImportBtn");
-  const busy=btnBusy(importBtn,"取り込み中…");
-  let n=0,fn=0;
+  const total=targets.length+flagsToImport.length;
+  const busy=btnBusy(importBtn,`取り込み中… 0/${total}件`);
+  document.querySelectorAll(".import-check,#importFlagsCheck,#importSheetSel").forEach(el=>el.disabled=true);
   try{
-  for(const r of targets){
-    const{line,errors,warnings,...rec}=r;
-    const ok=await persist(rec,true,0,"取り込み");
-    if(ok)n++;
+    const recs=targets.map(r=>{const{line,errors,warnings,...rec}=r;return rec});
+    await bulkImport(recs,flagsToImport,(done,tot)=>{
+      importBtn.textContent=`取り込み中… ${done}/${tot}件`;
+    });
+    const n=recs.length, fn=flagsToImport.length;
+    $("csvPreview").innerHTML=`<p class="ok">予約 ${n} 件${fn?`と帯 ${fn} 件`:""}を取り込みました。</p>`;
+    showToast(`予約 ${n} 件${fn?`・帯 ${fn} 件`:""}を取り込みました ✓`);
+    csvRows=[]; csvFlags=[];
+  }catch(e){
+    busy.fail();
+    document.querySelectorAll(".import-check,#importFlagsCheck,#importSheetSel").forEach(el=>el.disabled=false);
+    showToast("保存できませんでした："+(e.message||e),true);
   }
-  for(const f of flagsToImport){
-    const cur=flagFor(f.date,f.slot);
-    if(cur&&cur.type===f.type)continue;
-    await saveFlag(f.date,f.slot,f.type);
-    fn++;
-  }
-  if(fn)await addHistory("帯取り込み",`帯取り込み：予約STOP／貸切 ${fn}件を設定`);
-  if(fn)await loadAll();
-  $("csvPreview").innerHTML=`<p class="ok">予約 ${n} 件${fn?`と帯 ${fn} 件`:""}を取り込みました。</p>`;
-  showToast(`予約 ${n} 件${fn?`・帯 ${fn} 件`:""}を取り込みました ✓`);
-  csvRows=[]; csvFlags=[];
-  }catch(e){busy.fail();showToast("保存できませんでした："+(e.message||e),true)}
 }
 function download(name,text){
   const a=document.createElement("a");
