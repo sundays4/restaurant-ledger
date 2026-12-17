@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>レストラン予約台帳</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;margin:0;background:#fff;color:#2b3440;font-size:14px;line-height:1.55}
@@ -245,7 +246,7 @@ details.howto li{margin:4px 0}
 <button class="tab active" data-tab="month">月間表</button>
 <button class="tab" data-tab="day">日別表</button>
 <button class="tab" data-tab="search">検索</button>
-<button class="tab" data-tab="csv">CSV取り込み</button>
+<button class="tab" data-tab="csv">CSV・Excel取り込み</button>
 <button class="tab" data-tab="history">変更履歴<span class="badge hidden" id="histBadge">0</span></button>
 <span style="flex:1"></span>
 <button id="addBtn" class="primary">＋ 予約を追加</button>
@@ -285,9 +286,9 @@ details.howto li{margin:4px 0}
 </section>
 
 <section class="view hidden" id="view-csv">
-<h2>CSV取り込み</h2>
-<p>Shift_JIS / UTF-8 どちらでも読み込めます。Excelファイル（.xlsx）はCSV形式で保存し直してから取り込んでください。人数は合計1つの数字のみ（「10＋5」形式はエラー）。</p>
-<div class="toolbar"><input type="file" id="csvFile" accept=".csv,text/csv"><button id="sampleCsvBtn">サンプルCSVをダウンロード</button>
+<h2>CSV・Excel取り込み</h2>
+<p>CSV（Shift_JIS / UTF-8）とExcel（.xlsx / .xls）をそのまま読み込めます。1行目（または上部の見出し行）に「日付・昼夜・会場・時間・予約名称・人数・内容・受付日・予約者・連絡先・受付」の列名がある表のほか、予約台帳Excel（「月間」＋「1日」〜「31日」の日別シート形式。日別シートだけを読み、予約STOP／貸切の帯も取り込みます）もそのまま取り込めます。人数は合計1つの数字のみ（「10＋5」形式はエラー）。</p>
+<div class="toolbar"><input type="file" id="csvFile" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"><button id="sampleCsvBtn">サンプルCSVをダウンロード</button>
 <button id="exportCsvBtn">現在の予約をCSV書き出し（バックアップ）</button></div>
 <p class="note" id="backupStatus"></p>
 <div id="csvPreview"></div>
@@ -395,7 +396,7 @@ const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤
 const SLOTS=[["lunch","昼"],["dinner","夜"]];
 /* 受書用項目定義：key, ラベル, 種別(text/number/select/date/textarea), 選択肢 */
 const U_FIELDS=[
- ["purpose","開催目的","text"],["contact2","連絡先2","text"],["bento_purpose","弁当・会議 目的","text"],["food_price","予算料理 単価（円）","number"],["drink_price","飲み放題 単価（円）","number"],
+ ["ukesho_has","受書 有無","select",["有","無"]],["purpose","開催目的","text"],["contact2","連絡先2","text"],["bento_purpose","弁当・会議 目的","text"],["food_price","予算料理 単価（円）","number"],["drink_price","飲み放題 単価（円）","number"],
  ["banquet_count","宴会 人数","number"],["bo_count","B/O 人数","number"],["meeting_count","会議のみ 人数","number"],["bento_count","弁当 個数","number"],
  ["route","予約経路","select",["一般","関連会社","個人宿泊","旅行代理店宿泊"]],
  ["course","コース","select",["郷土料理","折衷","松花堂","その他"]],["course_other","コース その他","text"],
@@ -879,7 +880,7 @@ function printView(kind){
 /* ---------- 予約フォーム ---------- */
 /* 受書用項目のグループ分け・単位・入力例（データ項目名はU_FIELDSのまま） */
 const U_GROUPS=[
- ["宴会内容",["purpose","contact2","route","course","course_other","serving","serving_other","allergy","allergy_detail","special","food_price","drink_price","banquet_count","bo_count","meeting_count","bento_count","bento_purpose"]],
+ ["宴会内容",["ukesho_has","purpose","contact2","route","course","course_other","serving","serving_other","allergy","allergy_detail","special","food_price","drink_price","banquet_count","bo_count","meeting_count","bento_count","bento_purpose"]],
  ["レイアウト・設営",["layout","layout_other","sign","sign_text","sign_note","reception","reception_seats","reception_note","mic_count","projector","screen","setup_other","customer_request","other_note"]],
  ["お客様情報・決済",["age_group","gender_ratio","children","payment","billing_to","final_check_date","final_checker"]],
  ["厨房確認",["kitchen_appetizer1","kitchen_appetizer2","kitchen_sashimi","kitchen_fried","kitchen_fish","kitchen_meat","kitchen_other"]]
@@ -1188,68 +1189,395 @@ function parseCSV(text){
   return rows;
 }
 let csvRows=[];
-async function onCsvFile(ev){
-  const file=ev.target.files[0]; if(!file)return;
-  const buf=await file.arrayBuffer();
-  let text;
-  try{text=new TextDecoder("utf-8",{fatal:true}).decode(buf)}
-  catch(e){text=new TextDecoder("shift_jis").decode(buf)}
-  const rows=parseCSV(text.replace(/^\uFEFF/,""));
-  if(rows.length<2){$("csvPreview").innerHTML='<p class="err">データ行がありません。</p>';return}
-  const head=rows[0].map(h=>h.trim());
+let importSheets=null;
+let csvFlags=[]; /* 取り込む帯 [{date,slot,type}] */ /* Excel複数シート用 [{name,rows,headerRow,score}] */
+const CSV_ALIASES={date:["日付","日にち","予約日","開催日","利用日"],slot:["昼夜","昼／夜","区分"],venue:["会場","場所"],
+ time:["時間","開始時間","時刻"],name:["予約名称","催名","団体名","予約名","名称"],headcount:["人数","人数（名）","名数"],
+ content:["内容","コース内容"],received_date:["受付日"],booker:["予約者","幹事","予約者名"],contact:["連絡先","電話","電話番号"],receiver:["受付","受付担当"]};
+function cellText(v){
+  if(v===null||v===undefined)return"";
+  if(v instanceof Date)return fmtYmd(v);
+  if(typeof v==="number")return String(Math.round(v*1e6)/1e6);
+  return String(v).trim();
+}
+function fmtYmd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function normalizeImportDate(v){
+  if(v===null||v===undefined||v==="")return"";
+  if(v instanceof Date&&!isNaN(v))return fmtYmd(v);
+  if(typeof v==="number"&&v>20000&&v<90000){ /* Excel日付シリアル値 */
+    const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*86400000);
+    return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");
+  }
+  let t=String(v).trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  let m=t.match(/令和\s*(\d{1,2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+  if(m)return (2018+ +m[1])+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+  m=t.match(/(\d{4})\s*[-/年.]\s*(\d{1,2})\s*[-/月.]\s*(\d{1,2})/);
+  if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+  m=t.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if(m)return m[1]+"-"+m[2]+"-"+m[3];
+  m=t.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+  if(m)return new Date().getFullYear()+"-"+m[1].padStart(2,"0")+"-"+m[2].padStart(2,"0");
+  m=t.match(/^(\d{1,2})[-/](\d{1,2})$/);
+  if(m)return new Date().getFullYear()+"-"+m[1].padStart(2,"0")+"-"+m[2].padStart(2,"0");
+  return t.replace(/\//g,"-");
+}
+function normalizeImportTime(v){
+  if(v===null||v===undefined||v==="")return null;
+  if(v instanceof Date&&!isNaN(v))return String(v.getHours()).padStart(2,"0")+":"+String(v.getMinutes()).padStart(2,"0");
+  if(typeof v==="number"&&v>0&&v<1){const min=Math.round(v*24*60);
+    return String(Math.floor(min/60)%24).padStart(2,"0")+":"+String(min%60).padStart(2,"0")}
+  const t=String(v).trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  let m=t.match(/(\d{1,2})[:：](\d{2})/);
+  if(m)return m[1].padStart(2,"0")+":"+m[2];
+  m=t.match(/(\d{1,2})\s*時\s*(\d{1,2})?\s*分?/);
+  if(m)return m[1].padStart(2,"0")+":"+String(m[2]||0).padStart(2,"0");
+  return t||null;
+}
+function normalizeVenue(v){
+  let t=cellText(v).replace(/[\s\u3000]/g,"");
+  const circ={"1":"①","2":"②","3":"③","4":"④","5":"⑤"};
+  let m=t.match(/^A([1-5])$/i); if(m)return "A"+circ[m[1]];
+  if(/^b$/i.test(t))return "B";
+  return t;
+}
+function headerIndex(head){
   const idx={};
-  for(const[jp,key]of CSV_COLS)idx[key]=head.indexOf(jp);
-  for(const[key]of U_FIELDS.map(f=>[f[0]]))idx["u_"+key]=head.indexOf(key);
-  csvRows=rows.slice(1).map((cols,i)=>{
-    const get=k=>idx[k]>=0?(cols[idx[k]]||"").trim():"";
-    const slotRaw=get("slot");
-    const rec={id:uid(),date:get("date").replace(/\//g,"-"),
-      slot:slotRaw==="夜"||slotRaw==="dinner"?"dinner":"lunch",
-      venue:get("venue")||"A①",time:get("time")||null,name:get("name"),
-      headcountRaw:get("headcount"),content:get("content"),
-      received_date:get("received_date").replace(/\//g,"-")||null,
-      booker:get("booker"),contact:get("contact"),receiver:get("receiver"),
-      status:"active",ukesho:{},line:i+2,errors:[],warnings:[]};
-    for(const[key]of U_FIELDS){const v=idx["u_"+key]>=0?(cols[idx["u_"+key]]||"").trim():"";if(v)rec.ukesho[key]=v}
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(rec.date))rec.errors.push("日付は YYYY-MM-DD 形式");
-    if(!rec.name)rec.errors.push("予約名称が空");
-    if(!VENUES.includes(rec.venue))rec.errors.push("会場が不正（会議室/A①〜A⑤/B/弁当）");
-    if(/[+＋]/.test(rec.headcountRaw))rec.errors.push("人数は合計1つの数字のみ（○＋○不可）");
-    else if(rec.headcountRaw&&!/^\d+$/.test(rec.headcountRaw))rec.errors.push("人数は数字のみ");
-    rec.headcount=rec.headcountRaw?parseInt(rec.headcountRaw,10):null; delete rec.headcountRaw;
-    if(reservations.some(r=>r.date===rec.date&&r.slot===rec.slot&&r.venue===rec.venue&&r.name===rec.name&&r.status!=="cancelled"))
-      rec.warnings.push("同じ日付・昼夜・会場・名称の予約が既にあります（重複の可能性）");
-    const flag=flagFor(rec.date,rec.slot);
-    if(flag)rec.warnings.push(flag.type==="stop"?"予約STOPの枠です":"貸切の枠です");
-    return rec;
-  });
+  for(const[jp,key]of CSV_COLS){
+    idx[key]=-1;
+    for(const alias of (CSV_ALIASES[key]||[jp])){
+      const i=head.indexOf(alias); if(i>=0){idx[key]=i;break}
+    }
+  }
+  for(const[key]of U_FIELDS)idx["u_"+key]=head.indexOf(key);
+  return idx;
+}
+function findHeaderRow(rows){
+  /* 上部10行から、既知の列名が最も多い行を見出しとする */
+  let best={row:-1,score:0,idx:null};
+  for(let i=0;i<Math.min(rows.length,10);i++){
+    const head=(rows[i]||[]).map(h=>cellText(h));
+    const idx=headerIndex(head);
+    const score=CSV_COLS.filter(([,k])=>idx[k]>=0).length
+      +(idx.date>=0?3:0)+(idx.name>=0?3:0);
+    if(score>best.score)best={row:i,score,idx};
+  }
+  return best;
+}
+function importFormatError(fileName,detail){
+  csvRows=[]; csvFlags=[];
+  $("csvPreview").innerHTML=`<p class="err">このファイル形式は読み取れませんでした${fileName?`（${esc(fileName)}）`:""}。</p>
+  <p>${esc(detail||"")}</p>
+  <p>1行目に列名「日付・昼夜・会場・時間・予約名称・人数・内容・受付日・予約者・連絡先・受付」がある表（CSVまたはExcel .xlsx）か、サンプルCSVの形式にしてください。予約台帳Excelの日別シート形式（「1日」〜「31日」シート）も取り込めます。</p>
+  <div class="toolbar"><button onclick="sampleCsv()">サンプルCSVをダウンロード</button></div>`;
+}
+function validateImportRec(rec,opts){
+  opts=opts||{};
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(rec.date))rec.errors.push("日付が読み取れません（例：2026-12-17、2026/12/17、12月17日）");
+  if(!rec.name)rec.errors.push("予約名称が空");
+  if(rec.venue==="その他")rec.errors.push("会場「その他」はアプリにないため取り込めません");
+  else if(!VENUES.includes(rec.venue))rec.errors.push("会場が不正（会議室/A①〜A⑤/B/弁当）");
+  const hc=rec.headcountRaw.replace(/,/g,"").replace(/(名|人)$/,"");
+  if(/[+＋]/.test(rec.headcountRaw)){
+    if(opts.headcountAsWarning){rec.warnings.push(`人数「${rec.headcountRaw}」は数字でないため、人数を空欄にして取り込みます`);rec.headcount=null}
+    else{rec.errors.push("人数は合計1つの数字のみ（○＋○不可）");rec.headcount=null}
+  }else if(hc&&!/^\d+$/.test(hc)){
+    if(opts.headcountAsWarning){rec.warnings.push(`人数「${rec.headcountRaw}」は数字でないため、人数を空欄にして取り込みます`);rec.headcount=null}
+    else{rec.errors.push("人数は数字のみ");rec.headcount=null}
+  }else{
+    rec.headcount=hc?parseInt(hc,10):null;
+    if(rec.headcount===null&&opts.headcountAsWarning)rec.warnings.push("人数が空欄です（人数なしで取り込みます）");
+  }
+  delete rec.headcountRaw;
+  if(rec.time&&!/^\d{2}:\d{2}$/.test(rec.time)){
+    rec.warnings.push(`時間「${rec.time}」が読み取れないため、時間を空欄にして取り込みます`);rec.time=null;
+  }
+  if(rec.received_date&&!/^\d{4}-\d{2}-\d{2}$/.test(rec.received_date)){
+    rec.warnings.push(`受付日「${rec.received_date}」が読み取れないため、受付日を空欄にして取り込みます`);rec.received_date=null;
+  }
+  if(reservations.some(r=>r.date===rec.date&&r.slot===rec.slot&&r.venue===rec.venue&&r.name===rec.name&&r.status!=="cancelled"))
+    rec.warnings.push("同じ日付・昼夜・会場・名称の予約が既にあります（重複の可能性）");
+  const flag=flagFor(rec.date,rec.slot);
+  if(flag&&!opts.skipFlagWarning)rec.warnings.push(flag.type==="stop"?"予約STOPの枠です":"貸切の枠です");
+  return rec;
+}
+function renderCsvPreview(sourceLabel,note,sheetRows){
   const errCount=csvRows.filter(r=>r.errors.length).length;
-  $("csvPreview").innerHTML=`<p>読み込み ${csvRows.length} 件／エラー ${errCount} 件。エラー行は取り込まれません。</p>
-  <div class="scroll"><table><tr><th>行</th><th>日付</th><th>昼夜</th><th>会場</th><th>予約名称</th><th>人数</th><th>判定</th></tr>
-  ${csvRows.map(r=>`<tr><td>${r.line}</td><td>${esc(r.date)}</td><td>${r.slot==="lunch"?"昼":"夜"}</td><td>${esc(r.venue)}</td>
-    <td>${esc(r.name)}</td><td>${esc(r.headcount??"")}</td>
+  const warnCount=csvRows.filter(r=>!r.errors.length&&r.warnings.length).length;
+  const shown=csvRows.slice(0,300);
+  let sheetPicker="";
+  if(importSheets&&importSheets.length>1){
+    sheetPicker=`<div class="toolbar"><label>取り込むシート：
+      <select id="importSheetSel">${importSheets.map((sh,i)=>
+        `<option value="${i}"${sh.rows===sheetRows?" selected":""}>${esc(sh.name)}</option>`).join("")}</select></label>
+      <span class="note">予約データらしいシートを自動で選んでいます。違う場合は切り替えてください。</span></div>`;
+  }
+  let flagHtml="";
+  if(csvFlags.length){
+    const stopN=csvFlags.filter(f=>f.type==="stop").length;
+    const charterN=csvFlags.filter(f=>f.type==="charter").length;
+    const overwrite=csvFlags.filter(f=>{const cur=flagFor(f.date,f.slot);return cur&&cur.type!==f.type});
+    flagHtml=`<div class="toolbar" style="align-items:flex-start">
+      <label><input type="checkbox" id="importFlagsCheck" checked> 帯も取り込む（予約STOP ${stopN}件／貸切 ${charterN}件）</label>
+      ${overwrite.length?`<span class="warn">うち${overwrite.length}件は現在の帯と違うため上書きになります</span>`:""}
+      </div>
+      <p class="note">${csvFlags.map(f=>`${esc(f.date.slice(5))} ${f.slot==="lunch"?"昼":"夜"}:${f.type==="stop"?"予約STOP":"貸切"}`).join("　")}</p>`;
+  }
+  $("csvPreview").innerHTML=`${sheetPicker}<p>${sourceLabel?esc(sourceLabel)+"　":""}読み込み ${csvRows.length} 件／エラー ${errCount} 件／警告 ${warnCount} 件。エラー行は取り込まれません。警告の行は、左のチェックを外すと取り込まれません。${csvRows.length>shown.length?`（画面には先頭${shown.length}件だけ表示）`:""}</p>
+  ${note?`<p class="note">${esc(note)}</p>`:""}
+  ${flagHtml}
+  <div class="scroll"><table><tr><th>取込</th><th>行</th><th>日付</th><th>昼夜</th><th>会場</th><th>時間</th><th>予約名称</th><th>人数</th><th>受書</th><th>判定</th></tr>
+  ${shown.map(r=>{const i=csvRows.indexOf(r);return `<tr>
+    <td style="text-align:center"><input type="checkbox" class="import-check" data-i="${i}" ${r.errors.length?"disabled":"checked"}></td>
+    <td>${esc(r.line)}</td><td>${esc(r.date)}</td><td>${r.slot==="lunch"?"昼":"夜"}</td><td>${esc(r.venue)}</td>
+    <td>${esc(r.time||"")}</td><td>${esc(r.name)}</td><td>${esc(r.headcount??"")}</td>
+    <td>${esc((r.ukesho||{}).ukesho_has||"")}</td>
     <td>${r.errors.length?'<span class="err">'+esc(r.errors.join("／"))+"</span>":""}
         ${r.warnings.length?'<span class="warn">'+esc(r.warnings.join("／"))+"</span>":""}
-        ${!r.errors.length&&!r.warnings.length?'<span class="ok">OK</span>':""}</td></tr>`).join("")}
+        ${!r.errors.length&&!r.warnings.length?'<span class="ok">OK</span>':""}</td></tr>`}).join("")}
   </table></div>
-  <div class="toolbar"><button class="primary" id="csvImportBtn">エラーなしの ${csvRows.length-errCount} 件を取り込む</button></div>`;
+  <div class="toolbar"><button class="primary" id="csvImportBtn"></button></div>`;
+  const updateBtn=()=>{
+    const n=document.querySelectorAll(".import-check:checked").length;
+    const f=$("importFlagsCheck");
+    $("csvImportBtn").textContent=`チェックした ${n} 件を取り込む`+(f&&f.checked?`（帯 ${csvFlags.length} 件も）`:"");
+    $("csvImportBtn").disabled=n===0&&!(f&&f.checked&&csvFlags.length);
+  };
+  document.querySelectorAll(".import-check").forEach(c=>c.addEventListener("change",updateBtn));
+  const fc=$("importFlagsCheck"); if(fc)fc.addEventListener("change",updateBtn);
+  updateBtn();
   $("csvImportBtn").addEventListener("click",importCsv);
+  const sel=$("importSheetSel");
+  if(sel)sel.addEventListener("change",()=>{
+    const sh=importSheets[Number(sel.value)];
+    renderImportPreview(sh.rows,sh.headerRow,"シート「"+sh.name+"」");
+  });
+}
+function renderImportPreview(rows,headerRow,sourceLabel){
+  const head=(rows[headerRow]||[]).map(h=>cellText(h));
+  const idx=headerIndex(head);
+  if(idx.date<0||idx.name<0){
+    importFormatError("",`見出し行に「日付」と「予約名称」の列が見つかりませんでした（見つかった見出し：${head.filter(Boolean).slice(0,12).join("、")||"なし"}）。`);
+    return false;
+  }
+  csvRows=[]; csvFlags=[];
+  const seen=new Set();
+  rows.slice(headerRow+1).forEach((cols,i)=>{
+    const get=k=>idx[k]>=0?cols[idx[k]]:"";
+    const getT=k=>cellText(get(k));
+    if(cols.every(c=>cellText(c)===""))return; /* 空行は飛ばす */
+    const slotRaw=getT("slot");
+    const rec={id:uid(),date:normalizeImportDate(get("date")),
+      slot:/夜|夕|ディナー|dinner/i.test(slotRaw)?"dinner":"lunch",
+      venue:normalizeVenue(get("venue"))||"A①",time:normalizeImportTime(get("time")),name:getT("name"),
+      headcountRaw:getT("headcount"),content:getT("content"),
+      received_date:normalizeImportDate(get("received_date"))||null,
+      booker:getT("booker"),contact:getT("contact"),receiver:getT("receiver"),
+      status:"active",ukesho:{},line:headerRow+i+2,errors:[],warnings:[]};
+    for(const[key]of U_FIELDS){const v=idx["u_"+key]>=0?cellText(cols[idx["u_"+key]]):"";if(v)rec.ukesho[key]=v}
+    validateImportRec(rec);
+    const dupKey=[rec.date,rec.slot,rec.venue,rec.name].join("|");
+    if(seen.has(dupKey))rec.warnings.push("ファイル内に同じ日付・昼夜・会場・名称の行があります（重複の可能性）");
+    seen.add(dupKey);
+    csvRows.push(rec);
+  });
+  if(!csvRows.length){
+    importFormatError("","見出し行は見つかりましたが、データ行がありませんでした。");
+    return false;
+  }
+  renderCsvPreview(sourceLabel,"",rows);
+  return true;
+}
+/* ---------- 予約台帳Excel（日別シート形式） ---------- */
+function isDaySheetName(name){return /^\d{1,2}日$/.test(String(name).trim())}
+function ledgerSheetDate(rows){
+  /* 1行目G列（index 6）に日付。なければ1行目の日付らしいセルを探す */
+  const first=rows[0]||[];
+  const g=normalizeImportDate(first[6]);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(g))return g;
+  for(const c of first){
+    const d=normalizeImportDate(c);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(d))return d;
+  }
+  return "";
+}
+function isLedgerDaySheet(sh){
+  if(!isDaySheetName(sh.name))return false;
+  if(ledgerSheetDate(sh.rows))return true;
+  return sh.rows.slice(0,5).some(r=>(r||[]).some(c=>cellText(c)==="予約名称"));
+}
+function parseLedgerSheets(daySheets){
+  csvRows=[]; csvFlags=[];
+  const seen=new Set();
+  /* 年月が取れないシート用に、取れたシートの年月を控える */
+  let ym="";
+  for(const sh of daySheets){const d=ledgerSheetDate(sh.rows);if(d){ym=d.slice(0,7);break}}
+  let skippedMorning=0;
+  for(const sh of daySheets){
+    const rows=sh.rows;
+    let date=ledgerSheetDate(rows);
+    if(!date&&ym)date=ym+"-"+String(parseInt(sh.name,10)).padStart(2,"0");
+    /* 列対応：見出し行（予約名称のある行）から決める。なければ固定 B〜J */
+    let col={time:1,name:2,headcount:3,content:4,ukesho:5,received_date:6,booker:7,contact:8,receiver:9};
+    for(let i=0;i<Math.min(rows.length,6);i++){
+      const head=(rows[i]||[]).map(h=>cellText(h));
+      if(head.includes("予約名称")){
+        const find=(label,fallback)=>{const j=head.indexOf(label);return j>=0?j:fallback};
+        col={time:find("時間",1),name:find("予約名称",2),headcount:find("人数",3),content:find("内容",4),
+             ukesho:find("受書",5),received_date:find("受付日",6),booker:find("予約者",7),
+             contact:find("連絡先",8),receiver:find("受付",9)};
+        break;
+      }
+    }
+    let slot=null;
+    for(let i=0;i<rows.length;i++){
+      const cols=rows[i]||[];
+      const label=cellText(cols[0]).replace(/[\s\u3000]/g,"");
+      if(label==="朝"){slot="morning";continue}
+      if(label==="昼"||label==="夜"){
+        slot=label==="昼"?"lunch":"dinner";
+        /* 帯：見出し行と次の行（会場名のない行）のB列以降を見る */
+        let bandText=cols.slice(1,10).map(c=>cellText(c)).join("");
+        const next=rows[i+1]||[];
+        if(!cellText(next[0]))bandText+=next.slice(1,10).map(c=>cellText(c)).join("");
+        const flat=bandText.replace(/[\s\u3000]/g,"");
+        let type=null;
+        if(flat.includes("貸切"))type="charter";
+        else if(/STOP/i.test(flat))type="stop";
+        if(type&&date)csvFlags.push({date,slot,type});
+        continue;
+      }
+      const venue=normalizeVenue(label);
+      const isVenue=VENUES.includes(venue)||venue==="その他";
+      if(!isVenue)continue;
+      const name=cellText(cols[col.name]);
+      if(slot==="morning"){if(name)skippedMorning++;continue}
+      if(slot!=="lunch"&&slot!=="dinner")continue;
+      if(!name)continue; /* 予約名称が空の行は飛ばす */
+      const ukeRaw=cellText(cols[col.ukesho]);
+      const ukesho={};
+      if(/有|○|済/.test(ukeRaw))ukesho.ukesho_has="有";
+      else if(/無|×/.test(ukeRaw))ukesho.ukesho_has="無";
+      else if(ukeRaw)ukesho.ukesho_has="有";
+      const rec={id:uid(),date,slot,venue,
+        time:normalizeImportTime(cols[col.time]),name,
+        headcountRaw:cellText(cols[col.headcount]),content:cellText(cols[col.content]),
+        received_date:normalizeImportDate(cols[col.received_date])||null,
+        booker:cellText(cols[col.booker]),contact:cellText(cols[col.contact]),
+        receiver:cellText(cols[col.receiver]),
+        status:"active",ukesho,line:`${sh.name} ${i+1}行目`,errors:[],warnings:[]};
+      validateImportRec(rec,{headcountAsWarning:true,skipFlagWarning:true});
+      const impFlag=csvFlags.find(f=>f.date===date&&f.slot===slot);
+      const curFlag=flagFor(date,slot);
+      /* 帯そのものも取り込むので、帯内の予約には警告を付けない（既存帯と違う場合は帯欄で上書き警告） */
+      if(!impFlag&&curFlag)rec.warnings.push(curFlag.type==="stop"?"予約STOPの枠です":"貸切の枠です");
+      const dupKey=[rec.date,rec.slot,rec.venue,rec.name].join("|");
+      if(seen.has(dupKey))rec.warnings.push("ファイル内に同じ日付・昼夜・会場・名称の行があります（重複の可能性）");
+      seen.add(dupKey);
+      csvRows.push(rec);
+    }
+  }
+  /* 帯の重複を除く（同じ日付・昼夜は後勝ち） */
+  const flagMap=new Map();
+  for(const f of csvFlags)flagMap.set(f.date+"|"+f.slot,f);
+  csvFlags=[...flagMap.values()].sort((a,b)=>a.date.localeCompare(b.date)||(a.slot==="lunch"?0:1)-(b.slot==="lunch"?0:1));
+  csvRows.sort((a,b)=>(a.date+a.slot+a.venue).localeCompare(b.date+b.slot+b.venue,"ja"));
+  return{skippedMorning};
+}
+async function onCsvFile(ev){
+  const file=ev.target.files[0]; if(!file)return;
+  importSheets=null; csvFlags=[];
+  try{
+    const buf=await file.arrayBuffer();
+    const bytes=new Uint8Array(buf.slice(0,4));
+    const isZip=bytes[0]===0x50&&bytes[1]===0x4B; /* xlsx */
+    const isOle=bytes[0]===0xD0&&bytes[1]===0xCF; /* xls */
+    const isExcel=isZip||isOle||/\.(xlsx|xlsm|xls)$/i.test(file.name);
+    if(isExcel){
+      if(typeof XLSX==="undefined"){
+        importFormatError(file.name,"Excel読み込み部品を読み込めませんでした。通信環境を確認するか、CSV形式で保存し直してください。");
+        return;
+      }
+      let wb;
+      try{wb=XLSX.read(new Uint8Array(buf),{type:"array",cellDates:true})}
+      catch(e){importFormatError(file.name,"Excelファイルとして開けませんでした。ファイルが壊れていないか確認してください。");return}
+      const allSheets=wb.SheetNames.map(name=>({
+        name,rows:XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:""})
+      }));
+      /* 予約台帳形式（日別シート）があればそちらを優先。「月間」「★」等は取り込まない */
+      const daySheets=allSheets.filter(isLedgerDaySheet);
+      if(daySheets.length){
+        const{skippedMorning}=parseLedgerSheets(daySheets);
+        if(!csvRows.length&&!csvFlags.length){
+          importFormatError(file.name,"日別シートは見つかりましたが、予約名称のある行がありませんでした。");
+          return;
+        }
+        renderCsvPreview(
+          `予約台帳Excelとして、日別シート${daySheets.length}枚を読みました（「月間」「★」等のシートは取り込みません）。`,
+          skippedMorning?`朝の予約${skippedMorning}件は、アプリに朝の区分がないため取り込みません。`:"");
+        return;
+      }
+      importSheets=allSheets.map(sh=>{
+        const h=findHeaderRow(sh.rows);
+        return{name:sh.name,rows:sh.rows,headerRow:h.row,score:h.score};
+      }).filter(sh=>sh.rows.length);
+      if(!importSheets.length){importFormatError(file.name,"シートにデータがありませんでした。");return}
+      const best=importSheets.reduce((a,b)=>b.score>a.score?b:a,importSheets[0]);
+      if(best.headerRow<0||best.score<4){
+        importSheets=null;
+        importFormatError(file.name,"どのシートにも「日付」「予約名称」などの列名や、日別シート（「1日」〜「31日」）が見当たらなかったため、予約データの表として読み取れませんでした。");
+        return;
+      }
+      renderImportPreview(best.rows,best.headerRow,
+        importSheets.length>1?`シート「${best.name}」を自動選択しました。`:`シート「${best.name}」`);
+      return;
+    }
+    let text;
+    try{text=new TextDecoder("utf-8",{fatal:true}).decode(buf)}
+    catch(e){text=new TextDecoder("shift_jis").decode(buf)}
+    if(/\u0000/.test(text.slice(0,2000))){
+      importFormatError(file.name,"テキスト（CSV）として読み取れないファイルです。Excelの場合は .xlsx のまま選んでください。");
+      return;
+    }
+    const rows=parseCSV(text.replace(/^\uFEFF/,""));
+    if(rows.length<2){importFormatError(file.name,"データ行がありませんでした。");return}
+    const h=findHeaderRow(rows);
+    if(h.row<0||h.score<4){
+      importFormatError(file.name,"「日付」「予約名称」などの列名が見当たらなかったため、予約データの表として読み取れませんでした。");
+      return;
+    }
+    renderImportPreview(rows,h.row,"");
+  }catch(e){
+    importFormatError(file.name,"読み込み中に問題が起きました："+(e.message||e));
+  }
 }
 async function importCsv(){
-  const targets=csvRows.filter(r=>!r.errors.length);
-  if(targets.some(r=>r.warnings.length)&&!confirm("警告のある行が含まれています。それでも取り込みますか？"))return;
+  const checked=new Set([...document.querySelectorAll(".import-check:checked")].map(c=>Number(c.dataset.i)));
+  const targets=csvRows.filter((r,i)=>!r.errors.length&&(checked.size?checked.has(i):true));
+  const flagCheck=$("importFlagsCheck");
+  const flagsToImport=(flagCheck&&flagCheck.checked)?csvFlags:[];
+  const overwrite=flagsToImport.filter(f=>{const cur=flagFor(f.date,f.slot);return cur&&cur.type!==f.type});
+  if((targets.some(r=>r.warnings.length)||overwrite.length)
+     &&!confirm("警告のある行"+(overwrite.length?"や、現在の帯を上書きする帯":"")+"が含まれています。それでも取り込みますか？"))return;
   const importBtn=$("csvImportBtn");
   const busy=btnBusy(importBtn,"取り込み中…");
-  let n=0;
+  let n=0,fn=0;
   try{
   for(const r of targets){
     const{line,errors,warnings,...rec}=r;
-    const ok=await persist(rec,true,0,"CSV取り込み");
+    const ok=await persist(rec,true,0,"取り込み");
     if(ok)n++;
   }
-  $("csvPreview").innerHTML=`<p class="ok">${n} 件を取り込みました。</p>`;
-  showToast(n+" 件を取り込みました ✓");
-  csvRows=[];
+  for(const f of flagsToImport){
+    const cur=flagFor(f.date,f.slot);
+    if(cur&&cur.type===f.type)continue;
+    await saveFlag(f.date,f.slot,f.type);
+    fn++;
+  }
+  if(fn)await addHistory("帯取り込み",`帯取り込み：予約STOP／貸切 ${fn}件を設定`);
+  if(fn)await loadAll();
+  $("csvPreview").innerHTML=`<p class="ok">予約 ${n} 件${fn?`と帯 ${fn} 件`:""}を取り込みました。</p>`;
+  showToast(`予約 ${n} 件${fn?`・帯 ${fn} 件`:""}を取り込みました ✓`);
+  csvRows=[]; csvFlags=[];
   }catch(e){busy.fail();showToast("保存できませんでした："+(e.message||e),true)}
 }
 function download(name,text){
