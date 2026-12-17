@@ -294,6 +294,11 @@ details.howto li{margin:4px 0}
  #backupNotice button{min-height:48px;margin-top:8px}
  details.howto>summary{min-height:48px;display:flex;align-items:center}
 }
+/* スマホ（〜768px）では月間表タブ・画面を出さない（印刷時は下のprint指定が優先） */
+@media(max-width:768px){
+ button.tab[data-tab="month"]{display:none!important}
+ #view-month{display:none!important}
+}
 @page{size:A4 landscape;margin:5mm}
 @page ukesho{size:A4 portrait;margin:6mm}
 @page day{size:A4 portrait;margin:5mm}
@@ -1782,7 +1787,9 @@ function exportCsv(){
 }
 
 /* ---------- 画面切替・初期化 ---------- */
+const mqMobile=window.matchMedia("(max-width:768px)");
 function switchTab(tab){
+  if(tab==="month"&&mqMobile.matches)tab="today"; // スマホでは月間表を出さず今日・明日へ
   document.querySelectorAll("section.view").forEach(s=>s.classList.add("hidden"));
   $("view-"+tab).classList.remove("hidden");
   document.querySelectorAll("button.tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
@@ -1798,6 +1805,9 @@ function shiftDay(n){const[y,m,d]=currentDay.split("-").map(Number);const dt=new
   currentDay=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");renderDay()}
 async function init(){
   buildFormFields();
+  switchTab(mqMobile.matches?"today":"month"); // 初期表示：スマホは今日・明日、デスクトップは月間表
+  const onMqChange=e=>{if(e.matches&&document.querySelector("button.tab.active")?.dataset.tab==="month")switchTab("today")};
+  if(mqMobile.addEventListener)mqMobile.addEventListener("change",onMqChange);else if(mqMobile.addListener)mqMobile.addListener(onMqChange);
   document.querySelectorAll("button.tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
   $("addBtn").addEventListener("click",()=>openRes(null));
     $("resSave").addEventListener("click",onResSave);
