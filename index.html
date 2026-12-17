@@ -41,21 +41,29 @@ th,td{border:1px solid #d7dee8;padding:7px 9px;vertical-align:middle;word-break:
 th{background:#e8edf3;font-weight:600;text-align:center;color:#41536a}
 .scroll{overflow-x:auto;border:1px solid #d7dee8;border-radius:10px}
 .scroll table{border:none}
-/* 月間表 */
-.month{font-size:11px;table-layout:fixed;width:100%;min-width:1200px}
-.month th,.month td{height:54px;vertical-align:top;padding:3px}
+/* 月間表：日付列は横書きで読める幅にし、表内横スクロール＋左2列固定 */
+.month{font-size:12px;table-layout:fixed;width:max-content;min-width:100%}
+.month col.c-slot{width:54px}.month col.c-venue{width:110px}.month col.c-date{width:96px}.month col.c-total{width:58px}
+.month th,.month td{height:72px;vertical-align:top;padding:4px 5px;word-break:normal;overflow-wrap:anywhere}
+.month th.slotcell,.month td.slotcell{position:sticky;left:0;z-index:3}
+.month th.venuecell,.month td.venuecell{position:sticky;left:54px;z-index:3;box-shadow:2px 0 0 #d7dee8}
+.month th.total,.month td.total{position:sticky;z-index:3}
+.month th.total:nth-last-child(2),.month td.total:nth-last-child(2){right:58px}
+.month th.total:last-child,.month td.total:last-child{right:0;box-shadow:-2px 0 0 #d7dee8}
+.month tr:first-child th{z-index:4}
 .month th.date{background:#eef2f7;cursor:pointer;font-weight:700;height:46px;vertical-align:middle;text-align:center;padding:4px 0;line-height:1;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;box-sizing:border-box}
 .month th.date .dnum{display:block;font-size:13px;font-weight:800;line-height:16px;height:16px;white-space:nowrap}
 .month th.date .dow{display:block;font-size:9.5px;font-weight:600;color:#41536a;line-height:14px;height:14px;white-space:nowrap;word-break:keep-all;overflow-wrap:normal}
 .month th.date.sat{background:#dbe7f5}.month th.date.sun{background:#f6dddd}
 .month th.today{box-shadow:inset 0 0 0 3px #c00;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.month td.slotcell,.month th.slotcell{width:42px;text-align:center;vertical-align:middle;background:#f7f9fb}
-.month td.venuecell,.month th.venuecell{width:96px;text-align:center;vertical-align:middle;background:#f2f5f9;font-weight:700;font-size:13px}
-.month td.total,.month th.total{width:50px;text-align:center;vertical-align:middle;font-size:14px;background:#f7f9fb}
-.month .entry{font-weight:700;line-height:1.35;cursor:pointer;border-radius:4px;padding:1px 2px}.month .entry:hover{background:#fff3b0;text-decoration:underline}
+.month td.slotcell,.month th.slotcell{width:54px;text-align:center;vertical-align:middle;background:#f7f9fb}
+.month td.venuecell,.month th.venuecell{width:110px;text-align:center;vertical-align:middle;background:#f2f5f9;font-weight:700;font-size:13px}
+.month td.total,.month th.total{width:58px;text-align:center;vertical-align:middle;font-size:14px;background:#f7f9fb}
+.month .entry{font-weight:700;line-height:1.3;cursor:pointer;border-radius:4px;padding:2px 3px;margin-bottom:2px}.month .entry:hover{background:#fff3b0;text-decoration:underline}
+.month .entry .nm{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;word-break:break-all}
 .month tr.slot-total td{background:#eef2f7;font-weight:700;text-align:center;height:30px}
-.month .entry .n{font-weight:800;white-space:nowrap}
-.month .flag{display:block;font-weight:700;text-align:center;border:1px solid #d7c46a;border-radius:6px;padding:1px 2px;margin-bottom:2px;font-size:11px}
+.month .entry .n{display:block;font-weight:800;white-space:nowrap;color:#41536a}
+.month .flag{display:block;font-weight:800;text-align:center;border:1px solid #d7c46a;border-radius:6px;padding:1px 2px;margin-bottom:3px;font-size:11.5px;white-space:nowrap;word-break:keep-all;overflow:hidden}
 .month .flag.stop{background:#f7b500;border-color:#d99a00;color:#1a1a1a}.month .flag.charter{background:#e05252;border-color:#c23b3b;color:#fff}
 /* 昼夜バッジ・帯・境目 */
 .slothead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 8px}
@@ -191,7 +199,6 @@ details.howto li{margin:4px 0}
  main{padding:10px}
  .day-table-wrap{display:none}
  .day-cards{display:block}
- .month{min-width:1200px}
  button.tab{padding:8px 12px}
 }
 @media print{
@@ -201,14 +208,16 @@ details.howto li{margin:4px 0}
  section.view{display:none!important}
  body[data-print="month"] #view-month,body[data-print="day"] #view-day,body[data-print="ukesho"] #view-ukesho{display:block!important}
  .scroll{overflow:visible;border:none}
- .month{font-size:8.5px}.month th,.month td{height:auto;min-height:30px;padding:2px}
- 
+ .month{font-size:7.5px;width:100%;min-width:0}
+ .month col.c-slot{width:30px}.month col.c-venue{width:58px}.month col.c-date{width:auto}.month col.c-total{width:34px}
+ .month th,.month td{height:auto;min-height:30px;padding:1.5px 2px;position:static!important;box-shadow:none!important}
  .month th.date{min-width:0;width:auto;height:30px;padding:2px 0;line-height:1;white-space:nowrap}
  .month th.date .dnum{font-size:9.5px;line-height:12px;height:12px}.month th.date .dow{font-size:8px;line-height:11px;height:11px;white-space:nowrap}
- .month{min-width:0}
  .month td.slotcell,.month th.slotcell{width:30px;min-width:30px}
- .month td.venuecell,.month th.venuecell{width:64px;font-size:9.5px}
- .month td.total,.month th.total{width:40px;min-width:40px;font-size:10px}
+ .month td.venuecell,.month th.venuecell{width:58px;font-size:9px}
+ .month td.total,.month th.total{width:34px;min-width:34px;font-size:9px}
+ .month .entry{padding:1px;line-height:1.25}
+ .month .flag{font-size:6.5px;padding:0 1px;border-radius:3px}
  .day-table-wrap{display:block!important}.day-cards{display:none!important}
  .day-toolbar button,.day-toolbar input{display:none!important}
  .day{font-size:11.5px}.day td{height:36px}.day td.name{font-size:12.5px}
@@ -676,7 +685,7 @@ function renderMonth(){
   const today=todayStr();
   $("monthTitle").textContent=`レストラン予約状況　${y}年${m}月`;
   $("monthUpdated").textContent="更新日："+fmtDate(today);
-  let html='<table class="month"><tr><th class="slotcell">昼／夜</th><th class="venuecell">会場</th>';
+  let html='<table class="month"><colgroup><col class="c-slot"><col class="c-venue">'+'<col class="c-date">'.repeat(days)+'<col class="c-total"><col class="c-total"></colgroup><tr><th class="slotcell">昼／夜</th><th class="venuecell">会場</th>';
   for(let d=1;d<=days;d++){
     const ds=`${currentMonth}-${String(d).padStart(2,"0")}`;
     const dow=new Date(y,m-1,d).getDay();
@@ -695,8 +704,8 @@ function renderMonth(){
           .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
         cnt+=list.length; people+=list.reduce((sum,r)=>sum+(+r.headcount||0),0);
         let cell="";
-        if(flag&&vi===0)cell+=flag.type==="stop"?'<span class="flag stop">予約STOP</span>':'<span class="flag charter">貸切</span>';
-        cell+=list.map(r=>`<div class="entry" onclick="openRes('${r.id}')" title="タップで変更">${esc(r.name)}${r.headcount?` <span class="n">${esc(r.headcount)}名</span>`:""}</div>`).join("");
+        if(flag&&vi===0)cell+=flag.type==="stop"?'<span class="flag stop" title="予約STOP">STOP</span>':'<span class="flag charter">貸切</span>';
+        cell+=list.map(r=>`<div class="entry" onclick="openRes('${r.id}')" title="${esc(r.name)}（タップで変更）"><span class="nm">${esc(r.name)}</span>${r.headcount?`<span class="n">${esc(r.headcount)}名</span>`:""}</div>`).join("");
         cells+=`<td onclick="if(event.target===this)goDay('${ds}')">${cell}</td>`;
       }
       slotCnt+=cnt; slotPeople+=people;
@@ -711,6 +720,11 @@ function renderMonth(){
     html+=`<tr class="slot-total"><td class="venuecell">${slotLabel} 合計</td>${totalCells}<td class="total">${slotCnt}</td><td class="total">${slotPeople}</td></tr>`;
   }
   $("monthTable").innerHTML=html+"</table>";
+  if(window._monthScrolledFor!==currentMonth){
+    window._monthScrolledFor=currentMonth;
+    const wrap=$("monthTable"),th=wrap.querySelector("th.today");
+    if(th)requestAnimationFrame(()=>{wrap.scrollLeft=Math.max(0,th.offsetLeft-54-110-6)});
+  }
 }
 function venueBlock(r){
   const cancelled=r.status==="cancelled";
