@@ -597,7 +597,8 @@ details.howto li{margin:4px 0}
 @media print{#sadyCrack{display:none!important}}
 
 /* 黄金サディちゃん：CSV・Excel取り込み画面の隅で待つ */
-#goldSady{float:right;width:138px;margin:0 0 8px 14px;text-align:center}
+#goldSady{float:right;width:138px;margin:0 0 8px 14px;text-align:center;pointer-events:none}
+#view-csv .toolbar{clear:both}
 #goldSady .goldImgWrap{position:relative}
 #goldSady img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 6px 16px rgba(120,84,10,.35);animation:goldBob 2.6s ease-in-out infinite}
 #goldSady.spin img{animation:goldSpin 1.05s linear infinite}
@@ -1062,6 +1063,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <button class="primary" id="exportXlsxBtn">バックアップを書き出す（Excel）</button>
 <button id="exportCsvBtn">CSVでも書き出す</button></div>
 <p class="note" id="backupStatus"></p>
+<p class="err hidden" id="backupError" role="alert"></p>
 <div id="csvPreview"></div>
 </section>
 
@@ -2782,32 +2784,50 @@ async function importCsv(){
     showToast("保存できませんでした："+(e.message||e),true);
   }
 }
-function download(name,text){
+function downloadBlob(name,blob){
+  /* a要素をDOMに入れてからクリックし、URLの破棄は遅らせる。
+     入れずに即revokeすると、ブラウザによってダウンロードが始まる前に取り消される */
+  const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob(["\uFEFF"+text],{type:"text/csv;charset=utf-8"}));
-  a.download=name;a.click();URL.revokeObjectURL(a.href);
+  a.href=url; a.download=name; a.style.display="none";
+  document.body.appendChild(a);
+  try{a.click()}finally{
+    setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},4000);
+  }
+}
+function download(name,text){
+  downloadBlob(name,new Blob(["\uFEFF"+text],{type:"text/csv;charset=utf-8"}));
+}
+function showBackupError(msg){
+  const el=$("backupError");
+  if(el){el.textContent=msg||"";el.classList.toggle("hidden",!msg)}
+  if(msg)showToast(msg,true);
 }
 function csvEscape(v){v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 const EXPORT_COLS=[["日付","date"],["昼夜","slot"],["会場","venue"],["時間","time"],["予約名称","name"],
  ["人数","headcount"],["内容","content"],["受書","ukesho_has"],["受付日","received_date"],["予約者","booker"],
  ["連絡先","contact"],["受付","receiver"],["状態","status"],["取消日","cancel_date"],["取消時間","cancel_time"],["取消担当","cancel_by"],["○○様","cancel_who"],["取消理由","cancel_reason"]];
 function sampleCsv(){
+  try{
   const head=EXPORT_COLS.map(c=>c[0]).join(",");
   download("予約台帳_サンプル.csv",head+"\n2027/01/10,夜,A①,18:30,サンプル団体,25,宴会コース,有,2026/12/17,予約者名,連絡先,受付担当,通常,,,,,\n2027/01/11,昼,帯,,予約STOP,,,,,,,,,,,,,\n");
+  }catch(e){showBackupError("サンプルCSVを書き出せませんでした："+(e&&e.message||e))}
 }
 function buildBackupData(){
   /* 台帳の形に近い列順。受書用項目は、値のある列だけ後ろに「受書：項目名」で付ける。
      帯は会場「帯」・予約名称「予約STOP／貸切」の行として含め、そのまま取り込み直せる。
      日付は「2026/12/19」形式の文字列（Excelで#######にならない）。連絡先も文字列のまま */
-  const usedU=U_FIELDS.filter(([k])=>k!=="ukesho_has"&&reservations.some(r=>((r.ukesho||{})[k]??"")!==""));
+  const resList=Array.isArray(reservations)?reservations:[];
+  const flagList=Array.isArray(dayFlags)?dayFlags:[];
+  const usedU=U_FIELDS.filter(([k])=>k!=="ukesho_has"&&resList.some(r=>(((r&&r.ukesho)||{})[k]??"")!==""));
   const head=[...EXPORT_COLS.map(c=>c[0]),...usedU.map(([,label])=>"受書："+label)];
   const slash=d=>d?String(d).replace(/-/g,"/"):"";
   const venueOrder=v=>{const i=VENUES.indexOf(v);return i<0?99:i};
   const slotOrder=s=>s==="lunch"?0:1;
   const items=[];
-  for(const r of reservations)items.push({kind:"res",date:r.date,slot:r.slot,r});
-  for(const f of dayFlags)items.push({kind:"flag",date:f.date,slot:f.slot,f});
-  items.sort((a,b)=>a.date.localeCompare(b.date)||slotOrder(a.slot)-slotOrder(b.slot)
+  for(const r of resList)if(r)items.push({kind:"res",date:r.date||"",slot:r.slot,r});
+  for(const f of flagList)if(f)items.push({kind:"flag",date:f.date||"",slot:f.slot,f});
+  items.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||slotOrder(a.slot)-slotOrder(b.slot)
     ||(a.kind===b.kind?0:a.kind==="flag"?-1:1)
     ||venueOrder(a.r?a.r.venue:"")-venueOrder(b.r?b.r.venue:"")
     ||String(a.r&&a.r.time||"").localeCompare(String(b.r&&b.r.time||"")));
@@ -2837,15 +2857,24 @@ function buildBackupData(){
   return{head,rows,usedU};
 }
 function markBackupDone(msg){
-  localStorage.setItem(BACKUP_KEY,todayStr());
-  renderBackup();
+  try{localStorage.setItem(BACKUP_KEY,todayStr())}catch(e){}
+  try{renderBackup()}catch(e){}
+  showBackupError("");
   showToast(msg);
 }
-function exportCsv(){
+function exportCsvFile(){
   const{head,rows}=buildBackupData();
   const lines=rows.map(r=>r.values.map(csvEscape).join(","));
-  download("予約台帳_バックアップ_"+todayStr()+".csv",[head.map(csvEscape).join(","),...lines].join("\n"));
-  markBackupDone("CSVを書き出しました ✓");
+  download("予約台帳_バックアップ_"+todayStr()+".csv",[head.map(csvEscape).join(","),...lines].join("\r\n"));
+}
+function exportCsv(){
+  try{
+    showBackupError("");
+    exportCsvFile();
+    markBackupDone("CSVを書き出しました ✓");
+  }catch(e){
+    showBackupError("CSVを書き出せませんでした："+(e&&e.message||e));
+  }
 }
 let excelJsPromise=null;
 function loadExcelJs(){
@@ -2853,14 +2882,20 @@ function loadExcelJs(){
   if(window.ExcelJS)return Promise.resolve(window.ExcelJS);
   if(!excelJsPromise)excelJsPromise=new Promise((resolve,reject)=>{
     const sc=document.createElement("script");
+    let done=false;
+    const timer=setTimeout(()=>{if(done)return;done=true;excelJsPromise=null;
+      reject(new Error("Excel書き出し部品の読み込みが時間切れになりました"))},15000);
     sc.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
-    sc.onload=()=>window.ExcelJS?resolve(window.ExcelJS):reject(new Error("Excel書き出し部品を読み込めませんでした"));
-    sc.onerror=()=>{excelJsPromise=null;reject(new Error("Excel書き出し部品を読み込めませんでした。通信環境を確認するか、CSVで書き出してください"))};
+    sc.onload=()=>{if(done)return;done=true;clearTimeout(timer);
+      window.ExcelJS?resolve(window.ExcelJS):(excelJsPromise=null,reject(new Error("Excel書き出し部品を読み込めませんでした")))};
+    sc.onerror=()=>{if(done)return;done=true;clearTimeout(timer);excelJsPromise=null;
+      reject(new Error("Excel書き出し部品を読み込めませんでした。通信環境を確認してください"))};
     document.head.appendChild(sc);
   });
   return excelJsPromise;
 }
 async function exportXlsx(){
+  showBackupError("");
   const btn=$("exportXlsxBtn");
   const busy=btnBusy(btn,"書き出し中…");
   try{
@@ -2925,17 +2960,20 @@ async function exportXlsx(){
     ws.pageMargins={left:0.25,right:0.25,top:0.4,bottom:0.4,header:0.2,footer:0.2};
     ws.printTitlesRow="1:1";
     const buf=await wb.xlsx.writeBuffer();
-    const a=document.createElement("a");
-    a.href=URL.createObjectURL(new Blob([buf],
-      {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
-    a.download="予約台帳_バックアップ_"+todayStr()+".xlsx";
-    a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    downloadBlob("予約台帳_バックアップ_"+todayStr()+".xlsx",
+      new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
     busy.ok("書き出しました ✓");
     markBackupDone("Excelバックアップを書き出しました ✓");
   }catch(e){
+    /* Excelで出せなくても、バックアップ自体はCSVで必ず出す */
     busy.fail();
-    showToast("書き出せませんでした："+(e.message||e),true);
+    try{
+      exportCsvFile();
+      markBackupDone("CSVで書き出しました ✓");
+      showBackupError("Excelでは書き出せなかったため、CSVで書き出しました。理由："+(e&&e.message||e));
+    }catch(e2){
+      showBackupError("バックアップを書き出せませんでした。Excel："+(e&&e.message||e)+"／CSV："+(e2&&e2.message||e2));
+    }
   }
 }
 
