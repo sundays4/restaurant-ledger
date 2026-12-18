@@ -872,6 +872,17 @@ details.howto li{margin:4px 0}
 <label>受付（担当）<input id="f_receiver" placeholder="例：受付したスタッフ名"></label>
 </div>
 </section>
+<section class="form-group" id="cancelInfoGroup">
+<h3><span class="step">取</span>取消</h3>
+<p class="group-note" id="cancelInfoNote">この予約を取消するときの取消日・取消担当です（後から修正もできます）</p>
+<div class="grid">
+<label>取消担当<input id="f_cancel_by" placeholder="例：取消を受けたスタッフ名"></label>
+<label>取消日時<input type="date" id="f_cancel_date"><span class="hint">取消の連絡を受けた日</span></label>
+<label>取消時間<input type="time" id="f_cancel_time"><span class="hint">取消の連絡を受けた時間</span></label>
+<label>○○様<input id="f_cancel_who" placeholder="例：山田"><span class="hint">取消を申し出た方のお名前</span></label>
+<label>取消理由<input id="f_cancel_reason" placeholder="例：都合により／人数変更のため"><span class="hint">自由入力。取消前でも入力できます</span></label>
+</div>
+</section>
 <details class="ukesho-details" id="ukeshoDetails">
 <summary><span class="step">4</span><span id="ukeshoSummaryText">受書用項目を開く（任意）</span></summary>
 <p class="group-note">受書に載せる詳しい内容です。ここで入れなくても、保存後に日別表の「受書」ボタンから受書画面で直接記入できます。</p>
@@ -1117,7 +1128,10 @@ function cancelInfo(r){
   let date=u._cancel_date||"";
   if(!date&&r&&r.updated_at)date=String(r.updated_at).slice(0,10);
   const by=u._cancel_by||(r&&r.receiver)||u.final_checker||"";
-  return{date,by};
+  const reason=u._cancel_reason||"";
+  const time=u._cancel_time||"";
+  const who=u._cancel_who||"";
+  return{date,time,by,who,reason};
 }
 function cancelDateLabel(ds){
   if(!ds||!/^\d{4}-\d{2}-\d{2}$/.test(ds))return"";
@@ -1127,14 +1141,14 @@ function cancelDateLabel(ds){
 function cancelStamp(r){
   if(!r||r.status!=="cancelled")return"";
   const info=cancelInfo(r);
-  const sub=[cancelDateLabel(info.date),info.by?`担当：${info.by}`:""].filter(Boolean).join("・");
+  const sub=[[cancelDateLabel(info.date),info.time].filter(Boolean).join(" "),info.by?`担当：${info.by}`:"",info.who?(info.who.endsWith("様")?info.who:info.who+"様"):"",info.reason?`理由：${info.reason}`:""].filter(Boolean).join("・");
   return `<span class="cancel-stamp" title="キャンセル${sub?"（"+esc(sub)+"）":""}"><span class="cs-main">キャンセル</span>${sub?`<span class="cs-sub">${esc(sub)}</span>`:""}</span>`;
 }
 let cancelFxTimer=null;
 function showCancelStampFx(r){
   const fx=$("cancelStampFx"); if(!fx)return;
   const info=cancelInfo(r);
-  const sub=[cancelDateLabel(info.date),info.by?`担当：${info.by}`:""].filter(Boolean).join("・");
+  const sub=[[cancelDateLabel(info.date),info.time].filter(Boolean).join(" "),info.by?`担当：${info.by}`:"",info.who?(info.who.endsWith("様")?info.who:info.who+"様"):"",info.reason?`理由：${info.reason}`:""].filter(Boolean).join("・");
   fx.querySelector(".fx-sub").textContent=sub;
   fx.classList.remove("show"); void fx.offsetWidth; /* アニメーションを最初から */
   fx.classList.add("show");
@@ -1692,6 +1706,25 @@ function openRes(id,slot,venue){
   $("ukeshoSummaryText").textContent=uCount?`受書用項目を開く（入力済み${uCount}件）`:"受書用項目を開く（任意）";
   $("resCancelBtn").classList.toggle("hidden",!r||r.status==="cancelled");
   $("resRestoreBtn").classList.toggle("hidden",!r||r.status!=="cancelled");
+  /* 前回の保存演出（btnBusy）でボタンが無効・表示変更のまま残ると押しても反応しないため、開くたびに戻す */
+  for(const[bid,label]of[["resSave","保存"],["resCancelBtn","この予約を取消"],["resRestoreBtn","取消を取り消す"]]){
+    const b=$(bid); b.disabled=false; b.classList.remove("saving","saved-ok"); b.textContent=label;
+  }
+  /* 取消欄は新規・通常・取消済みのどれでも表示し、入力・確認できる */
+  {
+    const ci=r?cancelInfo(r):{date:"",time:"",by:"",who:"",reason:""};
+    const nowT=String(new Date().getHours()).padStart(2,"0")+":"+String(new Date().getMinutes()).padStart(2,"0");
+    $("f_cancel_date").value=r&&r.status==="cancelled"?(ci.date||todayStr()):todayStr();
+    $("f_cancel_time").value=r&&r.status==="cancelled"?(ci.time||""):nowT;
+    $("f_cancel_by").value=r&&r.status==="cancelled"?(ci.by||""):(r?(r.receiver||""):"");
+    $("f_cancel_who").value=ci.who||"";
+    $("f_cancel_reason").value=ci.reason||"";
+    $("cancelInfoNote").textContent=!r
+      ?"取消になった場合に使う欄です。取消理由など、先に入力しておくこともできます。"
+      :r.status==="cancelled"
+      ?"取消済みです。取消担当・日時・時間・○○様・理由はここで修正して「保存」で反映されます。戻すときは「取消を取り消す」を押してください。"
+      :"取消になった場合に使う欄です。取消担当（初期値：受付担当）・取消日時（初期値：今日）・取消時間（初期値：現在時刻）・○○様・取消理由を入力できます。";
+  }
   updateFlagNote();
   $("resDialog").showModal();
 }
@@ -1705,6 +1738,23 @@ function collectForm(){
     for(const[k,v]of Object.entries(existingForUkesho.ukesho))if(k.startsWith("_"))ukesho[k]=v;
   }
   for(const[key]of U_FIELDS){const v=$("u_"+key).value.trim(); if(v!=="")ukesho[key]=v}
+  const curStatus=existingForUkesho?existingForUkesho.status:"active";
+  {
+    const creason=$("f_cancel_reason").value.trim();
+    if(creason)ukesho._cancel_reason=creason; else delete ukesho._cancel_reason;
+    const cwho=$("f_cancel_who").value.trim();
+    if(cwho)ukesho._cancel_who=cwho; else delete ukesho._cancel_who;
+  }
+  if(curStatus==="cancelled"){
+    ukesho._cancel_date=$("f_cancel_date").value||todayStr();
+    const ctime=$("f_cancel_time").value;
+    if(ctime)ukesho._cancel_time=ctime; else delete ukesho._cancel_time;
+    const cby=$("f_cancel_by").value.trim();
+    if(cby)ukesho._cancel_by=cby; else delete ukesho._cancel_by;
+  }else{
+    /* 通常予約では取消日時・時間・担当は確定させず（取消操作時に欄の値を使う）、○○様・理由だけ保持する */
+    delete ukesho._cancel_date; delete ukesho._cancel_time; delete ukesho._cancel_by;
+  }
   return{
     id:$("f_id").value||uid(),
     date:$("f_date").value, slot:$("f_slot").value, venue:$("f_venue").value,
@@ -1712,7 +1762,7 @@ function collectForm(){
     headcount:hcRaw?parseInt(hcRaw,10):null, content:$("f_content").value.trim(),
     received_date:$("f_received_date").value||null, booker:$("f_booker").value.trim(),
     contact:$("f_contact").value.trim(), receiver:$("f_receiver").value.trim(),
-    status:"active", ukesho
+    status:curStatus, ukesho
   };
 }
 async function persist(rec,isNew,expectedVersion,actionLabel){
@@ -1755,7 +1805,7 @@ async function onResSave(){
       const flag=flagFor(rec.date,rec.slot);
       const existing=reservations.find(x=>x.id===rec.id);
       const slotChanged=!existing||existing.date!==rec.date||existing.slot!==rec.slot;
-      if(flag&&slotChanged){
+      if(flag&&slotChanged&&rec.status!=="cancelled"){
         const label=flag.type==="stop"?"予約STOP":"貸切";
         updateFlagNote();
         throw new Error(`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「${label}」のため登録できません。日付か昼／夜を変えてください。`);
@@ -1779,27 +1829,26 @@ async function onResSave(){
 }
 async function onResStatus(status){
   const id=$("f_id").value; const cur=reservations.find(x=>x.id===id); if(!cur)return;
-  if(status==="active"){
-    const flag=flagFor(cur.date,cur.slot);
-    /* 取消済み予約の復活は新規登録と同じ扱い。ただし帯設定前からの予約は帯と共存しているため、
-       帯がある枠では復活できない旨だけ伝える */
-    if(flag){
-      const label=flag.type==="stop"?"予約STOP":"貸切";
-      $("resErr").textContent=`${fmtDate(cur.date)} ${cur.slot==="lunch"?"昼":"夜"}は「${label}」のため、取消を取り消せません。先に帯を通常に戻してください。`;
-      return;
-    }
-  }
+  /* 取消の取消（復活）は元の予約を戻すだけなので、予約STOP／貸切の枠でも行える。
+     以前は帯がある枠で小さなエラー文だけ出して止めていたため「反応しない」ように見えた。 */
   const btn=status==="cancelled"?$("resCancelBtn"):$("resRestoreBtn");
   if(btn&&btn.disabled)return;
   const busy=btnBusy(btn,"保存中…");
   try{
     const ukesho={...(cur.ukesho||{})};
     if(status==="cancelled"){
-      ukesho._cancel_date=todayStr();
-      const by=($("f_receiver").value||"").trim()||cur.receiver||"";
+      ukesho._cancel_date=$("f_cancel_date").value||todayStr();
+      const ctime=$("f_cancel_time").value;
+      if(ctime)ukesho._cancel_time=ctime; else delete ukesho._cancel_time;
+      const by=($("f_cancel_by").value||"").trim()||($("f_receiver").value||"").trim()||cur.receiver||"";
       if(by)ukesho._cancel_by=by; else delete ukesho._cancel_by;
+      const cwho=($("f_cancel_who").value||"").trim();
+      if(cwho)ukesho._cancel_who=cwho; else delete ukesho._cancel_who;
+      const creason=($("f_cancel_reason").value||"").trim();
+      if(creason)ukesho._cancel_reason=creason; else delete ukesho._cancel_reason;
     }else{
-      delete ukesho._cancel_date; delete ukesho._cancel_by;
+      delete ukesho._cancel_date; delete ukesho._cancel_time; delete ukesho._cancel_by;
+      /* ○○様・取消理由は履歴として残し、再度取消するときに欄へ戻る */
     }
     const rec={...cur,status,ukesho};
     const ok=await persist(rec,false,cur.version,status==="cancelled"?"予約取消":"取消を取消");
@@ -2037,7 +2086,10 @@ function headerIndex(head){
     if(idx["u_"+key]<0)idx["u_"+key]=head.indexOf("受書:"+label);
   }
   idx.status=head.indexOf("状態");
-  idx.cancel_date=head.indexOf("取消日"); idx.cancel_by=head.indexOf("取消担当");
+  idx.cancel_date=head.indexOf("取消日"); if(idx.cancel_date<0)idx.cancel_date=head.indexOf("取消日時");
+  idx.cancel_time=head.indexOf("取消時間"); idx.cancel_by=head.indexOf("取消担当");
+  idx.cancel_who=head.indexOf("○○様"); if(idx.cancel_who<0)idx.cancel_who=head.indexOf("取消申出者");
+  idx.cancel_reason=head.indexOf("取消理由");
   idx.ukesho_col=head.indexOf("受書");
   return idx;
 }
@@ -2195,7 +2247,13 @@ function renderImportPreview(rows,headerRow,sourceLabel){
       if(/^\d{4}-\d{2}-\d{2}$/.test(cd))rec.ukesho._cancel_date=cd;
       const cb=idx.cancel_by>=0?cellText(cols[idx.cancel_by]):"";
       if(cb)rec.ukesho._cancel_by=cb;
+      const ct=idx.cancel_time>=0?normalizeImportTime(cols[idx.cancel_time]):null;
+      if(ct)rec.ukesho._cancel_time=ct;
     }
+    const cw=idx.cancel_who>=0?cellText(cols[idx.cancel_who]):"";
+    if(cw)rec.ukesho._cancel_who=cw;
+    const cr=idx.cancel_reason>=0?cellText(cols[idx.cancel_reason]):"";
+    if(cr)rec.ukesho._cancel_reason=cr;
     if(!rec.ukesho.ukesho_has&&idx.ukesho_col>=0){
       const uv=cellText(cols[idx.ukesho_col]);
       if(/有|○|済/.test(uv))rec.ukesho.ukesho_has="有";
@@ -2418,10 +2476,10 @@ function download(name,text){
 function csvEscape(v){v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 const EXPORT_COLS=[["日付","date"],["昼夜","slot"],["会場","venue"],["時間","time"],["予約名称","name"],
  ["人数","headcount"],["内容","content"],["受書","ukesho_has"],["受付日","received_date"],["予約者","booker"],
- ["連絡先","contact"],["受付","receiver"],["状態","status"],["取消日","cancel_date"],["取消担当","cancel_by"]];
+ ["連絡先","contact"],["受付","receiver"],["状態","status"],["取消日","cancel_date"],["取消時間","cancel_time"],["取消担当","cancel_by"],["○○様","cancel_who"],["取消理由","cancel_reason"]];
 function sampleCsv(){
   const head=EXPORT_COLS.map(c=>c[0]).join(",");
-  download("予約台帳_サンプル.csv",head+"\n2027/01/10,夜,A①,18:30,サンプル団体,25,宴会コース,有,2026/12/17,予約者名,連絡先,受付担当,通常,,\n2027/01/11,昼,帯,,予約STOP,,,,,,,,,,,\n");
+  download("予約台帳_サンプル.csv",head+"\n2027/01/10,夜,A①,18:30,サンプル団体,25,宴会コース,有,2026/12/17,予約者名,連絡先,受付担当,通常,,,,,\n2027/01/11,昼,帯,,予約STOP,,,,,,,,,,,,,\n");
 }
 function buildBackupData(){
   /* 台帳の形に近い列順。受書用項目は、値のある列だけ後ろに「受書：項目名」で付ける。
@@ -2443,7 +2501,7 @@ function buildBackupData(){
     if(it.kind==="flag"){
       const row={date:slash(it.date),slot:it.slot==="lunch"?"昼":"夜",venue:"帯",time:"",
         name:it.f.type==="stop"?"予約STOP":"貸切",headcount:"",content:"",ukesho_has:"",
-        received_date:"",booker:"",contact:"",receiver:"",status:"",cancel_date:"",cancel_by:""};
+        received_date:"",booker:"",contact:"",receiver:"",status:"",cancel_date:"",cancel_time:"",cancel_by:"",cancel_who:"",cancel_reason:""};
       return{kind:"flag",values:[...EXPORT_COLS.map(([,k])=>row[k]),...usedU.map(()=>"")]};
     }
     const r=it.r;
@@ -2453,7 +2511,10 @@ function buildBackupData(){
       received_date:slash(r.received_date),booker:r.booker||"",contact:r.contact||"",
       receiver:r.receiver||"",status:r.status==="cancelled"?"取消済":"通常",
       cancel_date:r.status==="cancelled"?slash(cancelInfo(r).date):"",
-      cancel_by:r.status==="cancelled"?cancelInfo(r).by:""};
+      cancel_time:r.status==="cancelled"?(cancelInfo(r).time||""):"",
+      cancel_by:r.status==="cancelled"?cancelInfo(r).by:"",
+      cancel_who:cancelInfo(r).who||"",
+      cancel_reason:cancelInfo(r).reason||""};
     return{kind:r.status==="cancelled"?"cancelled":"res",
       values:[...EXPORT_COLS.map(([,k])=>row[k]),
         ...usedU.map(([k])=>{const v=(r.ukesho||{})[k]??"";
@@ -2496,7 +2557,7 @@ async function exportXlsx(){
     wb.title="レストラン予約台帳 バックアップ";
     const ws=wb.addWorksheet("予約台帳");
     const baseWidths={date:12,slot:6,venue:10,time:14,name:28,headcount:8,content:28,
-      ukesho_has:8,received_date:12,booker:18,contact:20,receiver:10,status:10,cancel_date:12,cancel_by:12};
+      ukesho_has:8,received_date:12,booker:18,contact:20,receiver:10,status:10,cancel_date:12,cancel_time:10,cancel_by:12,cancel_who:16,cancel_reason:28};
     const widths=[...EXPORT_COLS.map(([,k])=>baseWidths[k]||14),
       ...usedU.map(([k,label],i)=>{
         const type=(U_FIELDS.find(f=>f[0]===k)||[])[2];
