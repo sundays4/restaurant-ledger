@@ -533,6 +533,89 @@ details.howto li{margin:4px 0}
 }
 @media(prefers-reduced-motion:reduce){#sadyBtn,#sadyBubble{transition:none}}
 @media print{#sadyPeek{display:none!important}}
+
+/* 和紙背景（画面のみ。印刷には出ない） */
+@media screen{
+ body{background-color:#f3ecdc;background-image:
+  radial-gradient(ellipse at 18% 8%,rgba(255,255,255,.6),transparent 55%),
+  radial-gradient(rgba(146,116,66,.16) .6px,transparent .8px),
+  radial-gradient(rgba(120,95,55,.12) .5px,transparent .7px),
+  repeating-linear-gradient(0deg,rgba(160,130,80,.05) 0 1px,transparent 1px 7px),
+  repeating-linear-gradient(90deg,rgba(160,130,80,.04) 0 1px,transparent 1px 9px),
+  repeating-linear-gradient(35deg,rgba(120,95,55,.035) 0 1px,transparent 1px 13px);
+  background-size:auto,23px 29px,31px 37px,auto,auto,auto;
+  background-position:0 0,4px 7px,13px 3px,0 0,0 0,0 0}
+ header,nav{background:rgba(247,240,222,.9)}
+ nav{border-bottom:1px solid #e0d2ae}
+ main{background:rgba(255,253,247,.8);border-top:1px solid #e0d2ae;box-shadow:0 0 24px rgba(120,95,55,.12)}
+ #loginView{background:#fffdf6!important;border-color:#d8c9a8!important;box-shadow:0 8px 28px rgba(120,95,55,.18)}
+ button{background:#fffdf6;border-color:#cdbd97}
+ button:hover{background:#f6ecd6}
+ button.tab{background:#ece1c9;color:#6b5a38}
+ button.tab.active{background:#fffdf6;color:#1f3a5f}
+ input,select,textarea{background:#fffefb;border-color:#cdbd97}
+ table{background:#fffef9}
+ th{background:#efe6d2;color:#43371f}
+ th,td{border-color:#ddd0b2}
+ .scroll{border-color:#d8c9a8}
+ .month th.date{background:#f3ecdc}
+ .month th.date.sat{background:#e2e8f0}.month th.date.sun{background:#f3ded8}
+ .month td.slotcell,.month th.slotcell{background:#faf5e9}
+ .month td.venuecell,.month th.venuecell{background:#f1e8d4}
+ .month td.total,.month th.total{background:#faf5e9}
+ .month tr.slot-total td{background:#eee3cb}
+ .day th{background:#efe6d2}
+ .day td.venue{background:#f1e8d4}
+ .divider{background:transparent}
+ .res-card,.today-res,.mm-row{background:#fffdf6;border-color:#ddd0b2}
+ .today-box,.form-group,details.ukesho-details,.day-summary,details.howto{background:#fffaf0;border-color:#ddd0b2}
+ .venue-add{background:#fffaf0;border-color:#cdbd97}
+ dialog{background:#fffdf6;border-color:#d8c9a8}
+ .form-actions{background:#fffdf6;border-top-color:#ddd0b2}
+ #view-ukesho .toolbar{background:rgba(255,253,246,.96)}
+ #ukeshoView{background:#fffef9}
+}
+/* 印刷：中央配置＋白黒で見やすく（和紙背景は出さない） */
+@media print{
+ html,body,main,header,nav{background:#fff!important;background-image:none!important;box-shadow:none!important}
+ /* 中央配置：表の幅を印刷可能幅に合わせ、左右余白を均等に */
+ #view-day{width:200mm;max-width:100%;margin:0 auto}
+ #view-month{width:410mm;max-width:100%;margin:0 auto}
+ #ukeshoView{width:198mm;max-width:100%;margin:0 auto;background:#fff}
+ .day,.month{margin:0 auto}
+ /* 操作列の幅（インライン96px）を印刷では消す。これが右端の空きの原因 */
+ .day col:last-child{width:0!important}
+ .day col.c-content{width:51mm}
+ /* 白黒：罫線は濃く、見出しは濃グレー地に白文字 */
+ th,td{border:1px solid #222!important}
+ .day th,.month th{background:#3a3a3a!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .day td.venue,.month td.venuecell,.month th.venuecell{background:#d9d9d9!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .month td.slotcell,.month th.slotcell{background:#e8e8e8!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .month td.total,.month th.total{background:#e8e8e8!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .month tr.slot-total td{background:#d9d9d9!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .month th.date{background:#d9d9d9!important;color:#000!important}
+ .month th.date.sat{background:#c4c4c4!important}
+ .month th.date.sun{background:#a8a8a8!important;color:#fff!important}
+ .month th.today{box-shadow:inset 0 0 0 3px #000!important}
+ /* 昼＝白地に黒枠、夜＝黒地に白文字 */
+ .slotbadge.lunch{background:#fff!important;color:#000!important;border:2px solid #000!important}
+ .slotbadge.dinner{background:#000!important;color:#fff!important;border:2px solid #000!important}
+ /* STOP＝薄グレー、貸切＝濃グレー。文字でも区別できる */
+ .band-stop{background:#d9d9d9!important;color:#000!important;border:2px solid #000}
+ .band-charter{background:#222!important;color:#fff!important;border:2px solid #000}
+ .month .flag.stop{background:#d9d9d9!important;color:#000!important;border:1.5px solid #000!important}
+ .month .flag.charter{background:#222!important;color:#fff!important;border:1.5px solid #000!important}
+ /* ブロック行は斜線グレーで塗りつぶし */
+ .day tr.blocked td{background:repeating-linear-gradient(45deg,#e6e6e6 0 4px,#d2d2d2 4px 8px)!important;color:#333!important}
+ .day tr.blocked td.venue{background:#c4c4c4!important;color:#000!important}
+ .month td.blocked-cell{background:#e6e6e6!important}
+ .divider{border-top-color:#000!important;background:#fff!important}
+ .day tr.cancelled td{color:#555!important;background:#f2f2f2!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .day .missing-mark{background:#fff!important;color:#000!important;border:1.5px solid #000!important}
+ .day .ok-mark{background:#e8e8e8!important;color:#000!important;border:1px solid #666!important}
+ #ukeshoView .sublbl{background:#e8e8e8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #ukeshoView th,#ukeshoView td{border-color:#000!important}
+}
 </style>
 </head>
 <body data-print="day">
