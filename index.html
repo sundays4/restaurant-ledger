@@ -543,8 +543,13 @@ details.howto li{margin:4px 0}
  #logoutBtn{padding:4px 7px;font-size:12px}
  .login-logo{height:132px}
 }
-@media(prefers-reduced-motion:reduce){#sadyBtn,#sadyBubble{transition:none}#sadyPop.show{animation:none;opacity:1;transform:rotate(-6deg)}}
-@media print{#sadyPeek{display:none!important}}
+@media(prefers-reduced-motion:reduce){#sadyBtn,#sadyBubble{transition:none}#sadyPop.show{animation:none;opacity:1;transform:rotate(-6deg)}.sadyClickPop{animation-duration:.6s}}
+@media print{#sadyPeek,.sadyClickPop{display:none!important}}
+.sadyClickPop{position:fixed;z-index:60;pointer-events:none;font-size:20px;font-weight:900;letter-spacing:.04em;color:#1f3a5f;white-space:nowrap;transform:translate(-50%,-100%) rotate(-6deg);text-shadow:2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff,0 3px 8px rgba(31,58,95,.28);animation:sadyClickPopIn 1.1s cubic-bezier(.34,1.56,.64,1) forwards}
+.sadyClickPop .note{color:#e56b9a}
+@keyframes sadyClickPopIn{0%{opacity:0;transform:translate(-50%,-70%) rotate(-6deg) scale(.5)}25%{opacity:1;transform:translate(-50%,-115%) rotate(-6deg) scale(1.12)}45%{transform:translate(-50%,-105%) rotate(-6deg) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%) rotate(-6deg) scale(.96)}}
+@media(max-width:768px){.sadyClickPop{font-size:18px}}
+
 
 /* 和紙背景（画面のみ。印刷には出ない） */
 @media screen{
@@ -2405,6 +2410,23 @@ document.addEventListener("DOMContentLoaded",()=>init().catch(e=>alert(e.message
     wrap.classList.remove("peek");wrap.classList.add("out");
     showPop();
     later(retract,9000);
+  });
+
+  /* 画面のどこかをクリックした場所に「サディ♪」（控えめ・操作は妨げない） */
+  var clickPops=[];
+  document.addEventListener("click",function(e){
+    if(e.target.closest&&e.target.closest("#sadyPeek"))return; /* サディちゃん自身は既存表示のみ */
+    var el=document.createElement("div");
+    el.className="sadyClickPop";el.setAttribute("aria-hidden","true");
+    el.innerHTML='サディ<span class="note">♪</span>';
+    var x=Math.min(Math.max(e.clientX,52),window.innerWidth-52);
+    var y=Math.max(e.clientY,44);
+    el.style.left=x+"px";el.style.top=y+"px";
+    var d=document.getElementById("resDialog");
+    (d&&d.open?d:document.body).appendChild(el);
+    clickPops.push(el);
+    while(clickPops.length>4){var old=clickPops.shift();if(old.parentNode)old.parentNode.removeChild(old)}
+    setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);var i=clickPops.indexOf(el);if(i>=0)clickPops.splice(i,1)},1150);
   });
   if(!reduce)later(peek,2800);
 })();
