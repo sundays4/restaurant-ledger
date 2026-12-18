@@ -722,6 +722,41 @@ details.howto li{margin:4px 0}
 @media(prefers-reduced-motion:reduce){
  #cancelStampFx.show .fx-stamp,#cancelStampFx.show .fx-dodon{animation:none;opacity:1}
  #cancelStampFx .fx-stamp{transform:rotate(-10deg)}}
+
+/* 予約追加・変更の「やったぜっつ！」演出（ワンピース風・印刷には出ない） */
+#saveFx{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
+ pointer-events:none;opacity:0;visibility:hidden;overflow:hidden}
+#saveFx.show{opacity:1;visibility:visible}
+#saveFx::before{content:"";position:absolute;inset:-40%;
+ background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(17,17,17,.14) 0deg 1.2deg,transparent 1.2deg 5deg);
+ -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 0 18%,#000 42%,transparent 72%);
+ mask-image:radial-gradient(circle at 50% 50%,transparent 0 18%,#000 42%,transparent 72%)}
+#saveFx.show::before{animation:saveFxLines 1.5s ease-out forwards}
+#saveFx .save-fx-text{position:relative;font-size:clamp(52px,12vw,118px);font-weight:900;letter-spacing:.04em;
+ color:#111;white-space:nowrap;transform:rotate(-5deg);
+ text-shadow:4px 4px 0 #fff,-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,0 8px 22px rgba(0,0,0,.35)}
+#saveFx .save-fx-text .bang{color:#c62828}
+#saveFx.is-change .save-fx-text .bang{color:#e65100}
+#saveFx.show .save-fx-text{animation:saveFxIn 1.5s cubic-bezier(.16,1.2,.3,1) forwards}
+@keyframes saveFxIn{
+ 0%{opacity:0;transform:rotate(-12deg) scale(3.4)}
+ 20%{opacity:1;transform:rotate(-5deg) scale(.92)}
+ 30%{transform:rotate(-6deg) scale(1.06)}
+ 40%{transform:rotate(-5deg) scale(1)}
+ 55%{transform:rotate(-5.6deg) scale(1.015)}
+ 70%{transform:rotate(-4.6deg) scale(1)}
+ 84%{opacity:1;transform:rotate(-5deg) scale(1)}
+ 100%{opacity:0;transform:rotate(-5deg) scale(1.03)}}
+@keyframes saveFxLines{
+ 0%{opacity:0;transform:scale(.7) rotate(0deg)}
+ 22%{opacity:1}
+ 84%{opacity:.85}
+ 100%{opacity:0;transform:scale(1.08) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){
+ #saveFx.show .save-fx-text,#saveFx.show::before{animation:none;opacity:1}
+ #saveFx .save-fx-text{transform:rotate(-5deg)}}
+@media print{#saveFx{display:none!important}}
+
 @media print{
  #cancelStampFx{display:none!important}
  .cancel-stamp{border-color:#000!important;color:#000!important;background:#fff!important;
@@ -735,6 +770,7 @@ details.howto li{margin:4px 0}
 </head>
 <body data-print="day">
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="saveFx" aria-hidden="true"><div class="save-fx-text"></div></div>
 <div id="cancelStampFx" aria-hidden="true"><div class="fx-dodon">ドドンッ！</div><div class="fx-stamp"><span class="fx-main">キャンセル</span><span class="fx-sub"></span></div></div>
 <header><div class="aikana-logo" role="img" aria-label="愛かな"></div>
 <div class="brand-text"><h1>レストラン予約台帳</h1>
@@ -1154,6 +1190,20 @@ function showCancelStampFx(r){
   fx.classList.add("show");
   clearTimeout(cancelFxTimer);
   cancelFxTimer=setTimeout(()=>fx.classList.remove("show"),1750);
+}
+
+let saveFxTimer=null;
+function showSaveFx(isNew){
+  const fx=$("saveFx"); if(!fx)return;
+  const text=isNew?"やったぜっつ！":"変更だぜっつ！！";
+  const bang=isNew?"！":"！！";
+  fx.querySelector(".save-fx-text").innerHTML=esc(text.slice(0,-bang.length))+'<span class="bang">'+bang+'</span>';
+  fx.classList.toggle("is-change",!isNew);
+  fx.classList.remove("show"); void fx.offsetWidth; /* アニメーションを最初から */
+  fx.classList.add("show");
+  clearTimeout(saveFxTimer);
+  saveFxTimer=setTimeout(()=>fx.classList.remove("show"),1550);
+  return text;
 }
 /* ---------- リピート判定 ----------
    予約名称・予約者・連絡先（電話番号は数字のみ）の完全一致で、
@@ -1816,7 +1866,8 @@ async function onResSave(){
     if(ok){
       busy.ok("保存しました ✓");
       showToast("保存しました ✓");
-      setTimeout(()=>$("resDialog").close(),750);
+      /* 演出はダイアログを閉じてから出す（最前面レイヤーに隠れないように） */
+      setTimeout(()=>{$("resDialog").close();showSaveFx(isNew)},450);
     }else{
       busy.fail();
       showToast("保存できませんでした：他の人が先に変更しています",true);
