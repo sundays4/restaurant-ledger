@@ -579,6 +579,9 @@ details.howto li{margin:4px 0}
 #sadyRun .runBubble .note{color:#e56b9a}
 #sadyRun.caught .runBubble{opacity:1}
 #sadyRun.flip .runBubble{transform:translate(-50%,-100%) rotate(4deg) scaleX(-1)}
+#sadyRun.motion-dash img{filter:drop-shadow(-22px 0 0 rgba(120,190,255,.45)) drop-shadow(-44px 0 0 rgba(120,190,255,.25)) drop-shadow(-66px 0 0 rgba(120,190,255,.12)) drop-shadow(0 6px 8px rgba(31,58,95,.35))}
+#sadyRun.motion-jump img{filter:drop-shadow(0 14px 10px rgba(31,58,95,.30))}
+#sadyRun.motion-spin .runBubble{transition:none}
 @media(max-width:768px){#sadyRun{width:min(82px,24vw)}}
 @media(max-width:400px){#sadyRun{width:min(76px,24vw)}}
 @media print{#sadyRun{display:none!important}}
@@ -3146,7 +3149,7 @@ document.addEventListener("DOMContentLoaded",()=>init().catch(e=>alert(e.message
   var img=el.querySelector("img"),bubble=el.querySelector(".runBubble");
   var crack=document.getElementById("sadyCrack"),crackSvg=crack?crack.querySelector("svg"):null,crackText=crack?crack.querySelector(".crackText"):null;
   var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var anim=null,running=false,caught=false,runStartedAt=0,runTimer=null,crackTimer=null,crackHideTimer=null,crackShown=false,impactX=0,impactY=0,nextRunAt=0;
+  var anim=null,running=false,caught=false,curMotion="",curDir=1,curDuration=5200,runStartedAt=0,runTimer=null,crackTimer=null,crackHideTimer=null,crackShown=false,impactX=0,impactY=0,nextRunAt=0;
   function isMobile(){return !!(window.matchMedia&&window.matchMedia("(max-width:900px), (pointer:coarse) and (max-height:520px)").matches)}
   function hideCrack(){
     clearTimeout(crackHideTimer);
@@ -3213,11 +3216,11 @@ document.addEventListener("DOMContentLoaded",()=>init().catch(e=>alert(e.message
     clearTimeout(crackHideTimer);
     crackHideTimer=setTimeout(hideCrack,1080);
   }
-  function watchCrack(){
+  function watchCrack(duration){
     clearTimeout(crackTimer);
     if(!isMobile())return;
-    /* 走行5.2秒の半分＝画面中央付近で割る */
-    crackTimer=setTimeout(showCrack,2600);
+    /* どのモーションでも、画面中央付近に来る頃（全体の半分）で割る */
+    crackTimer=setTimeout(showCrack,Math.round((duration||5200)/2));
   }
   if(crack)crack.addEventListener("click",function(e){e.preventDefault();e.stopPropagation()});
   function busy(){
@@ -3238,44 +3241,101 @@ document.addEventListener("DOMContentLoaded",()=>init().catch(e=>alert(e.message
     if(running){if(Date.now()-runStartedAt>12000)finish();return}
     if(nextRunAt&&Date.now()>=nextRunAt)run();
   },1000);
+  /* モーション6種類：走るたびにランダムで1つ選ぶ */
+  var MOTIONS=["normal","jump","spin","zigzag","dash","turn"];
+  function buildMotion(motion,W,H,w,h,dir){
+    var yMin=isMobile()?92:56,yMax=Math.max(yMin,H-h-(isMobile()?86:70));
+    var y0=yMin+(yMax-yMin)*(0.15+Math.random()*0.7);
+    var xStart=dir>0?-w-16:W+16, xEnd=dir>0?W+16:-w-16;
+    function clampY(y){return Math.max(yMin,Math.min(yMax,y))}
+    function frame(x,y,rot,scale,opacity,offset){
+      return{transform:"translate("+x.toFixed(1)+"px,"+y.toFixed(1)+"px) scaleX("+dir+") rotate("+rot.toFixed(1)+"deg) scale("+scale.toFixed(3)+")",
+             opacity:opacity,offset:offset};
+    }
+    var frames=[],duration=5200,i,t,x,y;
+    if(motion==="jump"){
+      /* 大ジャンプ：弧を描いて飛ぶ */
+      var peak=Math.min(H*0.34,y0-yMin+40),N=12;
+      for(i=0;i<=N;i++){t=i/N;x=xStart+(xEnd-xStart)*t;
+        y=clampY(y0-Math.sin(t*Math.PI)*peak);
+        frames.push(frame(x,y,dir*(-16+32*t),1+Math.sin(t*Math.PI)*0.18,(i===0||i===N)?0:1,t));}
+    }else if(motion==="spin"){
+      /* 回転しながら進む（くるくる2回転） */
+      var N2=16;
+      for(i=0;i<=N2;i++){t=i/N2;x=xStart+(xEnd-xStart)*t;
+        y=clampY(y0+Math.sin(t*Math.PI*4)*H*0.05);
+        frames.push(frame(x,y,dir*720*t,1,(i===0||i===N2)?0:1,t));}
+    }else if(motion==="zigzag"){
+      /* ジグザグ走行：上下に大きく振れる */
+      var N3=10,amp=H*0.20;
+      for(i=0;i<=N3;i++){t=i/N3;x=xStart+(xEnd-xStart)*t;
+        y=clampY(y0+((i%2)?-amp:amp)*(i===0||i===N3?0.2:1));
+        frames.push(frame(x,y,dir*((i%2)?-18:18),1,(i===0||i===N3)?0:1,t));}
+    }else if(motion==="dash"){
+      /* ダッシュ：速く真っ直ぐ、残像つき */
+      duration=3000;
+      var yd=clampY(y0);
+      frames=[frame(xStart,yd,dir*4,1.06,0,0),
+              frame(xStart+(xEnd-xStart)*0.18,yd-6,dir*2,1.06,1,0.18),
+              frame(xStart+(xEnd-xStart)*0.5,yd,0,1.08,1,0.5),
+              frame(xStart+(xEnd-xStart)*0.82,yd+6,dir*-2,1.06,1,0.82),
+              frame(xEnd,yd,dir*-4,1.06,0,1)];
+    }else if(motion==="turn"){
+      /* くるっと向きを変えて、来た方へ戻る */
+      var cx=W/2-w/2,cy=clampY(y0);
+      frames=[frame(xStart,cy,0,1,0,0),
+              frame(xStart+(cx-xStart)*0.55,cy-18,dir*-5,1,1,0.22),
+              frame(cx,cy-30,dir*-8,1.08,1,0.42),
+              /* 中央でくるっと回って向きを変える */
+              {transform:"translate("+cx.toFixed(1)+"px,"+(cy-44).toFixed(1)+"px) scaleX(0.08) rotate(0deg) scale(1.12)",opacity:1,offset:0.5},
+              {transform:"translate("+cx.toFixed(1)+"px,"+(cy-30).toFixed(1)+"px) scaleX("+(-dir)+") rotate("+(dir*8)+"deg) scale(1.08)",opacity:1,offset:0.58},
+              frame(cx+(xStart-cx)*0.55,cy-18,dir*5,1,1,0.78),
+              frame(xStart,cy,0,1,0,1)];
+      /* 戻り側は向きが反転するので、吹き出しの反転も途中で切り替える */
+      setTimeout(function(){if(running)el.classList.toggle("flip",dir>0)},Math.round(duration*0.54));
+    }else{
+      /* 通常走行：うねりながら跳ねる */
+      var N4=6,phase=Math.random()*Math.PI*2,sign=Math.random()<0.5?1:-1;
+      for(i=0;i<=N4;i++){t=i/N4;x=xStart+(xEnd-xStart)*t;
+        y=clampY(y0+Math.sin(phase+t*Math.PI*(2+Math.random()))*(H*0.10)*sign*(1-t*0.4));
+        frames.push(frame(x,y+(i%2?-14:0),dir*(i%2?-4:3),1,(i===0||i===N4)?0:1,t));}
+    }
+    /* 中央付近（offset 0.5）の高さを画面割れ位置にする */
+    var midY=y0,best=9;
+    frames.forEach(function(f){
+      var m=/translate\(([-\d.]+)px,([-\d.]+)px\)/.exec(f.transform);
+      if(m&&Math.abs(f.offset-0.5)<best){best=Math.abs(f.offset-0.5);midY=parseFloat(m[2])}
+    });
+    return{frames:frames,duration:duration,midY:midY};
+  }
   function run(){
     if(running)return;
     if(busy()){clearTimeout(runTimer);runTimer=setTimeout(run,5000);return}
     running=true;caught=false;crackShown=false;runStartedAt=Date.now();hideCrack();
     el.classList.remove("caught","flip");
+    MOTIONS.forEach(function(m){el.classList.remove("motion-"+m)});
+    var motion=MOTIONS[Math.floor(Math.random()*MOTIONS.length)];
+    el.classList.add("motion-"+motion);curMotion=motion;bubble.style.transform="";
+    el.dataset.motion=motion;
     var W=window.innerWidth,H=window.innerHeight,w=el.offsetWidth||104,h=el.offsetHeight||img.offsetHeight||w*0.9;
-    var dir=Math.random()<0.5?1:-1;               /* 進む向き */
+    var dir=Math.random()<0.5?1:-1;curDir=dir;    /* 進む向き */
     if(dir<0)el.classList.add("flip");
-    var y0=H*(0.25+Math.random()*0.55);            /* 走る高さ */
-    var pts=[],N=6;
-    for(var i=0;i<=N;i++){
-      var t=i/N;
-      var x=dir>0?(-w-10)+(W+w+20)*t:(W+10)-(W+w+20)*t;
-      var y=y0+Math.sin(t*Math.PI*(2+Math.random()))*(H*0.10)*(Math.random()<0.5?1:-1)*(1-t*0.4);
-      var yMin=isMobile()?92:56,yMax=Math.max(yMin,H-h-(isMobile()?86:70));
-      y=Math.max(yMin,Math.min(yMax,y));
-      pts.push({x:x,y:y,t:t});
-    }
-    var frames=pts.map(function(p,i){
-      var bounce=(i%2? -14:0);                    /* 跳ねながら */
-      return{transform:"translate("+p.x+"px,"+(p.y+bounce)+"px) scaleX("+dir+") rotate("+(dir*(i%2?-4:3))+"deg)",
-             opacity:(i===0||i===N)?0:1,offset:p.t};
-    });
+    var built=buildMotion(motion,W,H,w,h,dir);curDuration=built.duration;
     impactX=W/2;
-    impactY=Math.max(92,Math.min(H-92,pts[3].y-14+h/2));
+    impactY=Math.max(92,Math.min(H-92,built.midY+h/2));
     el.style.visibility="visible";el.style.opacity="1";
-    try{anim=el.animate(frames,{duration:5200,easing:"linear",fill:"forwards"})}catch(e){anim=null}
-    if(!anim){el.style.transform="translate("+(W/2-w/2)+"px,"+y0+"px)";setTimeout(finish,5200)}
-    watchCrack();
+    try{anim=el.animate(built.frames,{duration:built.duration,easing:"linear",fill:"forwards"})}catch(e){anim=null}
+    if(!anim){el.style.transform="translate("+(W/2-w/2)+"px,"+built.midY+"px)";setTimeout(finish,built.duration)}
+    watchCrack(built.duration);
     if(anim)anim.onfinish=function(){finish()};
-    var startedAt=runStartedAt;setTimeout(function(){if(running&&runStartedAt===startedAt)finish()},8000);
+    var startedAt=runStartedAt;setTimeout(function(){if(running&&runStartedAt===startedAt)finish()},built.duration+2800);
     if(anim)anim.oncancel=function(){};
   }
   function finish(){
     if(!running)return;
     running=false;clearTimeout(crackTimer);hideCrack();
     if(anim){try{anim.cancel()}catch(e){}anim=null}
-    el.style.visibility="hidden";el.style.opacity="0";el.classList.remove("caught");
+    el.style.visibility="hidden";el.style.opacity="0";el.classList.remove("caught","flip");MOTIONS.forEach(function(m){el.classList.remove("motion-"+m)});
     schedule(false);
   }
   img.addEventListener("click",function(){
@@ -3283,10 +3343,12 @@ document.addEventListener("DOMContentLoaded",()=>init().catch(e=>alert(e.message
     caught=true;
     if(anim)anim.pause();
     bubble.innerHTML='つかまえたッ！サディ<span class="note">♪</span>';
+    if(curMotion==="spin"&&anim){var pr=Math.min(1,(anim.currentTime||0)/curDuration);
+      bubble.style.transform="translate(-50%,-100%) rotate("+(-curDir*720*pr+(curDir<0?4:-4))+"deg)"+(curDir<0?" scaleX(-1)":"")}
     el.classList.add("caught");
     setTimeout(function(){
       /* びっくりして逃げる */
-      el.classList.remove("caught");
+      el.classList.remove("caught");bubble.style.transform="";
       if(anim){anim.playbackRate=2.6;anim.play()}
     },1100);
   });
