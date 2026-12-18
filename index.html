@@ -723,7 +723,7 @@ details.howto li{margin:4px 0}
  #cancelStampFx.show .fx-stamp,#cancelStampFx.show .fx-dodon{animation:none;opacity:1}
  #cancelStampFx .fx-stamp{transform:rotate(-10deg)}}
 
-/* 予約追加・変更の「やったぜっつ！」演出（ワンピース風・印刷には出ない） */
+/* 予約追加・変更の「やったぜっ！」演出（ワンピース風・印刷には出ない） */
 #saveFx{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
  pointer-events:none;opacity:0;visibility:hidden;overflow:hidden}
 #saveFx.show{opacity:1;visibility:visible}
@@ -1195,7 +1195,7 @@ function showCancelStampFx(r){
 let saveFxTimer=null;
 function showSaveFx(isNew){
   const fx=$("saveFx"); if(!fx)return;
-  const text=isNew?"やったぜっつ！":"変更だぜっつ！！";
+  const text=isNew?"やったぜっ！":"変更だぜっ！！";
   const bang=isNew?"！":"！！";
   fx.querySelector(".save-fx-text").innerHTML=esc(text.slice(0,-bang.length))+'<span class="bang">'+bang+'</span>';
   fx.classList.toggle("is-change",!isNew);
