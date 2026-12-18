@@ -102,6 +102,13 @@ th{background:#e8edf3;font-weight:600;text-align:center;color:#41536a}
 .day td.name{font-weight:600;font-size:15px}
 .day td.count{font-weight:700;font-size:15px}
 .day tr.cancelled td{color:#9aa7b8;background:#f7f9fb;text-decoration:line-through}
+.day tr.blocked td{background:#d7dce4;color:#5b6a7d;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.day tr.blocked td.venue{background:#c9d1dc;color:#33465e}
+.day .blocked-label{font-weight:800;font-size:12px;white-space:nowrap}
+.venue-add.blocked{background:#d7dce4;color:#5b6a7d}
+.venue-add.blocked .blocked-label{flex:1;text-align:left}
+.month td.blocked-cell{background:#e2e7ee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#f_flagNote{font-weight:700}
 .day tr.cancelled td.venue{text-decoration:none}
 .day .cancel-mark{font-weight:700;color:#b03a3a;text-decoration:none;display:inline-block}
 
@@ -421,7 +428,8 @@ details.howto li{margin:4px 0}
  .day-cards .venue-add{margin:0;min-width:0}
  .day-cards>p{grid-column:1/-1;margin:4px 0}
 }
-@page{size:A4 landscape;margin:5mm}
+@page{size:A3 landscape;margin:5mm}
+@page month{size:A3 landscape;margin:5mm}
 @page ukesho{size:A4 portrait;margin:6mm}
 @page day{size:A4 portrait;margin:5mm}
 @media print{
@@ -436,40 +444,43 @@ details.howto li{margin:4px 0}
  .scroll{overflow:visible!important;border:none;border-radius:0}
  #monthMobile{display:none!important}
  #monthTable{display:block!important}
- /* 月間表：A4横（印刷可能 287×200mm）に31日＋会場＋合計を1枚で収める */
- .month{font-size:8px;width:100%;min-width:0;max-width:100%;table-layout:fixed}
- .month col.c-slot{width:24px}.month col.c-venue{width:52px}.month col.c-date{width:auto}.month col.c-total{width:30px}
- .month th,.month td{height:auto;min-height:0;padding:1px 1.5px;position:static!important;box-shadow:none!important;border-color:#999}
- .month th.date{min-width:0;width:auto;height:26px;padding:1px 0;line-height:1;white-space:nowrap}
- .month th.date .dnum{font-size:9px;line-height:11px;height:11px}.month th.date .dow{font-size:7.5px;line-height:10px;height:10px;white-space:nowrap}
- .month td.slotcell,.month th.slotcell{width:24px;min-width:24px;font-size:9px}
- .month td.venuecell,.month th.venuecell{width:52px;font-size:9.5px;line-height:1.25}
- .month td.total,.month th.total{width:30px;min-width:30px;font-size:9.5px}
- .month .entry{padding:0 1px;margin-bottom:1px;line-height:1.2}
- .month .entry .nm{-webkit-line-clamp:2}
- .month .entry .n{font-size:8px}
- .month tr.slot-total td{height:16px;font-size:8.5px;padding:1px}
- .month .flag{font-size:7px;padding:0 1px;margin-bottom:1px;border-radius:2px;line-height:1.3}
+ /* 月間表：A3横1枚フル利用（印刷可能 410×287mm）に31日＋会場＋合計を収める */
+ #view-month{page:month}
+ #view-month h2.sheet-title{font-size:19px;margin:0 0 1mm}
+ #view-month .updated{font-size:11px;margin:0 0 2mm}
+ .month{font-size:10.5px;width:100%;min-width:0;max-width:100%;table-layout:fixed}
+ .month col.c-slot{width:12mm}.month col.c-venue{width:22mm}.month col.c-date{width:auto}.month col.c-total{width:14mm}
+ .month th,.month td{height:29mm;min-height:0;padding:1.5px 2px;position:static!important;box-shadow:none!important;border-color:#999;vertical-align:top}
+ .month th.date{min-width:0;width:auto;height:13mm;padding:1px 0;line-height:1;white-space:nowrap;vertical-align:middle}
+ .month th.date .dnum{font-size:13px;line-height:16px;height:16px}.month th.date .dow{font-size:10px;line-height:13px;height:13px;white-space:nowrap}
+ .month td.slotcell,.month th.slotcell{width:12mm;min-width:12mm;font-size:12px;vertical-align:middle}
+ .month td.venuecell,.month th.venuecell{width:22mm;font-size:12px;line-height:1.3;vertical-align:middle}
+ .month td.total,.month th.total{width:14mm;min-width:14mm;font-size:12px;vertical-align:middle}
+ .month .entry{padding:0 1px;margin-bottom:2px;line-height:1.3}
+ .month .entry .nm{-webkit-line-clamp:3;font-size:10.5px}
+ .month .entry .n{font-size:10px}
+ .month tr.slot-total td{height:10mm;font-size:11px;padding:1px;vertical-align:middle}
+ .month .flag{font-size:9.5px;padding:1px 1px;margin-bottom:2px;border-radius:2px;line-height:1.3}
  /* 日別表：A4縦1枚（印刷可能 200×287mm）に昼・夜両方を収める */
  #view-day{page:day}
  .day-table-wrap{display:block!important}.day-cards{display:none!important}
  .day-toolbar{margin:0 0 2px}.day-toolbar button,.day-toolbar input{display:none!important}
  .day-toolbar .sheet-title{display:block!important}
  .day-summary{display:none!important}
- .slothead{margin:5px 0 3px;gap:8px}
+ .slothead{margin:3mm 0 1.5mm;gap:8px}
  .slotbadge{font-size:14px;padding:2px 22px;border-radius:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .slot-count{font-size:11px}
- .band-stop,.band-charter{font-size:13px;padding:3px 8px;margin:0 0 4px;border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- .divider{height:6px;border-top-width:3px;margin:8px 0 2px}
- .day{font-size:9.5px;width:100%;table-layout:fixed}
+ .band-stop,.band-charter{font-size:13px;padding:3px 8px;margin:0 0 3mm;border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .divider{height:3mm;border-top-width:3px;margin:3mm 0 1mm}
+ .day{font-size:10.5px;width:100%;table-layout:fixed}
  .day col.c-venue{width:14mm}.day col.c-time{width:13mm}.day col.c-name{width:34mm}.day col.c-count{width:11mm}
  .day col.c-content{width:46mm}.day col.c-ukesho{width:14mm}.day col.c-received{width:13mm}
  .day col.c-booker{width:16mm}.day col.c-contact{width:22mm}.day col.c-receiver{width:12mm}
  .day col:last-child{width:0}
- .day th{height:22px;padding:2px 2px;font-size:9.5px;white-space:nowrap}
- .day td{height:42px;padding:2px 3px;line-height:1.3;border-color:#999;overflow-wrap:anywhere;word-break:break-word;vertical-align:middle}
- .day td.venue{font-size:10.5px;padding-left:4px;white-space:nowrap}
- .day td.name{font-size:10.5px}.day td.count{font-size:10.5px;white-space:nowrap}
+ .day th{height:7mm;padding:2px 2px;font-size:10.5px;white-space:nowrap}
+ .day td{height:13.5mm;padding:3px;line-height:1.35;border-color:#999;overflow-wrap:anywhere;word-break:break-word;vertical-align:top}
+ .day td.venue{font-size:11.5px;padding-left:4px;white-space:nowrap}
+ .day td.name{font-size:11.5px}.day td.count{font-size:11.5px;white-space:nowrap}
  .day td.time,.day td.received{white-space:nowrap}
  .day .missing-mark,.day .ok-mark{font-size:8.5px;padding:0 4px;margin-left:0;white-space:nowrap}
  .month .flag{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -483,6 +494,33 @@ details.howto li{margin:4px 0}
  #ukeshoView .lbl,#ukeshoView .kitchen-head th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .choice{cursor:default;padding:0 7px}
 }
+
+/* ひょっこりサディちゃん（遊び心。印刷には出ない） */
+#sadyPeek{position:fixed;right:0;bottom:26px;z-index:45;pointer-events:none;font-family:inherit}
+#sadyBtn{pointer-events:auto;display:block;width:66px;padding:0;margin:0;border:none;background:transparent;cursor:pointer;
+ transform:translateX(44px) rotate(-3deg);transition:transform .55s cubic-bezier(.34,1.4,.64,1);-webkit-tap-highlight-color:transparent}
+#sadyBtn img{display:block;width:62px;height:auto;filter:drop-shadow(-2px 3px 4px rgba(31,58,95,.35));pointer-events:none}
+#sadyPeek.peek #sadyBtn{transform:translateX(20px) rotate(-5deg)}
+#sadyPeek.out #sadyBtn{transform:translateX(2px) rotate(0deg)}
+#sadyBtn:hover{background:transparent}
+#sadyBtn:focus-visible{outline:2px dashed #1f3a5f;outline-offset:2px}
+#sadyBubble{position:absolute;right:72px;bottom:38px;width:max-content;max-width:190px;background:#fff;color:#1f3a5f;
+ border:2px solid #1f3a5f;border-radius:14px;padding:8px 12px;font-size:13.5px;font-weight:700;line-height:1.45;
+ box-shadow:0 4px 14px rgba(31,58,95,.22);opacity:0;transform:translateX(8px) scale(.92);transform-origin:right bottom;
+ transition:opacity .25s,transform .25s;pointer-events:none}
+#sadyBubble::after{content:"";position:absolute;right:-9px;bottom:16px;border:5px solid transparent;border-left:7px solid #1f3a5f;border-right:none}
+#sadyPeek.out #sadyBubble{opacity:1;transform:translateX(0) scale(1)}
+@media(max-width:768px){
+ /* スマホは右下の「＋予約を追加」ボタンに重ならない高さに */
+ #sadyPeek{bottom:calc(80px + env(safe-area-inset-bottom))}
+ #sadyBtn{width:58px;transform:translateX(40px) rotate(-3deg)}
+ #sadyBtn img{width:54px}
+ #sadyPeek.peek #sadyBtn{transform:translateX(18px) rotate(-5deg)}
+ #sadyPeek.out #sadyBtn{transform:translateX(2px) rotate(0deg)}
+ #sadyBubble{right:62px;bottom:30px;max-width:60vw;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#sadyBtn,#sadyBubble{transition:none}}
+@media print{#sadyPeek{display:none!important}}
 </style>
 </head>
 <body data-print="day">
@@ -527,7 +565,7 @@ details.howto li{margin:4px 0}
 
 <section class="view" id="view-month">
 <div class="toolbar noprint"><button id="prevMonth">← 前月</button><input type="month" id="monthInput"><button id="nextMonth">翌月 →</button>
-<button id="monthPrintBtn" onclick="printView('month')">月間表を印刷（A4横）</button></div>
+<button id="monthPrintBtn" onclick="printView('month')">月間表を印刷（A3横）</button></div>
 <h2 class="sheet-title" id="monthTitle"></h2><p class="updated" id="monthUpdated"></p><div class="scroll" id="monthTable"></div><div id="monthMobile"></div>
 </section>
 
@@ -545,9 +583,9 @@ details.howto li{margin:4px 0}
 
 <section class="view hidden" id="view-csv">
 <h2>CSV・Excel取り込み</h2>
-<p>CSV（Shift_JIS / UTF-8）とExcel（.xlsx / .xls）をそのまま読み込めます。1行目（または上部の見出し行）に「日付・昼夜・会場・時間・予約名称・人数・内容・受付日・予約者・連絡先・受付」の列名がある表のほか、予約台帳Excel（「月間」＋「1日」〜「31日」の日別シート形式。日別シートだけを読み、予約STOP／貸切の帯も取り込みます）もそのまま取り込めます。人数は合計1つの数字のみ（「10＋5」形式はエラー）。</p>
+<p>CSV（Shift_JIS / UTF-8）とExcel（.xlsx / .xls）をそのまま読み込めます。1行目（または上部の見出し行）に「日付・昼夜・会場・時間・予約名称・人数・内容・受付日・予約者・連絡先・受付」の列名がある表のほか、予約台帳Excel（「月間」＋「1日」〜「31日」の日別シート形式。日別シートだけを読み、予約STOP／貸切の帯も取り込みます）もそのまま取り込めます。人数は合計1つの数字のみ（「10＋5」形式はエラー）。バックアップCSV（台帳の列順・帯の行含む）もそのまま取り込み直せます。</p>
 <div class="toolbar"><input type="file" id="csvFile" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"><button id="sampleCsvBtn">サンプルCSVをダウンロード</button>
-<button id="exportCsvBtn">現在の予約をCSV書き出し（バックアップ）</button></div>
+<button id="exportCsvBtn">現在の予約をCSV書き出し（バックアップ・帯含む）</button></div>
 <p class="note" id="backupStatus"></p>
 <div id="csvPreview"></div>
 </section>
@@ -598,6 +636,7 @@ details.howto li{margin:4px 0}
 <label>会場<span class="req">必須</span><select id="f_venue"></select></label>
 <label>時間<input type="time" id="f_time"><span class="hint">開始時刻。未定なら空欄でOK</span></label>
 </div>
+<p class="err hidden" id="f_flagNote"></p>
 </section>
 <section class="form-group">
 <h3><span class="step">2</span>予約内容</h3>
@@ -947,7 +986,7 @@ function renderMonth(){
         let cell="";
         if(flag&&vi===0)cell+=flag.type==="stop"?'<span class="flag stop" title="予約STOP">STOP</span>':'<span class="flag charter">貸切</span>';
         cell+=list.map(r=>`<div class="entry" onclick="openRes('${r.id}')" title="${esc(r.name)}（タップで変更）"><span class="nm">${esc(r.name)}</span>${r.headcount?`<span class="n">${esc(r.headcount)}名</span>`:""}</div>`).join("");
-        cells+=`<td onclick="if(event.target===this)goDay('${ds}')">${cell}</td>`;
+        cells+=`<td class="${flag?"blocked-cell":""}" onclick="if(event.target===this)goDay('${ds}')">${cell}</td>`;
       }
       slotCnt+=cnt; slotPeople+=people;
       const slotCell=vi===0?`<td class="slotcell" rowspan="${MONTH_VENUES.length+1}"><span class="slotbadge ${slot}" style="padding:3px 12px;font-size:15px">${slotLabel}</span></td>`:"";
@@ -956,7 +995,7 @@ function renderMonth(){
     let totalCells="";
     for(let d=1;d<=days;d++){
       const ds=`${currentMonth}-${String(d).padStart(2,"0")}`;
-      totalCells+=`<td></td>`;
+      totalCells+=`<td class="${flagFor(ds,slot)?"blocked-cell":""}"></td>`;
     }
     html+=`<tr class="slot-total"><td class="venuecell">${slotLabel} 合計</td>${totalCells}<td class="total">${slotCnt}</td><td class="total">${slotPeople}</td></tr>`;
   }
@@ -1069,9 +1108,15 @@ function renderDay(){
     for(const v of VENUES){
       const list=reservations.filter(r=>r.date===currentDay&&r.slot===slot&&r.venue===v)
         .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
-      cards+=list.length?list.map(resCard).join(""):`<div class="venue-add noprint"><span class="rc-venue">${v}</span><button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></div>`;
+      const flagLabel=flag?(flag.type==="stop"?"予約STOP":"貸切"):"";
+      cards+=list.length?list.map(resCard).join("")
+        :flag?`<div class="venue-add blocked"><span class="rc-venue">${v}</span><span class="blocked-label">${flagLabel}</span></div>`
+        :`<div class="venue-add noprint"><span class="rc-venue">${v}</span><button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></div>`;
       if(!list.length){
-        html+=`<tr><td class="venue">${v}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+        html+=flag
+          ?`<tr class="blocked"><td class="venue">${v}</td><td></td><td><span class="blocked-label">${flagLabel}</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          <td class="op noprint"><span class="blocked-label">${flagLabel}</span></td></tr>`
+          :`<tr><td class="venue">${v}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
           <td class="op noprint"><button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></td></tr>`;
       }else{
         list.forEach((r,i)=>{
@@ -1161,7 +1206,7 @@ function buildPrintHtml(kind){
     "<body data-print=\""+kind+"\">"+
     "<div class=\"print-bar noprint\"><button class=\"primary\" onclick=\"window.print()\">印刷する</button>"+
     "<span class=\"note\">このファイルをブラウザで開いたら、自動で印刷ダイアログが出ます。出ない場合は左の「印刷する」ボタンを押してください。"+
-    (kind==="ukesho"?"A4縦":"A4横")+"で印刷されます。</span></div>"+
+    (kind==="month"?"A3横":kind==="day"?"A4縦":"A4縦")+"で印刷されます。</span></div>"+
     clone.outerHTML+
     "<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},300)});<\/script>"+
     "</body></html>";
@@ -1254,6 +1299,22 @@ function buildFormFields(){
     `<h4 class="ukesho-subhead">${title}</h4><div class="grid">${keys.map(uFieldHtml).join("")}</div>`
   ).join("");
 }
+function updateFlagNote(){
+  const note=$("f_flagNote"); if(!note)return;
+  const date=$("f_date").value, slot=$("f_slot").value;
+  const flag=date?flagFor(date,slot):null;
+  const existing=reservations.find(x=>x.id===$("f_id").value);
+  const sameSlot=existing&&existing.date===date&&existing.slot===slot;
+  if(flag&&!sameSlot){
+    const label=flag.type==="stop"?"予約STOP":"貸切";
+    note.textContent=`${fmtDate(date)} ${slot==="lunch"?"昼":"夜"}は「${label}」のため、新しい予約は登録できません。日付か昼／夜を変えてください。`;
+    note.classList.remove("hidden");
+    $("resSave").disabled=true;
+  }else{
+    note.textContent=""; note.classList.add("hidden");
+    $("resSave").disabled=false;
+  }
+}
 function openRes(id,slot,venue){
   const r=id?reservations.find(x=>x.id===id):null;
   $("resDialogTitle").textContent=r?"予約を変更":"予約を追加";
@@ -1274,6 +1335,7 @@ function openRes(id,slot,venue){
   $("ukeshoSummaryText").textContent=uCount?`受書用項目を開く（入力済み${uCount}件）`:"受書用項目を開く（任意）";
   $("resCancelBtn").classList.toggle("hidden",!r||r.status==="cancelled");
   $("resRestoreBtn").classList.toggle("hidden",!r||r.status!=="cancelled");
+  updateFlagNote();
   $("resDialog").showModal();
 }
 function collectForm(){
@@ -1327,13 +1389,14 @@ async function onResSave(){
     let rec;
     try{ rec=collectForm(); markFieldErr("f_headcount",false); }
     catch(e){ markFieldErr("f_headcount",true); $("f_headcount").focus(); throw e; }
-    if(isNew||rec.date!==undefined){
+    {
       const flag=flagFor(rec.date,rec.slot);
       const existing=reservations.find(x=>x.id===rec.id);
       const slotChanged=!existing||existing.date!==rec.date||existing.slot!==rec.slot;
       if(flag&&slotChanged){
         const label=flag.type==="stop"?"予約STOP":"貸切";
-        if(!confirm(`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「${label}」になっています。それでも登録しますか？`))return;
+        updateFlagNote();
+        throw new Error(`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「${label}」のため登録できません。日付か昼／夜を変えてください。`);
       }
     }
     busy=btnBusy(saveBtn,"保存中…");
@@ -1354,6 +1417,16 @@ async function onResSave(){
 }
 async function onResStatus(status){
   const id=$("f_id").value; const cur=reservations.find(x=>x.id===id); if(!cur)return;
+  if(status==="active"){
+    const flag=flagFor(cur.date,cur.slot);
+    /* 取消済み予約の復活は新規登録と同じ扱い。ただし帯設定前からの予約は帯と共存しているため、
+       帯がある枠では復活できない旨だけ伝える */
+    if(flag){
+      const label=flag.type==="stop"?"予約STOP":"貸切";
+      $("resErr").textContent=`${fmtDate(cur.date)} ${cur.slot==="lunch"?"昼":"夜"}は「${label}」のため、取消を取り消せません。先に帯を通常に戻してください。`;
+      return;
+    }
+  }
   const btn=status==="cancelled"?$("resCancelBtn"):$("resRestoreBtn");
   if(btn&&btn.disabled)return;
   const busy=btnBusy(btn,"保存中…");
@@ -1582,7 +1655,14 @@ function headerIndex(head){
       const i=head.indexOf(alias); if(i>=0){idx[key]=i;break}
     }
   }
-  for(const[key]of U_FIELDS)idx["u_"+key]=head.indexOf(key);
+  for(const[key,label]of U_FIELDS){
+    idx["u_"+key]=head.indexOf(key);
+    if(idx["u_"+key]<0)idx["u_"+key]=head.indexOf(label);
+    if(idx["u_"+key]<0)idx["u_"+key]=head.indexOf("受書："+label);
+    if(idx["u_"+key]<0)idx["u_"+key]=head.indexOf("受書:"+label);
+  }
+  idx.status=head.indexOf("状態");
+  idx.ukesho_col=head.indexOf("受書");
   return idx;
 }
 function findHeaderRow(rows){
@@ -1631,7 +1711,10 @@ function validateImportRec(rec,opts){
   if(reservations.some(r=>r.date===rec.date&&r.slot===rec.slot&&r.venue===rec.venue&&r.name===rec.name&&r.status!=="cancelled"))
     rec.warnings.push("同じ日付・昼夜・会場・名称の予約が既にあります（重複の可能性）");
   const flag=flagFor(rec.date,rec.slot);
-  if(flag&&!opts.skipFlagWarning)rec.warnings.push(flag.type==="stop"?"予約STOPの枠です":"貸切の枠です");
+  if(flag&&!opts.skipFlagWarning){
+    rec.warnings.push((flag.type==="stop"?"予約STOP":"貸切")+"の枠です（初期値は取り込みません。取り込む場合はチェックしてください）");
+    rec.flagBlocked=true;
+  }
   return rec;
 }
 function renderCsvPreview(sourceLabel,note,sheetRows){
@@ -1656,12 +1739,12 @@ function renderCsvPreview(sourceLabel,note,sheetRows){
       </div>
       <p class="note">${csvFlags.map(f=>`${esc(f.date.slice(5))} ${f.slot==="lunch"?"昼":"夜"}:${f.type==="stop"?"予約STOP":"貸切"}`).join("　")}</p>`;
   }
-  $("csvPreview").innerHTML=`${sheetPicker}<p>${sourceLabel?esc(sourceLabel)+"　":""}読み込み ${csvRows.length} 件／エラー ${errCount} 件／警告 ${warnCount} 件。エラー行は取り込まれません。警告の行は、左のチェックを外すと取り込まれません。${csvRows.length>shown.length?`（画面には先頭${shown.length}件だけ表示）`:""}</p>
+  $("csvPreview").innerHTML=`${sheetPicker}<p>${sourceLabel?esc(sourceLabel)+"　":""}読み込み ${csvRows.length} 件／エラー ${errCount} 件／警告 ${warnCount} 件。エラー行は取り込まれません。警告の行は、左のチェックを外すと取り込まれません。予約STOP／貸切の枠の行は、初期値でチェックが外れています。${csvRows.length>shown.length?`（画面には先頭${shown.length}件だけ表示）`:""}</p>
   ${note?`<p class="note">${esc(note)}</p>`:""}
   ${flagHtml}
   <div class="scroll"><table><tr><th>取込</th><th>行</th><th>日付</th><th>昼夜</th><th>会場</th><th>時間</th><th>予約名称</th><th>人数</th><th>受書</th><th>判定</th></tr>
   ${shown.map(r=>{const i=csvRows.indexOf(r);return `<tr>
-    <td style="text-align:center"><input type="checkbox" class="import-check" data-i="${i}" ${r.errors.length?"disabled":"checked"}></td>
+    <td style="text-align:center"><input type="checkbox" class="import-check" data-i="${i}" ${r.errors.length?"disabled":r.flagBlocked?"":"checked"}></td>
     <td>${esc(r.line)}</td><td>${esc(r.date)}</td><td>${r.slot==="lunch"?"昼":"夜"}</td><td>${esc(r.venue)}</td>
     <td>${esc(r.time||"")}</td><td>${esc(r.name)}</td><td>${esc(r.headcount??"")}</td>
     <td>${esc((r.ukesho||{}).ukesho_has||"")}</td>
@@ -1695,7 +1778,29 @@ function renderImportPreview(rows,headerRow,sourceLabel){
   }
   csvRows=[]; csvFlags=[];
   const seen=new Set();
-  rows.slice(headerRow+1).forEach((cols,i)=>{
+  const dataRows=rows.slice(headerRow+1);
+  /* 1巡目：帯の行（会場「帯」または予約名称が予約STOP／貸切）を取り出す。
+     バックアップCSVの帯行はこれで復元できる */
+  const flagRowIdx=new Set();
+  dataRows.forEach((cols,i)=>{
+    const getT=k=>idx[k]>=0?cellText(cols[idx[k]]):"";
+    const venueRaw=getT("venue").replace(/[\s\u3000]/g,"");
+    const nameRaw=getT("name").replace(/[\s\u3000]/g,"");
+    let type=null;
+    if(venueRaw==="帯"||nameRaw==="予約STOP"||nameRaw==="STOP"||nameRaw==="貸切"){
+      if(nameRaw.includes("貸切")||getT("content").includes("貸切"))type="charter";
+      else if(/STOP/i.test(nameRaw)||getT("content").includes("予約STOP"))type="stop";
+    }
+    if(!type)return;
+    const date=normalizeImportDate(idx.date>=0?cols[idx.date]:"");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+    const slot=/夜|夕|ディナー|dinner/i.test(getT("slot"))?"dinner":"lunch";
+    csvFlags.push({date,slot,type});
+    flagRowIdx.add(i);
+  });
+  const fileFlagKeys=new Set(csvFlags.map(f=>f.date+"|"+f.slot));
+  dataRows.forEach((cols,i)=>{
+    if(flagRowIdx.has(i))return;
     const get=k=>idx[k]>=0?cols[idx[k]]:"";
     const getT=k=>cellText(get(k));
     if(cols.every(c=>cellText(c)===""))return; /* 空行は飛ばす */
@@ -1706,15 +1811,22 @@ function renderImportPreview(rows,headerRow,sourceLabel){
       headcountRaw:getT("headcount"),content:getT("content"),
       received_date:normalizeImportDate(get("received_date"))||null,
       booker:getT("booker"),contact:getT("contact"),receiver:getT("receiver"),
-      status:"active",ukesho:{},line:headerRow+i+2,errors:[],warnings:[]};
+      status:/取消|cancel/i.test(idx.status>=0?cellText(cols[idx.status]):"")?"cancelled":"active",
+      ukesho:{},line:headerRow+i+2,errors:[],warnings:[]};
     for(const[key]of U_FIELDS){const v=idx["u_"+key]>=0?cellText(cols[idx["u_"+key]]):"";if(v)rec.ukesho[key]=v}
-    validateImportRec(rec);
+    if(!rec.ukesho.ukesho_has&&idx.ukesho_col>=0){
+      const uv=cellText(cols[idx.ukesho_col]);
+      if(/有|○|済/.test(uv))rec.ukesho.ukesho_has="有";
+      else if(/無|×/.test(uv))rec.ukesho.ukesho_has="無";
+    }
+    /* ファイル内に帯の行がある枠は、その帯と一緒に入っていた予約として警告・初期除外しない */
+    validateImportRec(rec,{skipFlagWarning:fileFlagKeys.has(rec.date+"|"+rec.slot)});
     const dupKey=[rec.date,rec.slot,rec.venue,rec.name].join("|");
     if(seen.has(dupKey))rec.warnings.push("ファイル内に同じ日付・昼夜・会場・名称の行があります（重複の可能性）");
     seen.add(dupKey);
     csvRows.push(rec);
   });
-  if(!csvRows.length){
+  if(!csvRows.length&&!csvFlags.length){
     importFormatError("","見出し行は見つかりましたが、データ行がありませんでした。");
     return false;
   }
@@ -1803,7 +1915,10 @@ function parseLedgerSheets(daySheets){
       const impFlag=csvFlags.find(f=>f.date===date&&f.slot===slot);
       const curFlag=flagFor(date,slot);
       /* 帯そのものも取り込むので、帯内の予約には警告を付けない（既存帯と違う場合は帯欄で上書き警告） */
-      if(!impFlag&&curFlag)rec.warnings.push(curFlag.type==="stop"?"予約STOPの枠です":"貸切の枠です");
+      if(!impFlag&&curFlag){
+        rec.warnings.push((curFlag.type==="stop"?"予約STOP":"貸切")+"の枠です（初期値は取り込みません。取り込む場合はチェックしてください）");
+        rec.flagBlocked=true;
+      }
       const dupKey=[rec.date,rec.slot,rec.venue,rec.name].join("|");
       if(seen.has(dupKey))rec.warnings.push("ファイル内に同じ日付・昼夜・会場・名称の行があります（重複の可能性）");
       seen.add(dupKey);
@@ -1887,8 +2002,8 @@ async function onCsvFile(ev){
 async function importCsv(){
   const importBtn=$("csvImportBtn");
   if(importBtn.disabled)return;
-  const checked=new Set([...document.querySelectorAll(".import-check:checked")].map(c=>Number(c.dataset.i)));
-  const targets=csvRows.filter((r,i)=>!r.errors.length&&(checked.size?checked.has(i):true));
+  const checkMap=new Map([...document.querySelectorAll(".import-check")].map(c=>[Number(c.dataset.i),c.checked]));
+  const targets=csvRows.filter((r,i)=>!r.errors.length&&(checkMap.has(i)?checkMap.get(i):!r.flagBlocked));
   const flagCheck=$("importFlagsCheck");
   const flagsAll=(flagCheck&&flagCheck.checked)?csvFlags:[];
   const flagsToImport=flagsAll.filter(f=>{const cur=flagFor(f.date,f.slot);return !(cur&&cur.type===f.type)});
@@ -1899,7 +2014,7 @@ async function importCsv(){
   const busy=btnBusy(importBtn,`取り込み中… 0/${total}件`);
   document.querySelectorAll(".import-check,#importFlagsCheck,#importSheetSel").forEach(el=>el.disabled=true);
   try{
-    const recs=targets.map(r=>{const{line,errors,warnings,...rec}=r;return rec});
+    const recs=targets.map(r=>{const{line,errors,warnings,flagBlocked,...rec}=r;return rec});
     await bulkImport(recs,flagsToImport,(done,tot)=>{
       importBtn.textContent=`取り込み中… ${done}/${tot}件`;
     });
@@ -1919,16 +2034,43 @@ function download(name,text){
   a.download=name;a.click();URL.revokeObjectURL(a.href);
 }
 function csvEscape(v){v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+const EXPORT_COLS=[["日付","date"],["昼夜","slot"],["会場","venue"],["時間","time"],["予約名称","name"],
+ ["人数","headcount"],["内容","content"],["受書","ukesho_has"],["受付日","received_date"],["予約者","booker"],
+ ["連絡先","contact"],["受付","receiver"],["状態","status"]];
 function sampleCsv(){
-  const head=CSV_COLS.map(c=>c[0]).join(",");
-  download("予約台帳_サンプル.csv",head+"\n2027-01-10,夜,A①,18:30,サンプル団体,25,宴会コース,2026-12-17,予約者名,連絡先,受付担当\n");
+  const head=EXPORT_COLS.map(c=>c[0]).join(",");
+  download("予約台帳_サンプル.csv",head+"\n2027-01-10,夜,A①,18:30,サンプル団体,25,宴会コース,有,2026-12-17,予約者名,連絡先,受付担当,通常\n2027-01-11,昼,帯,,予約STOP,,,,,,,,,\n");
 }
 function exportCsv(){
-  const head=[...CSV_COLS.map(c=>c[0]),"状態",...U_FIELDS.map(f=>f[0])];
-  const lines=reservations.map(r=>[...CSV_COLS.map(([jp,key])=>{
-      if(key==="slot")return r.slot==="lunch"?"昼":"夜";
-      return r[key]??""}),r.status,...U_FIELDS.map(([k])=>(r.ukesho||{})[k]??"")].map(csvEscape).join(","));
-  download("予約台帳_書き出し_"+todayStr()+".csv",[head.join(","),...lines].join("\n"));
+  /* 台帳の形に近い列順で書き出す。受書用項目は、値のある列だけ後ろに「受書：項目名」で付ける。
+     帯は会場「帯」・予約名称「予約STOP／貸切」の行として含め、そのまま取り込み直せる */
+  const usedU=U_FIELDS.filter(([k])=>k!=="ukesho_has"&&reservations.some(r=>((r.ukesho||{})[k]??"")!==""));
+  const head=[...EXPORT_COLS.map(c=>c[0]),...usedU.map(([,label])=>"受書："+label)];
+  const venueOrder=v=>{const i=VENUES.indexOf(v);return i<0?99:i};
+  const slotOrder=s=>s==="lunch"?0:1;
+  const items=[];
+  for(const r of reservations)items.push({kind:"res",date:r.date,slot:r.slot,r});
+  for(const f of dayFlags)items.push({kind:"flag",date:f.date,slot:f.slot,f});
+  items.sort((a,b)=>a.date.localeCompare(b.date)||slotOrder(a.slot)-slotOrder(b.slot)
+    ||(a.kind===b.kind?0:a.kind==="flag"?-1:1)
+    ||venueOrder(a.r?a.r.venue:"")-venueOrder(b.r?b.r.venue:"")
+    ||String(a.r&&a.r.time||"").localeCompare(String(b.r&&b.r.time||"")));
+  const lines=items.map(it=>{
+    if(it.kind==="flag"){
+      const row={date:it.date,slot:it.slot==="lunch"?"昼":"夜",venue:"帯",time:"",
+        name:it.f.type==="stop"?"予約STOP":"貸切",headcount:"",content:"",ukesho_has:"",
+        received_date:"",booker:"",contact:"",receiver:"",status:""};
+      return [...EXPORT_COLS.map(([,k])=>row[k]),...usedU.map(()=>"")].map(csvEscape).join(",");
+    }
+    const r=it.r;
+    const row={date:r.date,slot:r.slot==="lunch"?"昼":"夜",venue:r.venue,
+      time:r.time?r.time.slice(0,5):"",name:r.name,headcount:r.headcount??"",
+      content:r.content||"",ukesho_has:(r.ukesho||{}).ukesho_has||"",
+      received_date:r.received_date||"",booker:r.booker||"",contact:r.contact||"",
+      receiver:r.receiver||"",status:r.status==="cancelled"?"取消済":"通常"};
+    return [...EXPORT_COLS.map(([,k])=>row[k]),...usedU.map(([k])=>(r.ukesho||{})[k]??"")].map(csvEscape).join(",");
+  });
+  download("予約台帳_バックアップ_"+todayStr()+".csv",[head.join(","),...lines].join("\n"));
   localStorage.setItem(BACKUP_KEY,todayStr());
   renderBackup();
   showToast("CSVを書き出しました ✓");
@@ -1959,6 +2101,8 @@ async function init(){
   document.querySelectorAll("button.tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
   $("addBtn").addEventListener("click",()=>openRes(null));
     $("resSave").addEventListener("click",onResSave);
+  $("f_date").addEventListener("change",updateFlagNote);
+  $("f_slot").addEventListener("change",updateFlagNote);
   $("resClose").addEventListener("click",()=>$("resDialog").close());
   $("resCancelBtn").addEventListener("click",()=>onResStatus("cancelled"));
   $("resRestoreBtn").addEventListener("click",()=>onResStatus("active"));
@@ -2006,6 +2150,40 @@ async function showApp(email){
   await loadAll();
 }
 document.addEventListener("DOMContentLoaded",()=>init().catch(e=>alert(e.message||String(e))));
+</script>
+<div id="sadyPeek" class="noprint">
+  <div id="sadyBubble" role="status" aria-live="polite"></div>
+  <button type="button" id="sadyBtn" aria-label="サディちゃん（タップで一言）" title="サディちゃん">
+    <img alt="" src="data:image/png;base64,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">
+  </button>
+</div>
+<script>
+(function(){
+  var wrap=document.getElementById("sadyPeek"),btn=document.getElementById("sadyBtn"),bubble=document.getElementById("sadyBubble");
+  if(!wrap||!btn||!bubble)return;
+  var msgs=["今日もお疲れさまです","保存しましたか？","人数は合計の数字でOKです","受書の記入、忘れてない？",
+    "STOP・貸切の確認をどうぞ","明日の予約、見てみましょう","変更履歴、のぞいてみて",
+    "印刷は月間A3・日別A4です","水分補給も忘れずに","いい一日になりますように"];
+  var last=-1,timer=null,reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function later(fn,ms){clearTimeout(timer);timer=setTimeout(fn,ms)}
+  function busy(){var d=document.getElementById("resDialog");return document.hidden||(d&&d.open)}
+  function retract(){wrap.classList.remove("peek","out");schedule()}
+  function schedule(){if(reduce)return;later(peek,12000+Math.random()*8000)}
+  function peek(){
+    if(wrap.classList.contains("out"))return;
+    if(busy()){later(peek,4000);return}
+    wrap.classList.add("peek");
+    later(function(){wrap.classList.remove("peek");schedule()},3600);
+  }
+  btn.addEventListener("click",function(){
+    if(wrap.classList.contains("out")){retract();return}
+    var i;do{i=Math.floor(Math.random()*msgs.length)}while(i===last&&msgs.length>1);
+    last=i;bubble.textContent=msgs[i];
+    wrap.classList.remove("peek");wrap.classList.add("out");
+    later(retract,9000);
+  });
+  if(!reduce)later(peek,2800);
+})();
 </script>
 </body>
 </html>
