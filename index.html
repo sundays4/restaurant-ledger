@@ -23,7 +23,24 @@ header{background:#fff;color:#111;padding:8px 16px 6px;display:flex;flex-wrap:wr
 .brand-sub{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 header h1{font-size:21px;margin:0;letter-spacing:.08em;white-space:nowrap}
 .login-logo{display:block;width:240px;max-width:100%;height:108px;background:center/contain no-repeat;margin:0 auto 2px}
-#loginView h2{text-align:center;margin:0 0 14px}
+#loginView{position:relative;overflow:hidden;isolation:isolate}
+#loginView>*{position:relative;z-index:1}
+#loginView>.login-lines{position:absolute;z-index:0;inset:-45%;pointer-events:none;
+ background:repeating-conic-gradient(from 0deg at 50% 42%,rgba(31,58,95,.16) 0deg 1.1deg,transparent 1.1deg 5deg);
+ -webkit-mask-image:radial-gradient(circle at 50% 42%,transparent 0 24%,#000 48%,transparent 76%);
+ mask-image:radial-gradient(circle at 50% 42%,transparent 0 24%,#000 48%,transparent 76%)}
+#loginView>.login-gogogo{position:absolute;z-index:0;top:34px;color:#1f3a5f;font-size:22px;font-weight:900;letter-spacing:.16em;opacity:.22;pointer-events:none;user-select:none}
+#loginView>.login-gogogo.left{left:38px;transform:rotate(90deg);transform-origin:left top}
+#loginView>.login-gogogo.right{right:38px;transform:rotate(-90deg);transform-origin:right top}
+.login-logo{transform:rotate(-2deg)}
+.login-catch{text-align:center;margin:2px 0 4px;font-size:clamp(24px,6vw,34px);line-height:1.25;font-weight:900;letter-spacing:.06em;color:#111;transform:rotate(-3deg);
+ text-shadow:3px 3px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,0 5px 14px rgba(31,58,95,.28)}
+.login-catch .bang{color:#c62828}
+#loginView h2{text-align:center;margin:0 0 14px;letter-spacing:.12em}
+#loginBtn{font-weight:900;letter-spacing:.14em;box-shadow:0 5px 0 rgba(17,17,17,.72)}
+#loginBtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(17,17,17,.72)}
+@media(max-width:768px){#loginView>.login-gogogo{font-size:17px;top:26px}.login-catch{margin-bottom:2px}}
+@media(prefers-reduced-motion:reduce){.login-logo,.login-catch{transform:none}}
 header .mode{font-size:12px;color:#555;font-weight:700}
 header #userLabel{font-size:12px}
 nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:6px 16px 0;background:#fff}
@@ -114,6 +131,12 @@ th{background:#e8edf3;font-weight:600;text-align:center;color:#41536a}
 .venue-add.blocked{background:#d7dce4;color:#5b6a7d}
 .venue-add.blocked .blocked-label{flex:1;text-align:left}
 .month td.blocked-cell{background:#e2e7ee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.gogogo{display:inline-block;margin-left:10px;color:#7d8aa0;font-weight:900;letter-spacing:.18em;opacity:.42;transform:rotate(-3deg);pointer-events:none;user-select:none}
+.day .gogogo{font-size:15px}
+.venue-add.blocked .gogogo{margin-left:auto;font-size:14px}
+.band-stop,.band-charter{position:relative;overflow:hidden}
+.band-stop::after,.band-charter::after{content:"ゴゴゴ…";position:absolute;right:14px;top:50%;transform:translateY(-50%) rotate(-3deg);font-size:15px;font-weight:900;letter-spacing:.18em;opacity:.34;pointer-events:none}
+@media(max-width:768px){.band-stop::after,.band-charter::after{right:8px;font-size:12px}.venue-add.blocked .gogogo{font-size:12px}}
 #f_flagNote{font-weight:700}
 .day tr.cancelled td.venue{text-decoration:none}
 .day .cancel-mark{font-weight:700;color:#b03a3a;text-decoration:none;display:inline-block}
@@ -639,13 +662,13 @@ details.howto li{margin:4px 0}
 .today-total b{font-size:30px;line-height:1;font-weight:900}
 .today-total small{font-size:14px;font-weight:800}
 .today-total .tc{font-size:13px;font-weight:700;color:#41536a;margin-left:4px}
-.ukesho-alert-count{display:inline-block;background:#c00;color:#fff;border-radius:999px;font-size:12.5px;font-weight:900;padding:2px 10px;margin-left:8px;vertical-align:2px}
+.ukesho-alert-count{display:inline-block;background:#c00;color:#fff;border:2px solid #7f0000;border-radius:999px;font-size:12.5px;font-weight:900;letter-spacing:.02em;padding:2px 10px;margin-left:8px;vertical-align:2px;box-shadow:2px 2px 0 rgba(17,17,17,.55)}
 .today-res.ukesho-alert{border:2px solid #c00;background:#fff1f1;box-shadow:0 0 0 2px rgba(204,0,0,.12)}
 .today-res.ukesho-alert .missing-mark{background:#c00;color:#fff;border-color:#900;font-size:12.5px;padding:2px 10px}
 .repeat-badge{display:inline-block;background:#e8f5e9;color:#1b5e20;border:1.5px solid #43a047;border-radius:999px;
  font-size:11.5px;font-weight:900;padding:1px 9px;margin-left:5px;vertical-align:1px;cursor:pointer;white-space:nowrap}
 .repeat-badge:hover{background:#c8e6c9}
-.day .repeat-badge{font-size:10.5px;padding:0 7px}
+.day .repeat-badge{font-size:10px;padding:0 6px;letter-spacing:-.02em}
 #repeatDialog{width:min(640px,94vw)}
 #repeatDialog h2{margin:0 0 4px;font-size:18px}
 .repeat-list{display:grid;gap:8px;margin:12px 0}
@@ -701,9 +724,9 @@ details.howto li{margin:4px 0}
  transform:rotate(-4deg);margin-bottom:10px}
 #cancelStampFx .fx-stamp{border:.09em solid #c62828;border-radius:.14em;color:#c62828;
  background:rgba(255,253,246,.9);box-shadow:inset 0 0 0 .035em rgba(198,40,40,.6),0 18px 44px rgba(90,10,10,.35);
- padding:.18em .5em .24em;text-align:center;line-height:1.12;font-size:clamp(46px,11vw,98px);font-weight:900}
+ padding:.18em .5em .24em;text-align:center;line-height:1.12;font-size:clamp(42px,11vw,98px);font-weight:900;max-width:94vw}
 #cancelStampFx .fx-main{display:block;letter-spacing:.12em;text-indent:.12em}
-#cancelStampFx .fx-sub{display:block;font-size:.3em;font-weight:900;letter-spacing:.05em;margin-top:.12em}
+#cancelStampFx .fx-sub{display:block;font-size:.3em;font-weight:900;letter-spacing:.05em;margin-top:.12em;overflow-wrap:anywhere}
 #cancelStampFx.show .fx-stamp{animation:cancelStampIn 1.7s cubic-bezier(.16,1.2,.3,1) forwards}
 #cancelStampFx.show .fx-dodon{animation:cancelDodonIn 1.7s cubic-bezier(.16,1.2,.3,1) forwards}
 @keyframes cancelStampIn{
@@ -723,7 +746,7 @@ details.howto li{margin:4px 0}
  #cancelStampFx.show .fx-stamp,#cancelStampFx.show .fx-dodon{animation:none;opacity:1}
  #cancelStampFx .fx-stamp{transform:rotate(-10deg)}}
 
-/* 予約追加・変更の「やったぜっ！」演出（ワンピース風・印刷には出ない） */
+/* 予約追加・変更・復活のジョジョ風演出（集中線＋斜め文字・印刷には出ない） */
 #saveFx{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
  pointer-events:none;opacity:0;visibility:hidden;overflow:hidden}
 #saveFx.show{opacity:1;visibility:visible}
@@ -732,11 +755,12 @@ details.howto li{margin:4px 0}
  -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 0 18%,#000 42%,transparent 72%);
  mask-image:radial-gradient(circle at 50% 50%,transparent 0 18%,#000 42%,transparent 72%)}
 #saveFx.show::before{animation:saveFxLines 1.5s ease-out forwards}
-#saveFx .save-fx-text{position:relative;font-size:clamp(52px,12vw,118px);font-weight:900;letter-spacing:.04em;
+#saveFx .save-fx-text{position:relative;font-size:clamp(40px,11vw,118px);max-width:96vw;font-weight:900;letter-spacing:.04em;
  color:#111;white-space:nowrap;transform:rotate(-5deg);
  text-shadow:4px 4px 0 #fff,-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,0 8px 22px rgba(0,0,0,.35)}
 #saveFx .save-fx-text .bang{color:#c62828}
 #saveFx.is-change .save-fx-text .bang{color:#e65100}
+#saveFx.is-restore .save-fx-text .bang{color:#1e7d32}
 #saveFx.show .save-fx-text{animation:saveFxIn 1.5s cubic-bezier(.16,1.2,.3,1) forwards}
 @keyframes saveFxIn{
  0%{opacity:0;transform:rotate(-12deg) scale(3.4)}
@@ -755,8 +779,38 @@ details.howto li{margin:4px 0}
 @media(prefers-reduced-motion:reduce){
  #saveFx.show .save-fx-text,#saveFx.show::before{animation:none;opacity:1}
  #saveFx .save-fx-text{transform:rotate(-5deg)}}
-@media print{#saveFx{display:none!important}}
+@media print{#saveFx,.gogogo,.login-lines,.login-gogogo{display:none!important}
+ .band-stop::after,.band-charter::after{content:none!important}}
 
+/* スマホ：ジョジョ風表示を同じく出しつつ、縦スクロールを増やしすぎない */
+@media(max-width:768px){
+ #loginView{margin:10px 10px 18px!important;padding:12px 16px 16px!important}
+ #loginView .login-logo{width:205px;height:88px}
+ #loginView>.login-gogogo{top:24px;font-size:16px}
+ #loginView>.login-gogogo.left{left:29px}
+ #loginView>.login-gogogo.right{right:29px}
+ .login-catch{font-size:25px;margin:0 0 2px}
+ #loginView h2{font-size:18px;margin:0 0 8px}
+ #loginView label{margin:10px 0}
+ #loginView input{font-size:16px;min-height:52px}
+ #loginBtn{min-height:54px}
+ #saveFx .save-fx-text{font-size:clamp(36px,10.5vw,64px);letter-spacing:.01em}
+ #cancelStampFx .fx-dodon{font-size:clamp(28px,8vw,42px)}
+ .ukesho-alert-count{font-size:10.5px;padding:1px 7px;margin-left:4px;max-width:100%;white-space:normal;line-height:1.35}
+ .today-res .repeat-badge,.res-card .repeat-badge{font-size:10px;padding:0 6px;margin-left:0;flex:none}
+ .res-card .rc-head{flex-wrap:wrap}
+ .venue-add.blocked{position:relative;overflow:hidden}
+ .venue-add.blocked .gogogo{position:absolute;right:4px;bottom:1px;margin:0;font-size:11px;letter-spacing:.08em;opacity:.34}
+ .mm-chip.stop,.mm-chip.charter{position:relative;overflow:hidden}
+ .mm-chip.stop::after,.mm-chip.charter::after{content:"ゴゴゴ…";position:absolute;right:5px;bottom:1px;font-size:10px;font-weight:900;letter-spacing:.08em;opacity:.2;pointer-events:none}
+ #toast{bottom:calc(76px + env(safe-area-inset-bottom));padding:11px 22px;font-size:15px}
+}
+@media(max-width:400px){
+ #loginView .login-logo{width:190px;height:82px}
+ .login-catch{font-size:23px}
+ .today-total{margin-left:4px}
+ .today-total b{font-size:22px}
+}
 @media print{
  #cancelStampFx{display:none!important}
  .cancel-stamp{border-color:#000!important;color:#000!important;background:#fff!important;
@@ -778,7 +832,11 @@ details.howto li{margin:4px 0}
 <span style="flex:1"></span><button id="logoutBtn" class="small hidden">ログアウト</button></header>
 
 <section id="loginView" class="hidden" style="max-width:420px;margin:18px auto;background:#fff;padding:14px 20px 20px;border:1px solid #d7dee8;border-radius:14px">
+<div class="login-lines" aria-hidden="true"></div>
+<div class="login-gogogo left" aria-hidden="true">ゴゴゴ…</div>
+<div class="login-gogogo right" aria-hidden="true">ゴゴゴ…</div>
 <div class="login-logo" role="img" aria-label="愛かな"></div>
+<p class="login-catch" aria-hidden="true">宴の幕が開く<span class="bang">ッ！</span></p>
 <h2>スタッフ共通ログイン</h2>
 <label>メールアドレス<input id="loginEmail" type="email" autocomplete="username"></label>
 <label>パスワード<input id="loginPass" type="password" autocomplete="current-password"></label>
@@ -936,7 +994,7 @@ details.howto li{margin:4px 0}
 </dialog>
 
 <dialog id="repeatDialog">
-<h2 id="repeatTitle">リピート履歴</h2>
+<h2 id="repeatTitle">リピーターだッ！ 履歴</h2>
 <p class="note" id="repeatNote"></p>
 <div class="repeat-list" id="repeatList"></div>
 <div style="text-align:right"><button type="button" id="repeatClose" class="primary">閉じる</button></div>
@@ -1111,7 +1169,7 @@ function showToast(msg,isError){
   else if(el.parentNode!==document.body)document.body.appendChild(el);
   el.textContent=msg;
   el.classList.toggle("error",!!isError); el.classList.add("show");
-  if(!isError&&String(msg).includes("✓")&&window.sadyBounce)window.sadyBounce(); /* 保存成功でサディちゃんが跳ねる */
+  if(!isError&&(String(msg).includes("✓")||String(msg).includes("保存したッ"))&&window.sadyBounce)window.sadyBounce(); /* 保存成功でサディちゃんが跳ねる */
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>el.classList.remove("show"),isError?5000:3000);
 }
@@ -1123,7 +1181,7 @@ function btnBusy(btn,label){
   return {
     ok(doneLabel){
       btn.classList.remove("saving"); btn.classList.add("saved-ok");
-      btn.textContent=doneLabel||"保存しました ✓";
+      btn.textContent=doneLabel||"保存したッ！";
       setTimeout(()=>{btn.disabled=false;btn.classList.remove("saved-ok");btn.textContent=orig},1600);
     },
     fail(){
@@ -1193,12 +1251,15 @@ function showCancelStampFx(r){
 }
 
 let saveFxTimer=null;
-function showSaveFx(isNew){
+function showSaveFx(kind){
   const fx=$("saveFx"); if(!fx)return;
-  const text=isNew?"やったぜっ！":"変更だぜっ！！";
-  const bang=isNew?"！":"！！";
+  const isNew=kind===true||kind==="new";
+  const isRestore=kind==="restore";
+  const text=isRestore?"戻ってきたッ！":isNew?"決まったッ！":"書き換えたッ！！";
+  const bang=text.endsWith("！！")?"！！":"！";
   fx.querySelector(".save-fx-text").innerHTML=esc(text.slice(0,-bang.length))+'<span class="bang">'+bang+'</span>';
-  fx.classList.toggle("is-change",!isNew);
+  fx.classList.toggle("is-change",!isNew&&!isRestore);
+  fx.classList.toggle("is-restore",isRestore);
   fx.classList.remove("show"); void fx.offsetWidth; /* アニメーションを最初から */
   fx.classList.add("show");
   clearTimeout(saveFxTimer);
@@ -1246,13 +1307,13 @@ function repeatInfo(r){
 function repeatBadge(r){
   const info=repeatInfo(r);
   if(!info)return"";
-  return `<button type="button" class="repeat-badge noprint" title="過去の来店履歴を見る" onclick="event.stopPropagation();showRepeatHistory('${r.id}')">↻リピート ${info.count}回目</button>`;
+  return `<button type="button" class="repeat-badge noprint" title="過去の来店履歴を見る" onclick="event.stopPropagation();showRepeatHistory('${r.id}')">リピーターだッ！ ${info.count}回目</button>`;
 }
 function showRepeatHistory(id){
   const r=reservations.find(x=>x.id===id); if(!r)return;
   const info=repeatInfo(r);
   const dlg=$("repeatDialog"); if(!dlg||!info)return;
-  $("repeatTitle").textContent=`↻リピート ${info.count}回目　${r.name}`;
+  $("repeatTitle").textContent=`リピーターだッ！ ${info.count}回目　${r.name}`;
   $("repeatNote").textContent="予約名称・予約者・連絡先のいずれかが完全一致した過去の予約です（取消済みは含みません）。";
   $("repeatList").innerHTML=info.past.map(x=>`<div class="repeat-item">
     <b>${esc(fmtDate(x.date))}</b>　${x.slot==="lunch"?"昼":"夜"}・${esc(x.venue)}${x.time?"　"+esc(x.time.slice(0,5)):""}
@@ -1277,7 +1338,7 @@ function renderToday(){
       const missingCnt=act.filter(r=>ukeshoMissing(r).length).length;
       inner+=`<div class="today-slot"><span class="slotbadge ${slot}" style="padding:3px 20px;font-size:15px">${slotLabel}</span>
         <span class="today-total"><b>${people}</b><small>名</small><span class="tc">${act.length}件</span></span>
-        ${missingCnt?`<span class="ukesho-alert-count">受書未記入 ${missingCnt}件</span>`:""}
+        ${missingCnt?`<span class="ukesho-alert-count">受書……忘れていないかッ？ ${missingCnt}件</span>`:""}
         <button class="small" onclick="goDay('${ds}')">日別表へ</button>`;
       if(flag)inner+=flag.type==="stop"?'<div class="band-stop" style="margin-top:8px">予 約 S T O P</div>':'<div class="band-charter" style="margin-top:8px">貸 切</div>';
       inner+=list.length?list.map(r=>{
@@ -1509,11 +1570,11 @@ function renderDay(){
         .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
       const flagLabel=flag?(flag.type==="stop"?"予約STOP":"貸切"):"";
       cards+=list.length?list.map(resCard).join("")
-        :flag?`<div class="venue-add blocked"><span class="rc-venue">${v}</span><span class="blocked-label">${flagLabel}</span></div>`
+        :flag?`<div class="venue-add blocked"><span class="rc-venue">${v}</span><span class="blocked-label">${flagLabel}</span><span class="gogogo" aria-hidden="true">ゴゴゴ…</span></div>`
         :`<div class="venue-add noprint"><span class="rc-venue">${v}</span><button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></div>`;
       if(!list.length){
         html+=flag
-          ?`<tr class="blocked"><td class="venue">${v}</td><td></td><td><span class="blocked-label">${flagLabel}</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          ?`<tr class="blocked"><td class="venue">${v}</td><td></td><td><span class="blocked-label">${flagLabel}</span><span class="gogogo" aria-hidden="true">ゴゴゴ…</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
           <td class="op noprint"><span class="blocked-label">${flagLabel}</span></td></tr>`
           :`<tr><td class="venue">${v}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
           <td class="op noprint"><button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></td></tr>`;
@@ -1550,7 +1611,7 @@ async function setFlag(slot,type,btn){
     await saveFlag(currentDay,slot,type);
     await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${type?(type==="stop"?"予約STOP":"貸切")+"を設定":"通常に戻した"}`);
     await loadAll();
-    showToast("帯を保存しました ✓");
+    showToast("帯を保存したッ！");
   }catch(e){
     btns.forEach(b=>b.disabled=false); busy.fail();
     showToast("保存できませんでした："+(e.message||e),true);
@@ -1564,7 +1625,7 @@ async function toggleFlag(slot,type,btn){
     await saveFlag(currentDay,slot,next);
     await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${next?(type==="stop"?"予約STOP":"貸切")+"を設定":"帯を解除"}`);
     await loadAll();
-    showToast("帯を保存しました ✓");
+    showToast("帯を保存したッ！");
   }catch(e){busy.fail();showToast("保存できませんでした："+(e.message||e),true)}
 }
 function historyActionClass(action){
@@ -1864,8 +1925,8 @@ async function onResSave(){
     busy=btnBusy(saveBtn,"保存中…");
     const ok=await persist(rec,isNew,parseInt($("f_version").value||"0",10),isNew?"予約追加":"予約変更");
     if(ok){
-      busy.ok("保存しました ✓");
-      showToast("保存しました ✓");
+      busy.ok("保存したッ！");
+      showToast("保存したッ！");
       /* 演出はダイアログを閉じてから出す（最前面レイヤーに隠れないように） */
       setTimeout(()=>{$("resDialog").close();showSaveFx(isNew)},450);
     }else{
@@ -1904,13 +1965,13 @@ async function onResStatus(status){
     const rec={...cur,status,ukesho};
     const ok=await persist(rec,false,cur.version,status==="cancelled"?"予約取消":"取消を取消");
     if(ok){
-      busy.ok("保存しました ✓");
+      busy.ok("保存したッ！");
       showToast(status==="cancelled"?"予約を取消しました ✓":"取消を取り消しました ✓");
       if(status==="cancelled"){
         $("resDialog").close();
         showCancelStampFx(rec);
       }else{
-        setTimeout(()=>$("resDialog").close(),750);
+        setTimeout(()=>{$("resDialog").close();showSaveFx("restore")},450);
       }
     }else{
       busy.fail();
@@ -2041,8 +2102,8 @@ async function saveUkesho(){
     if(ok){
       setUkeshoDirty(false);
       renderUkesho();
-      busy.ok("保存しました ✓");
-      showToast("受書の記入内容を保存しました ✓");
+      busy.ok("保存したッ！");
+      showToast("受書の記入内容を保存したッ！");
     }else{
       busy.fail();
       showToast("保存できませんでした：他の人が先に変更しています",true);
