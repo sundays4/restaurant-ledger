@@ -517,6 +517,16 @@ details.howto li{margin:4px 0}
  transition:opacity .25s,transform .25s;pointer-events:none}
 #sadyBubble::after{content:"";position:absolute;right:-9px;bottom:16px;border:5px solid transparent;border-left:7px solid #1f3a5f;border-right:none}
 #sadyPeek.out #sadyBubble{opacity:1;transform:translateX(0) scale(1)}
+#sadyPop{position:absolute;right:58px;bottom:92px;font-size:27px;font-weight:900;letter-spacing:.04em;color:#1f3a5f;
+ white-space:nowrap;pointer-events:none;opacity:0;transform:rotate(-6deg) scale(.5);transform-origin:right bottom;
+ text-shadow:2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff,0 4px 10px rgba(31,58,95,.3)}
+#sadyPop .note{color:#e56b9a}
+#sadyPop.show{animation:sadyPopIn 2.2s cubic-bezier(.34,1.56,.64,1) forwards}
+@keyframes sadyPopIn{0%{opacity:0;transform:rotate(-6deg) scale(.4) translateY(8px)}
+ 18%{opacity:1;transform:rotate(-6deg) scale(1.18) translateY(-4px)}
+ 32%{transform:rotate(-6deg) scale(1) translateY(0)}
+ 78%{opacity:1;transform:rotate(-6deg) scale(1) translateY(-6px)}
+ 100%{opacity:0;transform:rotate(-6deg) scale(.96) translateY(-14px)}}
 @media(max-width:768px){
  /* スマホは右下の「＋予約を追加」ボタンに重ならない高さに */
  #sadyPeek{bottom:calc(80px + env(safe-area-inset-bottom))}
@@ -525,6 +535,7 @@ details.howto li{margin:4px 0}
  #sadyPeek.peek #sadyBtn{transform:translateX(18px) rotate(-5deg)}
  #sadyPeek.out #sadyBtn{transform:translateX(2px) rotate(0deg)}
  #sadyBubble{right:62px;bottom:30px;max-width:60vw;font-size:13px}
+ #sadyPop{right:50px;bottom:84px;font-size:24px}
 }
 @media(max-width:400px){
  .aikana-logo{width:100px;height:53px}
@@ -532,7 +543,7 @@ details.howto li{margin:4px 0}
  #logoutBtn{padding:4px 7px;font-size:12px}
  .login-logo{height:132px}
 }
-@media(prefers-reduced-motion:reduce){#sadyBtn,#sadyBubble{transition:none}}
+@media(prefers-reduced-motion:reduce){#sadyBtn,#sadyBubble{transition:none}#sadyPop.show{animation:none;opacity:1;transform:rotate(-6deg)}}
 @media print{#sadyPeek{display:none!important}}
 
 /* 和紙背景（画面のみ。印刷には出ない） */
@@ -2357,6 +2368,7 @@ async function showApp(email){
 document.addEventListener("DOMContentLoaded",()=>init().catch(e=>alert(e.message||String(e))));
 </script>
 <div id="sadyPeek" class="noprint">
+  <div id="sadyPop" aria-hidden="true">サディ<span class="note">♪</span></div>
   <div id="sadyBubble" role="status" aria-live="polite"></div>
   <button type="button" id="sadyBtn" aria-label="サディちゃん（タップで一言）" title="サディちゃん">
     <img alt="" src="data:image/png;base64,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">
@@ -2364,14 +2376,20 @@ document.addEventListener("DOMContentLoaded",()=>init().catch(e=>alert(e.message
 </div>
 <script>
 (function(){
-  var wrap=document.getElementById("sadyPeek"),btn=document.getElementById("sadyBtn"),bubble=document.getElementById("sadyBubble");
+  var wrap=document.getElementById("sadyPeek"),btn=document.getElementById("sadyBtn"),bubble=document.getElementById("sadyBubble"),pop=document.getElementById("sadyPop");
   if(!wrap||!btn||!bubble)return;
   var msgs=["今日もお疲れさまです","保存しましたか？","人数は合計の数字でOKです","受書の記入、忘れてない？",
     "STOP・貸切の確認をどうぞ","明日の予約、見てみましょう","変更履歴、のぞいてみて",
     "印刷は月間A3・日別A4です","水分補給も忘れずに","いい一日になりますように"];
-  var last=-1,timer=null,reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var last=-1,timer=null,popTimer=null,reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function later(fn,ms){clearTimeout(timer);timer=setTimeout(fn,ms)}
   function busy(){var d=document.getElementById("resDialog");return document.hidden||(d&&d.open)}
+  function showPop(){
+    if(!pop)return;
+    clearTimeout(popTimer);
+    pop.classList.remove("show");void pop.offsetWidth;pop.classList.add("show");
+    popTimer=setTimeout(function(){pop.classList.remove("show")},2200);
+  }
   function retract(){wrap.classList.remove("peek","out");schedule()}
   function schedule(){if(reduce)return;later(peek,12000+Math.random()*8000)}
   function peek(){
@@ -2385,6 +2403,7 @@ document.addEventListener("DOMContentLoaded",()=>init().catch(e=>alert(e.message
     var i;do{i=Math.floor(Math.random()*msgs.length)}while(i===last&&msgs.length>1);
     last=i;bubble.textContent=msgs[i];
     wrap.classList.remove("peek");wrap.classList.add("out");
+    showPop();
     later(retract,9000);
   });
   if(!reduce)later(peek,2800);
