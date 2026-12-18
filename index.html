@@ -681,9 +681,10 @@ details.howto li{margin:4px 0}
 
 <section class="view hidden" id="view-csv">
 <h2>CSV・Excel取り込み</h2>
-<p>CSV（Shift_JIS / UTF-8）とExcel（.xlsx / .xls）をそのまま読み込めます。1行目（または上部の見出し行）に「日付・昼夜・会場・時間・予約名称・人数・内容・受付日・予約者・連絡先・受付」の列名がある表のほか、予約台帳Excel（「月間」＋「1日」〜「31日」の日別シート形式。日別シートだけを読み、予約STOP／貸切の帯も取り込みます）もそのまま取り込めます。人数は合計1つの数字のみ（「10＋5」形式はエラー）。バックアップCSV（台帳の列順・帯の行含む）もそのまま取り込み直せます。</p>
+<p>CSV（Shift_JIS / UTF-8）とExcel（.xlsx / .xls）をそのまま読み込めます。1行目（または上部の見出し行）に「日付・昼夜・会場・時間・予約名称・人数・内容・受付日・予約者・連絡先・受付」の列名がある表のほか、予約台帳Excel（「月間」＋「1日」〜「31日」の日別シート形式。日別シートだけを読み、予約STOP／貸切の帯も取り込みます）もそのまま取り込めます。人数は合計1つの数字のみ（「10＋5」形式はエラー）。バックアップ（Excel／CSV、台帳の列順・帯の行含む）もそのまま取り込み直せます。Excelバックアップは列幅を調整済みで、開いてそのまま読めます。</p>
 <div class="toolbar"><input type="file" id="csvFile" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"><button id="sampleCsvBtn">サンプルCSVをダウンロード</button>
-<button id="exportCsvBtn">現在の予約をCSV書き出し（バックアップ・帯含む）</button></div>
+<button class="primary" id="exportXlsxBtn">バックアップを書き出す（Excel）</button>
+<button id="exportCsvBtn">CSVでも書き出す</button></div>
 <p class="note" id="backupStatus"></p>
 <div id="csvPreview"></div>
 </section>
@@ -1046,15 +1047,15 @@ function renderSearch(){
     </div>`}).join("")
     :'<p class="note">見つかりませんでした。</p>';
 }
-/* バックアップ案内（週1回のCSV書き出し） */
+/* バックアップ案内（週1回の書き出し） */
 const BACKUP_KEY="ledger-last-csv-export";
 function renderBackup(){
   const last=localStorage.getItem(BACKUP_KEY);
   const status=$("backupStatus");
   let days=null;
   if(last)days=Math.floor((new Date(todayStr())-new Date(last))/86400000);
-  if(status)status.textContent=last?`バックアップ（CSV書き出し）の最終日：${fmtDate(last)}（${days}日前）`
-    :"バックアップ（CSV書き出し）はまだ記録がありません。週1回程度の書き出しをおすすめします。";
+  if(status)status.textContent=last?`バックアップ書き出しの最終日：${fmtDate(last)}（${days}日前）`
+    :"バックアップ書き出しはまだ記録がありません。週1回程度の書き出しをおすすめします。";
 }
 function renderMonth(){
   $("monthInput").value=currentMonth;
@@ -1911,7 +1912,7 @@ function renderImportPreview(rows,headerRow,sourceLabel){
       booker:getT("booker"),contact:getT("contact"),receiver:getT("receiver"),
       status:/取消|cancel/i.test(idx.status>=0?cellText(cols[idx.status]):"")?"cancelled":"active",
       ukesho:{},line:headerRow+i+2,errors:[],warnings:[]};
-    for(const[key]of U_FIELDS){const v=idx["u_"+key]>=0?cellText(cols[idx["u_"+key]]):"";if(v)rec.ukesho[key]=v}
+    for(const[key,,type]of U_FIELDS){let v=idx["u_"+key]>=0?cellText(cols[idx["u_"+key]]):"";if(v&&type==="date")v=normalizeImportDate(v);if(v)rec.ukesho[key]=v}
     if(!rec.ukesho.ukesho_has&&idx.ukesho_col>=0){
       const uv=cellText(cols[idx.ukesho_col]);
       if(/有|○|済/.test(uv))rec.ukesho.ukesho_has="有";
@@ -2137,13 +2138,15 @@ const EXPORT_COLS=[["日付","date"],["昼夜","slot"],["会場","venue"],["時�
  ["連絡先","contact"],["受付","receiver"],["状態","status"]];
 function sampleCsv(){
   const head=EXPORT_COLS.map(c=>c[0]).join(",");
-  download("予約台帳_サンプル.csv",head+"\n2027-01-10,夜,A①,18:30,サンプル団体,25,宴会コース,有,2026-12-17,予約者名,連絡先,受付担当,通常\n2027-01-11,昼,帯,,予約STOP,,,,,,,,,\n");
+  download("予約台帳_サンプル.csv",head+"\n2027/01/10,夜,A①,18:30,サンプル団体,25,宴会コース,有,2026/12/17,予約者名,連絡先,受付担当,通常\n2027/01/11,昼,帯,,予約STOP,,,,,,,,,\n");
 }
-function exportCsv(){
-  /* 台帳の形に近い列順で書き出す。受書用項目は、値のある列だけ後ろに「受書：項目名」で付ける。
-     帯は会場「帯」・予約名称「予約STOP／貸切」の行として含め、そのまま取り込み直せる */
+function buildBackupData(){
+  /* 台帳の形に近い列順。受書用項目は、値のある列だけ後ろに「受書：項目名」で付ける。
+     帯は会場「帯」・予約名称「予約STOP／貸切」の行として含め、そのまま取り込み直せる。
+     日付は「2026/12/19」形式の文字列（Excelで#######にならない）。連絡先も文字列のまま */
   const usedU=U_FIELDS.filter(([k])=>k!=="ukesho_has"&&reservations.some(r=>((r.ukesho||{})[k]??"")!==""));
   const head=[...EXPORT_COLS.map(c=>c[0]),...usedU.map(([,label])=>"受書："+label)];
+  const slash=d=>d?String(d).replace(/-/g,"/"):"";
   const venueOrder=v=>{const i=VENUES.indexOf(v);return i<0?99:i};
   const slotOrder=s=>s==="lunch"?0:1;
   const items=[];
@@ -2153,25 +2156,127 @@ function exportCsv(){
     ||(a.kind===b.kind?0:a.kind==="flag"?-1:1)
     ||venueOrder(a.r?a.r.venue:"")-venueOrder(b.r?b.r.venue:"")
     ||String(a.r&&a.r.time||"").localeCompare(String(b.r&&b.r.time||"")));
-  const lines=items.map(it=>{
+  const rows=items.map(it=>{
     if(it.kind==="flag"){
-      const row={date:it.date,slot:it.slot==="lunch"?"昼":"夜",venue:"帯",time:"",
+      const row={date:slash(it.date),slot:it.slot==="lunch"?"昼":"夜",venue:"帯",time:"",
         name:it.f.type==="stop"?"予約STOP":"貸切",headcount:"",content:"",ukesho_has:"",
         received_date:"",booker:"",contact:"",receiver:"",status:""};
-      return [...EXPORT_COLS.map(([,k])=>row[k]),...usedU.map(()=>"")].map(csvEscape).join(",");
+      return{kind:"flag",values:[...EXPORT_COLS.map(([,k])=>row[k]),...usedU.map(()=>"")]};
     }
     const r=it.r;
-    const row={date:r.date,slot:r.slot==="lunch"?"昼":"夜",venue:r.venue,
+    const row={date:slash(r.date),slot:r.slot==="lunch"?"昼":"夜",venue:r.venue,
       time:r.time?r.time.slice(0,5):"",name:r.name,headcount:r.headcount??"",
       content:r.content||"",ukesho_has:(r.ukesho||{}).ukesho_has||"",
-      received_date:r.received_date||"",booker:r.booker||"",contact:r.contact||"",
+      received_date:slash(r.received_date),booker:r.booker||"",contact:r.contact||"",
       receiver:r.receiver||"",status:r.status==="cancelled"?"取消済":"通常"};
-    return [...EXPORT_COLS.map(([,k])=>row[k]),...usedU.map(([k])=>(r.ukesho||{})[k]??"")].map(csvEscape).join(",");
+    return{kind:r.status==="cancelled"?"cancelled":"res",
+      values:[...EXPORT_COLS.map(([,k])=>row[k]),
+        ...usedU.map(([k])=>{const v=(r.ukesho||{})[k]??"";
+          return k==="final_check_date"?slash(v):v})]};
   });
-  download("予約台帳_バックアップ_"+todayStr()+".csv",[head.join(","),...lines].join("\n"));
+  return{head,rows,usedU};
+}
+function markBackupDone(msg){
   localStorage.setItem(BACKUP_KEY,todayStr());
   renderBackup();
-  showToast("CSVを書き出しました ✓");
+  showToast(msg);
+}
+function exportCsv(){
+  const{head,rows}=buildBackupData();
+  const lines=rows.map(r=>r.values.map(csvEscape).join(","));
+  download("予約台帳_バックアップ_"+todayStr()+".csv",[head.map(csvEscape).join(","),...lines].join("\n"));
+  markBackupDone("CSVを書き出しました ✓");
+}
+let excelJsPromise=null;
+function loadExcelJs(){
+  /* 書き出しのときだけ読み込む（通常表示を重くしない） */
+  if(window.ExcelJS)return Promise.resolve(window.ExcelJS);
+  if(!excelJsPromise)excelJsPromise=new Promise((resolve,reject)=>{
+    const sc=document.createElement("script");
+    sc.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+    sc.onload=()=>window.ExcelJS?resolve(window.ExcelJS):reject(new Error("Excel書き出し部品を読み込めませんでした"));
+    sc.onerror=()=>{excelJsPromise=null;reject(new Error("Excel書き出し部品を読み込めませんでした。通信環境を確認するか、CSVで書き出してください"))};
+    document.head.appendChild(sc);
+  });
+  return excelJsPromise;
+}
+async function exportXlsx(){
+  const btn=$("exportXlsxBtn");
+  const busy=btnBusy(btn,"書き出し中…");
+  try{
+    const ExcelJS=await loadExcelJs();
+    const{head,rows,usedU}=buildBackupData();
+    const wb=new ExcelJS.Workbook();
+    wb.creator="ホテルサンデイズ奄美 レストラン愛かな";
+    wb.title="レストラン予約台帳 バックアップ";
+    const ws=wb.addWorksheet("予約台帳");
+    const baseWidths={date:12,slot:6,venue:10,time:14,name:28,headcount:8,content:28,
+      ukesho_has:8,received_date:12,booker:18,contact:20,receiver:10,status:10};
+    const widths=[...EXPORT_COLS.map(([,k])=>baseWidths[k]||14),
+      ...usedU.map(([k,label],i)=>{
+        const type=(U_FIELDS.find(f=>f[0]===k)||[])[2];
+        const maxLen=rows.reduce((m,r)=>Math.max(m,String(r.values[EXPORT_COLS.length+i]??"").length),0);
+        const cap=type==="textarea"?36:28;
+        return Math.min(cap,Math.max(14,Math.min(maxLen+2,cap),Math.min(label.length+8,cap)));
+      })];
+    ws.columns=head.map((h,i)=>({header:h,width:widths[i]}));
+    const thin={style:"thin",color:{argb:"FF666666"}};
+    const border={top:thin,left:thin,bottom:thin,right:thin};
+    const centerCols=new Set([0,1,2,3,5,7,8,11,12]);
+    const headerRow=ws.getRow(1);
+    headerRow.height=26;
+    headerRow.eachCell(cell=>{
+      cell.font={name:"Yu Gothic",size:11,bold:true,color:{argb:"FFFFFFFF"}};
+      cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF333333"}};
+      cell.alignment={horizontal:"center",vertical:"center",wrapText:true};
+      cell.border=border;
+    });
+    rows.forEach((r,ri)=>{
+      const row=ws.addRow(r.values.map((v,i)=>{
+        if(i===5&&v!==""&&v!==null)return Number(v); /* 人数だけ数値 */
+        return v===null||v===undefined?"":String(v); /* 日付・電話番号は文字列のまま */
+      }));
+      let lines=1;
+      r.values.forEach((v,i)=>{
+        const text=String(v??"");
+        const perLine=Math.max(4,Math.floor(widths[i]*0.95));
+        const est=text.split("\n").reduce((n,part)=>n+Math.max(1,Math.ceil(part.length/perLine)),0);
+        lines=Math.max(lines,est);
+      });
+      row.height=Math.min(90,Math.max(19,lines*15+4));
+      row.eachCell({includeEmpty:true},(cell,i)=>{
+        cell.font={name:"Yu Gothic",size:11,
+          bold:r.kind==="flag",
+          italic:r.kind==="cancelled",
+          color:{argb:r.kind==="cancelled"?"FF777777":"FF000000"}};
+        cell.alignment={horizontal:centerCols.has(i-1)?"center":"left",
+          vertical:"center",wrapText:true};
+        cell.border=border;
+        if(r.kind==="flag")cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD9D9D9"}};
+        else if(r.kind==="cancelled")cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF2F2F2"}};
+        else if(ri%2===1)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFAF7F0"}};
+      });
+    });
+    ws.views=[{state:"frozen",ySplit:1}];
+    ws.autoFilter={from:{row:1,column:1},to:{row:Math.max(1,rows.length+1),column:head.length}};
+    ws.pageSetup={orientation:"landscape",paperSize:8,fitToWidth:1,fitToHeight:0,
+      blackAndWhite:true,horizontalCentered:true}; /* A3横・白黒・横1枚に収める */
+    ws.sheetProperties.pageSetUpPr={fitToPage:true};
+    ws.pageMargins={left:0.25,right:0.25,top:0.4,bottom:0.4,header:0.2,footer:0.2};
+    ws.printTitlesRow="1:1";
+    const buf=await wb.xlsx.writeBuffer();
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([buf],
+      {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+    a.download="予約台帳_バックアップ_"+todayStr()+".xlsx";
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    busy.ok("書き出しました ✓");
+    markBackupDone("Excelバックアップを書き出しました ✓");
+  }catch(e){
+    busy.fail();
+    showToast("書き出せませんでした："+(e.message||e),true);
+  }
 }
 
 /* ---------- 画面切替・初期化 ---------- */
@@ -2216,6 +2321,7 @@ async function init(){
   $("searchClearBtn").addEventListener("click",()=>{$("searchInput").value="";renderSearch();$("searchInput").focus()});
   $("sampleCsvBtn").addEventListener("click",sampleCsv);
   $("exportCsvBtn").addEventListener("click",exportCsv);
+  $("exportXlsxBtn").addEventListener("click",exportXlsx);
   $("ukeshoSave").addEventListener("click",saveUkesho);
   $("ukeshoBack").addEventListener("click",()=>{
     if(ukeshoDirty&&!confirm("未保存の記入があります。保存せずに戻りますか？"))return;
