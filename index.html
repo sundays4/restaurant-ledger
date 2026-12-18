@@ -990,6 +990,36 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
  #view-today .today-res{break-inside:avoid}
 }
 
+/* 会場の空き早見：空き＝緑＋○空き、予約あり＝グレー＋●予約あり（色だけに頼らない） */
+.venue-state{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:900;white-space:nowrap;vertical-align:1px;line-height:1.5}
+.venue-state.free{background:#1b7a43;color:#fff;border:1.5px solid #145c32}
+.venue-state.occupied{background:#e3e7ec;color:#4a586a;border:1.5px solid #8a97a8}
+.day td.venue.free-venue{background:#dff2e3;color:#145c32}
+.day td.venue.occupied-venue{background:#e3e7ec;color:#3d4a5c}
+.day tr.free-row td{background:#f2faf3}
+.day tr.occupied-row td{background:#f4f6f8}
+.venue-add.free{background:#e6f5ea;border-color:#57a773;border-style:solid}
+.venue-add.free .rc-venue{background:#cdeeda;border-color:#57a773;color:#145c32}
+.venue-add .venue-state{margin-left:0;flex:none}
+.res-card .rc-venue.occupied{background:#e3e7ec;border-color:#9aa7b8;color:#3d4a5c}
+.venue-legend{color:#41536a;font-weight:700}
+@media(max-width:768px){
+ .venue-add .venue-state{font-size:10px;padding:1px 5px}
+ .venue-legend{flex:1 1 100%}
+}
+@media print{
+ /* 白黒でも○空き／●予約ありの文字と濃淡で区別できる */
+ .day td.venue{white-space:normal}
+ .day td.venue.free-venue{background:#fff!important;color:#000!important}
+ .day td.venue.occupied-venue{background:#d9d9d9!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .day tr.free-row td{background:#fff!important}
+ .day tr.occupied-row td{background:#eeeeee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .venue-state{font-size:8px;padding:0 4px;margin-left:0}
+ .venue-state.free{background:#fff!important;color:#000!important;border:1.5px solid #000!important}
+ .venue-state.occupied{background:#d9d9d9!important;color:#000!important;border:1.5px solid #555!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #fireworksCanvas{display:none!important}
+}
+#fireworksCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:9900;pointer-events:none}
 </style>
 </head>
 <body data-print="day">
@@ -1373,6 +1403,69 @@ function updateBadge(){
   const b=$("histBadge"); b.textContent=n>99?"99+":n; b.classList.toggle("hidden",n===0);
 }
 function goDay(ds){currentDay=ds;renderDay();switchTab("day")}
+/* 花火演出：昼・夜ともに予約STOP／貸切の日を表示したときに1回だけ打ち上げる。
+   同じ日・同じ帯の組み合わせでは、自動再読み込みやタブ往復で繰り返さない。
+   帯を変更して再び昼夜とも帯ありになったときは、組み合わせが変わるので再度出る。 */
+const fireworksShown=new Set();
+let fireworksRunning=false;
+function maybeFireworks(ds,view){
+  if(!ds||document.hidden)return;
+  const app=$("appView"); if(!app||app.classList.contains("hidden"))return;
+  const viewEl=$("view-"+view); if(!viewEl||viewEl.classList.contains("hidden"))return;
+  const lunch=flagFor(ds,"lunch"), dinner=flagFor(ds,"dinner");
+  if(!lunch||!dinner)return;
+  const key=view+":"+ds+":"+lunch.type+"-"+dinner.type;
+  if(fireworksShown.has(key))return;
+  fireworksShown.add(key);
+  setTimeout(()=>{
+    const el=$("view-"+view);
+    if(document.hidden||!el||el.classList.contains("hidden")){fireworksShown.delete(key);return}
+    launchFireworks();
+  },350);
+}
+function launchFireworks(){
+  if(fireworksRunning)return;
+  fireworksRunning=true;
+  const canvas=document.createElement("canvas");
+  canvas.id="fireworksCanvas"; canvas.className="noprint"; canvas.setAttribute("aria-hidden","true");
+  document.body.appendChild(canvas);
+  const ctx=canvas.getContext("2d");
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const W=window.innerWidth,H=window.innerHeight;
+  canvas.width=W*dpr; canvas.height=H*dpr; ctx.scale(dpr,dpr);
+  const colors=["#e05252","#f7b500","#2e9e5b","#3a7bd5","#9b59b6","#ff7eb6"];
+  const mobile=W<=768;
+  const bursts=mobile?[[.3,.3],[.7,.24],[.5,.4]]:[[.24,.32],[.5,.24],[.76,.32],[.38,.44],[.64,.44]];
+  let particles=[];
+  bursts.forEach(([fx,fy],bi)=>{
+    const cx=W*fx, cy=H*fy, color=colors[bi%colors.length];
+    const n=mobile?42:56;
+    for(let i=0;i<n;i++){
+      const a=(Math.PI*2*i)/n+Math.random()*.12;
+      const sp=1.6+Math.random()*3.4;
+      particles.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,
+        decay:.011+Math.random()*.01,color:Math.random()<.25?colors[(bi+2)%colors.length]:color,
+        delay:bi*9,r:1.6+Math.random()*1.8});
+    }
+  });
+  let frame=0;
+  (function tick(){
+    frame++;
+    ctx.clearRect(0,0,W,H);
+    particles=particles.filter(pt=>pt.life>0);
+    for(const pt of particles){
+      if(frame<=pt.delay)continue;
+      pt.x+=pt.vx; pt.y+=pt.vy; pt.vy+=.045; pt.vx*=.985; pt.vy*=.99; pt.life-=pt.decay;
+      ctx.globalAlpha=Math.max(pt.life,0);
+      ctx.fillStyle=pt.color;
+      ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.r,0,Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    if(particles.length&&frame<220)requestAnimationFrame(tick);
+    else{canvas.remove();fireworksRunning=false}
+  })();
+}
+
 /* 受書の未記入チェック（コース・アレルギー・決済など） */
 const UKESHO_REQUIRED=[["course","コース"],["serving","料理提供"],["allergy","アレルギー"],["payment","決済"],["route","予約経路"]];
 function ukeshoMissing(r){
@@ -1567,6 +1660,7 @@ function renderToday(){
     }
     return `<div class="today-box">${inner}</div>`;
   }).join("");
+  days.forEach(([ds])=>maybeFireworks(ds,"today"));
 }
 function renderSearch(){
   const q=($("searchInput").value||"").trim().toLowerCase();
@@ -1733,7 +1827,7 @@ function resCard(r){
     r.receiver?"受付："+esc(r.receiver):""
   ].filter(Boolean).join("　");
   return `<div class="res-card ${cancelled?"cancelled":""}">
-    <div class="rc-head"><span class="rc-venue">${esc(r.venue)}</span>
+    <div class="rc-head"><span class="rc-venue${cancelled?"":" occupied"}">${esc(r.venue)}</span>
     <span class="rtime">${esc(r.time?r.time.slice(0,5):"")}</span>
     <span class="rc-name">${esc(r.name)}</span>
     ${r.headcount?`<b class="rcount">${esc(r.headcount)}名</b>`:""}
@@ -1759,14 +1853,15 @@ function renderDay(){
       return l.length?`${v} ${l.reduce((s,r)=>s+(+r.headcount||0),0)}名（${l.length}件）`:null;
     }).filter(Boolean).join("／");
     return `<div class="ds-slot"><b>${slotLabel} 合計 ${act.length}件・${people}名</b>${byVenue?`<span class="ds-breakdown">　内訳：${esc(byVenue)}</span>`:""}</div>`;
-  }).join("")+"</div>";
+  }).join("")+'<div class="ds-slot venue-legend"><span class="venue-state free">○ 空き</span> <span class="venue-state occupied">● 予約あり</span></div></div>';
   SLOTS.forEach(([slot,slotLabel],idx)=>{
     if(idx===1)html+='<div class="divider" aria-hidden="true"></div>';
     const flag=flagFor(currentDay,slot);
     const slotRes=activeRes().filter(r=>r.date===currentDay&&r.slot===slot);
     const people=slotRes.reduce((s,r)=>s+(+r.headcount||0),0);
+    const freeVenueCount=VENUES.filter(v=>!slotRes.some(r=>r.venue===v)).length;
     html+=`<div class="slothead"><span class="slotbadge ${slot}">${slotLabel}</span>
-      <span class="slot-count">${slotRes.length}件・${people}名</span><span class="spacer"></span>
+      <span class="slot-count">${slotRes.length}件・${people}名${flag?"":`・空き${freeVenueCount}会場`}</span><span class="spacer"></span>
       <span class="band-btns noprint"><span class="band-label">帯：</span><button class="${!flag?"on-normal":""}" onclick="setFlag('${slot}',null,this)">通常</button><button class="${flag&&flag.type==="stop"?"on-stop":""}" onclick="setFlag('${slot}','stop',this)">予約STOP</button><button class="${flag&&flag.type==="charter"?"on-charter":""}" onclick="setFlag('${slot}','charter',this)">貸切</button></span></div>`;
     if(flag)html+=flag.type==="stop"?'<div class="band-stop" role="status">予 約 S T O P</div>':'<div class="band-charter" role="status">貸 切</div>';
     html+='<div class="day-table-wrap"><table class="day"><colgroup><col class="c-venue"><col class="c-time"><col class="c-name"><col class="c-count"><col class="c-content"><col class="c-ukesho"><col class="c-received"><col class="c-booker"><col class="c-contact"><col class="c-receiver"><col style="width:96px"></colgroup>'
@@ -1776,20 +1871,23 @@ function renderDay(){
       const list=reservations.filter(r=>r.date===currentDay&&r.slot===slot&&r.venue===v)
         .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
       const flagLabel=flag?(flag.type==="stop"?"予約STOP":"貸切"):"";
+      const venueOccupied=list.some(r=>r.status!=="cancelled");
+      const venueState=venueOccupied?'<span class="venue-state occupied">● 予約あり</span>':'<span class="venue-state free">○ 空き</span>';
+      const venueCls=venueOccupied?"occupied-venue":"free-venue";
       cards+=list.length?list.map(resCard).join("")
         :flag?`<div class="venue-add blocked"><span class="rc-venue">${v}</span><span class="blocked-label">${flagLabel}</span><span class="gogogo" aria-hidden="true">ゴゴゴ…</span></div>`
-        :`<div class="venue-add noprint"><span class="rc-venue">${v}</span><button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></div>`;
+        :`<div class="venue-add free noprint"><span class="rc-venue">${v}</span>${venueState}<button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></div>`;
       if(!list.length){
         html+=flag
           ?`<tr class="blocked"><td class="venue">${v}</td><td></td><td><span class="blocked-label">${flagLabel}</span><span class="gogogo" aria-hidden="true">ゴゴゴ…</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
           <td class="op noprint"><span class="blocked-label">${flagLabel}</span></td></tr>`
-          :`<tr><td class="venue">${v}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          :`<tr class="free-row"><td class="venue free-venue">${v}${venueState}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
           <td class="op noprint"><button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></td></tr>`;
       }else{
         list.forEach((r,i)=>{
           const cancelled=r.status==="cancelled";
-          html+=`<tr class="${cancelled?"cancelled":""}">
-            <td class="venue">${i===0?v:""}</td>
+          html+=`<tr class="${cancelled?"cancelled":(venueOccupied?"occupied-row":"")}">
+            <td class="venue ${i===0?venueCls:""}">${i===0?v+venueState:""}</td>
             <td class="time">${esc(r.time?r.time.slice(0,5):"")}</td>
             <td class="name">${esc(r.name)}${repeatBadge(r)}${cancelled?cancelStamp(r):""}</td>
             <td class="count">${r.headcount?esc(r.headcount)+"名":""}</td>
@@ -1806,6 +1904,7 @@ function renderDay(){
     html+='</table></div><div class="day-cards">'+(cards||'<p class="note">この区分の予約はありません。</p>')+"</div>";
   });
   $("dayTable").innerHTML=html;
+  maybeFireworks(currentDay,"day");
 }
 async function setFlag(slot,type,btn){
   const cur=flagFor(currentDay,slot);
@@ -2957,11 +3056,13 @@ async function exportXlsx(){
     });
     ws.views=[{state:"frozen",ySplit:1}];
     ws.autoFilter={from:{row:1,column:1},to:{row:Math.max(1,rows.length+1),column:head.length}};
-    ws.pageSetup={orientation:"landscape",paperSize:8,fitToWidth:1,fitToHeight:0,
-      blackAndWhite:true,horizontalCentered:true}; /* A3横・白黒・横1枚に収める */
-    ws.sheetProperties.pageSetUpPr={fitToPage:true};
-    ws.pageMargins={left:0.25,right:0.25,top:0.4,bottom:0.4,header:0.2,footer:0.2};
-    ws.printTitlesRow="1:1";
+    try{ /* 印刷設定で失敗しても、書き出し自体は止めない */
+      ws.pageSetup={orientation:"landscape",paperSize:8,fitToPage:true,fitToWidth:1,fitToHeight:0,
+        blackAndWhite:true,horizontalCentered:true}; /* A3横・白黒・横1枚に収める */
+      if(ws.sheetProperties)ws.sheetProperties.pageSetUpPr={fitToPage:true};
+      ws.pageMargins={left:0.25,right:0.25,top:0.4,bottom:0.4,header:0.2,footer:0.2};
+      ws.printTitlesRow="1:1";
+    }catch(e){/* 印刷設定は任意。Excel書き出しを優先する */}
     const buf=await wb.xlsx.writeBuffer();
     downloadBlob("予約台帳_バックアップ_"+todayStr()+".xlsx",
       new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
@@ -2987,6 +3088,8 @@ function switchTab(tab){
   document.querySelectorAll("section.view").forEach(s=>s.classList.add("hidden"));
   $("view-"+tab).classList.remove("hidden");
   document.querySelectorAll("button.tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  if(tab==="day")maybeFireworks(currentDay,"day");
+  if(tab==="today"){maybeFireworks(todayStr(),"today");maybeFireworks(addDays(todayStr(),1),"today")}
   if(tab==="history"){
     renderHistory();
     localStorage.setItem("ledger-history-seen-at",new Date().toISOString());
