@@ -284,7 +284,13 @@ details.howto li{margin:4px 0}
 #seatCanvasWrap .fixed-text{font-size:19px;font-weight:800;fill:#666;text-anchor:middle;dominant-baseline:central}
 #seatCanvasWrap .hall-name{font-size:30px;font-weight:900;fill:#999;letter-spacing:.2em;text-anchor:middle}
 #seatCanvasWrap .hall-border{fill:none;stroke:#888;stroke-width:2}
-#seatPanel{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-weight:800}
+#seatPanel{display:block;margin-top:10px;font-weight:800}
+#seatPanel .seat-panel-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#seatPanel .seat-transform-row{margin-top:10px;padding-top:10px;border-top:1px dashed #9fb0c3}
+#seatPanel .seat-control-group{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}
+#seatPanel .seat-rotation-group{flex:1 1 100%;order:2}
+#seatPanel .seat-size-group{order:1}
+#seatPanel .seat-rotation-group input[type=range]{flex:0 1 190px;width:190px}
 #seatPanel input[type=text]{width:110px;min-height:44px;font-size:16px;font-weight:800;text-align:center}
 #seatPanel input[type=number]{width:64px;min-height:44px;font-size:16px;font-weight:800;text-align:center}
 #seatPanel button{min-height:44px;min-width:48px;padding:8px 14px;font-weight:900;font-size:16px}
@@ -311,10 +317,11 @@ details.howto li{margin:4px 0}
 #invoiceSheet .inv-paper{min-width:720px;background:#fff;color:#000}
 #invoiceSheet .inv-title{text-align:center;font-size:30px;font-weight:500;letter-spacing:.65em;text-indent:.65em;line-height:1.35;margin:2px 0 8px}
 #invoiceSheet .inv-top{display:grid;grid-template-columns:52% 48%;align-items:start}
-#invoiceSheet .inv-addressee{padding-top:34px}
-#invoiceSheet .inv-addressee-line{display:flex;align-items:flex-end;gap:8px;border-bottom:1px solid #111;min-height:34px;margin-right:18px}
-#invoiceSheet .inv-addressee-line input{flex:1;min-width:0;border:none;background:transparent;font-size:16px;padding:4px 2px}
-#invoiceSheet .inv-addressee-line select{border:none;background:transparent;font-size:15px;padding:4px 0}
+#invoiceSheet .inv-addressee{padding-top:22px}
+#invoiceSheet .inv-field-label{font-size:12.5px;font-weight:800;color:#41536a;margin:0 18px 4px 0}
+#invoiceSheet .inv-addressee-line{display:flex;align-items:center;gap:8px;border-bottom:2px solid #111;min-height:54px;margin-right:18px}
+#invoiceSheet .inv-addressee-line input{flex:1 1 auto;width:auto;min-width:0;min-height:50px;border:1px dashed #8a6d00;border-bottom:none;border-radius:6px 6px 0 0;background:#fffbe6;font-size:17px;font-weight:700;padding:9px 10px}
+#invoiceSheet .inv-addressee-line select{flex:0 0 82px;width:82px;min-height:50px;border:1px solid #66788c;border-radius:6px;background:#eef3f8;font-size:16px;font-weight:800;text-align:center;padding:8px 4px}
 #invoiceSheet .inv-issuer{text-align:right;line-height:1.55;font-size:15px}
 #invoiceSheet .inv-issuer .inv-issue{display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:14px}
 #invoiceSheet .inv-issuer input[type=date]{border:none;background:transparent;font-size:14px;text-align:right;width:145px}
@@ -325,7 +332,10 @@ details.howto li{margin:4px 0}
 #invoiceSheet table{border-collapse:collapse;width:100%;table-layout:fixed}
 #invoiceSheet th,#invoiceSheet td{border:1px solid #111;padding:2px 5px;height:27px;vertical-align:middle;font-size:14px}
 #invoiceSheet .inv-head th,#invoiceSheet .inv-grey{background:#808080;color:#fff;font-weight:800;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#invoiceSheet .inv-summary{width:46%;margin:0 0 8px}
+#invoiceSheet .inv-summary{width:100%;margin:0 0 8px}
+#invoiceSheet .inv-summary .inv-memo-cell{padding:0!important;vertical-align:top}
+#invoiceSheet .inv-summary textarea{display:block;width:100%;height:60px;min-height:60px;border:none;background:#fffbe6;color:#000;font:inherit;font-size:14px;line-height:1.45;padding:6px 8px;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere}
+#invoiceSheet .inv-summary textarea:focus{outline:2px dashed #1f3a5f;outline-offset:-2px}
 #invoiceSheet .inv-summary td{height:31px}
 #invoiceSheet .inv-summary .inv-total-top{text-align:center;font-size:19px}
 #invoiceSheet .inv-lines td{height:27px}
@@ -344,6 +354,16 @@ details.howto li{margin:4px 0}
 #invoiceSheet .inv-totals .inv-money{text-align:right}
 #invoiceSheet .inv-totals .inv-grand td{border-top:3px double #111}
 #invoiceSheet .inv-notes{font-size:12.5px;line-height:1.65;margin-top:12px}
+@media screen and (max-width:760px){
+ #invoiceSection{padding:12px 10px 14px}
+ #invoiceSheet .inv-paper{min-width:620px}
+ #invoiceSheet .inv-addressee-line{margin-right:8px}
+ #invoiceSheet .inv-field-label{margin-right:8px}
+ #invoiceSheet .inv-addressee-line input{min-height:54px;font-size:16px}
+ #invoiceSheet .inv-addressee-line select{flex-basis:78px;width:78px;min-height:54px}
+ #seatPanel input[type=range]{width:112px}
+ #seatPanel .seat-rotation-group input[type=range]{flex-basis:150px;width:150px}
+}
 label.wide-field{grid-column:1/-1}
 label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 @media print{
@@ -649,8 +669,12 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #invoiceSheet{overflow:visible}
  #invoiceSheet .inv-paper{min-width:0}
  #invoiceSheet .inv-title{font-size:29px;margin:0 0 4mm}
- #invoiceSheet .inv-addressee{padding-top:28px}
- #invoiceSheet .inv-addressee-line{min-height:32px}
+ #invoiceSheet .inv-addressee{padding-top:30px}
+ #invoiceSheet .inv-addressee-line{min-height:34px;border-bottom:1px solid #111}
+ #invoiceSheet .inv-addressee-line input{min-height:0;border:none;background:transparent;font-size:16px;padding:2px}
+ #invoiceSheet .inv-addressee-line select{flex:0 0 54px;width:54px;min-height:0;border:none;background:transparent;font-size:15px;padding:2px 0}
+ #invoiceSheet .inv-summary textarea{background:transparent;font-size:12.5px;line-height:1.4;resize:none;overflow:visible}
+ #invoiceSheet input::placeholder,#invoiceSheet textarea::placeholder{color:transparent}
  #invoiceSheet .inv-issuer{font-size:14px;line-height:1.65}
  #invoiceSheet .inv-issuer .company{font-size:16px}
  #invoiceSheet .inv-intro{font-size:14px;margin:7px 0 3px}
@@ -2824,6 +2848,7 @@ function sanitizeInvoice(v){
     honorific:o.honorific==="様"?"様":"御中",
     issue_date:dateOk(o.issue_date)||todayStr(),
     due_date:dateOk(o.due_date),
+    memo:String(o.memo??"").slice(0,300),
     lines:o.lines.slice(0,30).map(l=>({
       id:String((l&&l.id)||uid()).slice(0,40),
       date:dateOk(l&&l.date),
@@ -2868,6 +2893,7 @@ function defaultInvoice(r,u,auto){
     honorific:"御中",
     issue_date:todayStr(),
     due_date:"",
+    memo:"",
     lines:auto?invoiceAutoLines(r,u):[]};
 }
 function isSellPayment(u){return u.payment==="売掛"||u.payment==="宿泊込 売掛"}
@@ -2920,6 +2946,13 @@ function invoiceFieldInput(field,value){
   invoiceState[field]=value;
   invoiceTouched=true; setUkeshoDirty(true);
 }
+function invoiceMemoInput(el){
+  if(!invoiceState||!el)return;
+  invoiceState.memo=String(el.value).slice(0,300);
+  invoiceTouched=true; setUkeshoDirty(true);
+  el.style.height="auto";
+  el.style.height=Math.min(110,Math.max(60,el.scrollHeight))+"px";
+}
 function invoiceLineInput(i,field,value){
   if(!invoiceState||!invoiceState.lines[i])return;
   const l=invoiceState.lines[i];
@@ -2951,6 +2984,8 @@ function invoiceRecalc(){
 function renderInvoice(){
   const sec=$("invoiceSection"); if(!sec||!invoiceState)return;
   const inv=invoiceState, c=invoiceCalc(inv.lines);
+  const memoLines=String(inv.memo||"").split("\n").reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/32)),0);
+  const memoH=Math.min(110,Math.max(60,memoLines*20+12));
   const filler=Math.max(0,15-inv.lines.length);
   const lineRows=inv.lines.map((l,i)=>`<tr>
     <td><input class="inv-date" type="date" value="${esc(l.date)}" oninput="invoiceLineInput(${i},'date',this.value)" aria-label="ご利用日"></td>
@@ -2971,11 +3006,14 @@ function renderInvoice(){
     <div id="invoiceSheet"><div class="inv-paper">
     <div class="inv-title">請求書</div>
     <div class="inv-top">
-      <div class="inv-addressee"><div class="inv-addressee-line">
-        <input type="text" value="${esc(inv.addressee)}" oninput="invoiceFieldInput('addressee',this.value)" aria-label="宛名">
-        <select onchange="invoiceFieldInput('honorific',this.value)" aria-label="敬称">
-          <option ${inv.honorific==="御中"?"selected":""}>御中</option><option ${inv.honorific==="様"?"selected":""}>様</option></select>
-      </div></div>
+      <div class="inv-addressee">
+        <div class="inv-field-label noprint">請求先（宛名を入力）</div>
+        <div class="inv-addressee-line">
+          <input id="invAddressee" type="text" value="${esc(inv.addressee)}" placeholder="請求先を入力" autocomplete="off" oninput="invoiceFieldInput('addressee',this.value)" aria-label="請求先（宛名）">
+          <select onchange="invoiceFieldInput('honorific',this.value)" aria-label="敬称（御中／様）">
+            <option ${inv.honorific==="御中"?"selected":""}>御中</option><option ${inv.honorific==="様"?"selected":""}>様</option></select>
+        </div>
+      </div>
       <div class="inv-issuer">
         <div class="inv-issue"><span>請求日</span><input type="date" value="${esc(inv.issue_date)}" oninput="invoiceFieldInput('issue_date',this.value)" aria-label="請求日"></div>
         <div class="company">竹山産業開発株式会社</div>
@@ -2987,8 +3025,10 @@ function renderInvoice(){
       </div>
     </div>
     <p class="inv-intro">下記のとおり、御請求申し上げます。</p>
-    <table class="inv-summary"><colgroup><col style="width:28%"><col style="width:72%"></colgroup>
-      <tr><td class="inv-grey">支払期限</td><td><input type="date" value="${esc(inv.due_date)}" oninput="invoiceFieldInput('due_date',this.value)" aria-label="支払期限"></td></tr>
+    <table class="inv-summary"><colgroup><col style="width:13%"><col style="width:31%"><col style="width:10%"><col style="width:46%"></colgroup>
+      <tr><td class="inv-grey">支払期限</td><td><input type="date" value="${esc(inv.due_date)}" oninput="invoiceFieldInput('due_date',this.value)" aria-label="支払期限"></td>
+        <td class="inv-grey" rowspan="2">備考</td>
+        <td class="inv-memo-cell" rowspan="2"><textarea maxlength="300" placeholder="備考を入力" style="height:${memoH}px" oninput="invoiceMemoInput(this)" aria-label="備考">${esc(inv.memo||"")}</textarea></td></tr>
       <tr><td class="inv-grey">合計</td><td class="inv-total-top"><span id="invTotalTop">${invoiceMoney(c.total)}</span>円（税込）</td></tr>
     </table>
     <table class="inv-lines${inv.lines.length>15?" compact":""}">
@@ -3140,20 +3180,39 @@ function seatFixtureSvg(f){
   }
   return `<g class="seat-fixture${sel?" sel":""}" data-fixture-id="${esc(f.id)}" transform="${seatTransform(f)}">${hit}${body}</g>`;
 }
+function seatDotPositions(total,rx,ry){
+  /* ベースの4つは卓（■）の四隅。ひし形（上下左右）にはしない。
+     5人以上は四隅を残したまま、各辺に沿って均等に追加する。 */
+  const corners=[[-rx,-ry],[rx,-ry],[rx,ry],[-rx,ry]];
+  if(total<=4)return corners.slice(0,total);
+  const pos=corners.slice();
+  const extra=total-4;
+  const edges=[ // 上・右・下・左（隅から隅へ）
+    [[-rx,-ry],[rx,-ry]],[[rx,-ry],[rx,ry]],[[rx,ry],[-rx,ry]],[[-rx,ry],[-rx,-ry]]];
+  const perEdge=[0,0,0,0];
+  for(let i=0;i<extra;i++)perEdge[i%4]++;
+  edges.forEach(([[x1,y1],[x2,y2]],e)=>{
+    const k=perEdge[e];
+    for(let j=1;j<=k;j++){
+      const f=j/(k+1);
+      pos.push([x1+(x2-x1)*f,y1+(y2-y1)*f]);
+    }
+  });
+  return pos;
+}
 function seatDotsSvg(t){
   const total=(t.n||0)+(t.nc||0);
   if(!total)return"";
-  const dist=t.shape==="rect"?0:Math.max(57,total*6.2);
-  const rx=t.shape==="rect"?76:dist, ry=t.shape==="rect"?50:dist*0.92;
+  const rx=t.shape==="rect"?Math.max(76,total*5.2):Math.max(54,total*4.8);
+  const ry=t.shape==="rect"?Math.max(50,total*3.6):rx;
   const r=total>16?7:total>10?9:11;
   let out="";
-  for(let i=0;i<total;i++){
-    const a=-Math.PI/2+(Math.PI*2*i)/total;
-    const cx=(Math.cos(a)*rx).toFixed(1), cy=(Math.sin(a)*ry).toFixed(1);
+  seatDotPositions(total,rx,ry).forEach(([x,y],i)=>{
+    const cx=x.toFixed(1), cy=y.toFixed(1);
     out+=i<(t.n||0)
       ?`<circle class="seat-dot" cx="${cx}" cy="${cy}" r="${r}"/>`
       :`<circle class="seat-dot-child-outer" cx="${cx}" cy="${cy}" r="${r}"/><circle class="seat-dot-child-inner" cx="${cx}" cy="${cy}" r="${Math.max(3,r*0.42).toFixed(1)}"/>`;
-  }
+  });
   return out;
 }
 function seatTransform(t){return `translate(${(t.x*12).toFixed(1)},${(t.y*6.4).toFixed(1)}) rotate(${t.rot||0}) scale(${t.scale||1})`}
@@ -3185,16 +3244,19 @@ function renderSeatCanvas(){
   attachSeatDrag();
 }
 function seatTransformControlsHtml(o){
-  return `<span>回転</span>
-    <button type="button" onclick="seatRotate(-15)" aria-label="左へ回転">↺</button>
-    <input type="range" id="seatRotRange" min="-180" max="180" step="5" value="${o.rot||0}" oninput="seatRotInput(this.value)" aria-label="回転角度">
-    <button type="button" onclick="seatRotate(15)" aria-label="右へ回転">↻</button>
-    <span id="seatRotVal">${o.rot||0}°</span>
-    <span>大きさ</span>
-    <button type="button" onclick="seatScaleChange(-0.1)" aria-label="小さく">－</button>
-    <input type="range" id="seatScaleRange" min="50" max="180" step="5" value="${Math.round((o.scale||1)*100)}" oninput="seatScaleInput(this.value)" aria-label="大きさ">
-    <button type="button" onclick="seatScaleChange(0.1)" aria-label="大きく">＋</button>
-    <span id="seatScaleVal">${Math.round((o.scale||1)*100)}%</span>`;
+  /* 回転は上下に分かれないよう、下側の行にまとめる */
+  return `<div class="seat-panel-row seat-transform-row">
+    <span class="seat-control-group seat-size-group"><span>大きさ</span>
+      <button type="button" onclick="seatScaleChange(-0.1)" aria-label="小さく">－</button>
+      <input type="range" id="seatScaleRange" min="50" max="180" step="5" value="${Math.round((o.scale||1)*100)}" oninput="seatScaleInput(this.value)" aria-label="大きさ">
+      <button type="button" onclick="seatScaleChange(0.1)" aria-label="大きく">＋</button>
+      <span id="seatScaleVal">${Math.round((o.scale||1)*100)}%</span></span>
+    <span class="seat-control-group seat-rotation-group"><span>回転</span>
+      <button type="button" onclick="seatRotate(-15)" aria-label="左へ回転">↺</button>
+      <input type="range" id="seatRotRange" min="-180" max="180" step="5" value="${o.rot||0}" oninput="seatRotInput(this.value)" aria-label="回転角度">
+      <button type="button" onclick="seatRotate(15)" aria-label="右へ回転">↻</button>
+      <span id="seatRotVal">${o.rot||0}°</span></span>
+  </div>`;
 }
 function renderSeatPanel(){
   const panel=$("seatPanel"); if(!panel||!seatState)return;
@@ -3202,15 +3264,15 @@ function renderSeatPanel(){
     const f=(seatState.fixtures||[]).find(x=>x.id===seatSelectedId);
     if(!f){panel.innerHTML=`<span>卓やグレーの箇所をタップすると変更できます。</span>`;return}
     const kindName=f.kind==="pillar"?"柱":f.kind==="hall"?"ホール名":f.kind==="entrance"?"入口":"グレー要素";
-    panel.innerHTML=`<span class="seat-kind">選択中：${kindName}</span>
+    panel.innerHTML=`<div class="seat-panel-row"><span class="seat-kind">選択中：${kindName}</span>
       <label>名前 <input type="text" id="seatLabelInput" value="${esc(f.label)}" maxlength="20" oninput="seatLabelInput(this.value)"></label>
-      ${seatTransformControlsHtml(f)}
-      <button type="button" class="seat-del" onclick="seatDelete()">この要素を削除</button>`;
+      <button type="button" class="seat-del" onclick="seatDelete()">この要素を削除</button></div>
+      ${seatTransformControlsHtml(f)}`;
     return;
   }
   const t=seatState.tables.find(x=>x.id===seatSelectedId);
   if(!t){panel.innerHTML=`<span>卓やグレーの箇所をタップすると変更できます。</span>`;return}
-  panel.innerHTML=`<span class="seat-kind">選択中：卓</span>
+  panel.innerHTML=`<div class="seat-panel-row"><span class="seat-kind">選択中：卓</span>
     <label>卓名 <input type="text" id="seatLabelInput" value="${esc(t.label)}" maxlength="12" oninput="seatLabelInput(this.value)"></label>
     <span>●大人</span>
     <button type="button" onclick="seatCountChange(-1,'n')" aria-label="大人人数を減らす">−</button>
@@ -3222,8 +3284,8 @@ function renderSeatPanel(){
     <input type="number" id="seatChildCountInput" min="0" max="30" value="${t.nc||0}" onchange="seatCountInput(this.value,'nc')">
     <span>名</span>
     <button type="button" onclick="seatCountChange(1,'nc')" aria-label="子供人数を増やす">＋</button>
-    ${seatTransformControlsHtml(t)}
-    <button type="button" class="seat-del" onclick="seatDelete()">この卓を削除</button>`;
+    <button type="button" class="seat-del" onclick="seatDelete()">この卓を削除</button></div>
+    ${seatTransformControlsHtml(t)}`;
 }
 function renderSeat(){
   const sec=$("seatSection"); if(!sec||!seatState)return;
