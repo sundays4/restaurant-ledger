@@ -256,6 +256,35 @@ details.howto li{margin:4px 0}
 #ukeshoView .bento-line input.count-input{width:40px!important}
 #ukeshoView textarea{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
 #ukeshoView textarea.other-note{width:100%;min-height:96px}
+/* 席配置（受書の下。印刷は2枚目A4横） */
+#seatSection{max-width:980px;margin:18px auto 8px;background:#fff;border:2px solid #111;padding:12px 14px;color:#000}
+#seatSection .seat-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+#seatSection h3{margin:0;font-size:20px;letter-spacing:.15em}
+#seatSection .seat-total{font-size:16px;font-weight:800}
+#seatSection .seat-total .diff{color:#b71c1c}
+#seatSection .seat-total .diff.ok{color:#1e7d32}
+#seatSection .seat-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#seatSection .seat-toolbar button{min-height:44px;padding:8px 16px;font-weight:800}
+#seatCanvasWrap{border:1.5px solid #555;background:#fff}
+#seatCanvasWrap svg{display:block;width:100%;height:auto}
+#seatCanvasWrap .seat-table{cursor:grab;touch-action:none}
+#seatCanvasWrap .seat-table:active{cursor:grabbing}
+#seatCanvasWrap .seat-table .tbl{fill:#fff;stroke:#111;stroke-width:2.5}
+#seatCanvasWrap .seat-table.sel .tbl{stroke:#c00;stroke-width:4}
+#seatCanvasWrap .seat-dot{fill:#111}
+#seatCanvasWrap .seat-label{font-size:25px;font-weight:900;fill:#111;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#seatCanvasWrap .seat-count{font-size:15px;font-weight:800;fill:#444;text-anchor:middle;pointer-events:none}
+#seatCanvasWrap .fixed-box{fill:#f0f0f0;stroke:#999;stroke-width:1.5}
+#seatCanvasWrap .fixed-pillar{fill:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#seatCanvasWrap .fixed-text{font-size:19px;font-weight:800;fill:#666;text-anchor:middle;dominant-baseline:central}
+#seatCanvasWrap .hall-name{font-size:30px;font-weight:900;fill:#999;letter-spacing:.2em;text-anchor:middle}
+#seatCanvasWrap .hall-border{fill:none;stroke:#888;stroke-width:2}
+#seatPanel{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;font-weight:800}
+#seatPanel input[type=text]{width:110px;min-height:44px;font-size:16px;font-weight:800;text-align:center}
+#seatPanel input[type=number]{width:64px;min-height:44px;font-size:16px;font-weight:800;text-align:center}
+#seatPanel button{min-height:44px;min-width:48px;padding:8px 14px;font-weight:900;font-size:16px}
+#seatPanel .seat-del{background:#fff;color:#b71c1c;border:2px solid #b71c1c;border-radius:8px}
+#seatSection .seat-note{font-size:13px;color:#41536a;margin:8px 0 0;line-height:1.6}
 label.wide-field{grid-column:1/-1}
 label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 @media print{
@@ -487,6 +516,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
 @page{size:A3 landscape;margin:5mm}
 @page month{size:A3 landscape;margin:5mm}
 @page ukesho{size:A4 portrait;margin:6mm}
+@page seat{size:A4 landscape;margin:8mm}
 @page day{size:A4 portrait;margin:5mm}
 @media print{
  html,body{width:auto;height:auto}
@@ -549,6 +579,16 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #ukeshoView input[type=date]::-webkit-calendar-picker-indicator,#ukeshoView input[type=time]::-webkit-calendar-picker-indicator{display:none}
  #ukeshoView .lbl,#ukeshoView .kitchen-head th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .choice{cursor:default;padding:0 7px}
+ /* 席配置：受書の2枚目・A4横1枚・白黒 */
+ #seatSection{page:seat;break-before:page;border:none;padding:0;margin:0 auto;width:277mm;max-width:100%}
+ #seatSection h3{font-size:19px}
+ #seatSection .seat-total{font-size:15px}
+ #seatCanvasWrap{border:1.5px solid #000}
+ #seatCanvasWrap svg{max-height:172mm}
+ #seatCanvasWrap .seat-table.sel .tbl{stroke:#000;stroke-width:3.5}
+ #seatCanvasWrap .seat-dot,#seatCanvasWrap .fixed-pillar{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #seatCanvasWrap .fixed-text{fill:#444}
+ #seatCanvasWrap .hall-name{fill:#777}
 }
 
 /* ひょっこりサディちゃん（遊び心。印刷には出ない） */
@@ -1203,10 +1243,11 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <section class="view hidden" id="view-ukesho">
 <div class="toolbar noprint"><button id="ukeshoBack">← 日別表に戻る</button>
 <button class="primary" id="ukeshoSave">記入内容を保存</button><span id="ukeshoDirtyNote" class="hidden">未保存の変更があります</span>
-<button onclick="printView('ukesho')">受書を印刷（A4縦）</button>
+<button onclick="printView('ukesho')">受書・席配置を印刷（A4縦＋横）</button>
 <span class="note">欄を直接タップして記入できます。選択式はタップで○囲み（もう一度で解除）。</span></div>
 <p class="err" id="ukeshoErr"></p>
 <div id="ukeshoView"></div>
+<div id="seatSection"></div>
 </section>
 
 <details class="howto noprint">
@@ -1283,6 +1324,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <details class="ukesho-details" id="ukeshoDetails">
 <summary><span class="step">4</span><span id="ukeshoSummaryText">受書用項目を開く（任意）</span></summary>
 <p class="group-note">受書に載せる詳しい内容です。ここで入れなくても、保存後に日別表の「受書」ボタンから受書画面で直接記入できます。</p>
+<p class="note" id="seatFormNote"></p>
 <div id="ukeshoFormFields"></div>
 </details>
 <p class="err" id="resErr"></p>
@@ -1339,7 +1381,7 @@ const U_FIELDS=[
  ["other_note","その他＆備考（B/O、弁当等）","textarea"],
  ["age_group","年齢層","text"],["gender_ratio","男女比","text"],["children","子供","text"],
  ["payment","決済","select",["現金","クレジット","前受","売掛","宿泊込 売掛","請求書送付"]],["billing_to","請求先","text"],
- ["final_check_date","最終確認日","date"],["final_checker","最終確認担当","text"],
+ ["final_check_date","最終確認日","date"],["final_check_time","最終確認時刻","time"],["final_checker","最終確認担当","text"],
  ["kitchen_appetizer1","厨房確認 前菜1","text"],["kitchen_appetizer2","厨房確認 前菜2","text"],
  ["kitchen_sashimi","厨房確認 刺身","text"],["kitchen_fried","厨房確認 揚げ物","text"],
  ["kitchen_fish","厨房確認 魚料理","text"],["kitchen_meat","厨房確認 肉料理","text"],["kitchen_other","厨房確認 その他","text"]
@@ -2188,7 +2230,7 @@ function buildPrintHtml(kind){
     "<body data-print=\""+kind+"\">"+
     "<div class=\"print-bar noprint\"><button class=\"primary\" onclick=\"window.print()\">印刷する</button>"+
     "<span class=\"note\">このファイルをブラウザで開いたら、自動で印刷ダイアログが出ます。出ない場合は左の「印刷する」ボタンを押してください。"+
-    (kind==="month"?"A3横":kind==="day"?"A4縦":"A4縦")+"で印刷されます。</span></div>"+
+    (kind==="month"?"A3横":kind==="day"?"A4縦":"受書A4縦＋席配置A4横（2枚）")+"で印刷されます。</span></div>"+
     clone.outerHTML+
     "<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},300)});<\/script>"+
     "</body></html>";
@@ -2243,7 +2285,7 @@ function printView(kind){
 const U_GROUPS=[
  ["宴会内容",["ukesho_has","purpose","contact2","route","course","course_other","serving","serving_other","allergy","allergy_detail","special","food_count","food_price","food_count_child","food_price_child","drink_count","drink_price","drink_count_child","drink_price_child","banquet_count","bo_count","meeting_count","bento_count","bento_price","bento_purpose"]],
  ["レイアウト・設営",["layout","layout_other","sign","sign_text","sign_note","reception","reception_seats","reception_note","mic_count","projector","screen","setup_other","customer_request","other_note"]],
- ["お客様情報・決済",["age_group","gender_ratio","children","payment","billing_to","final_check_date","final_checker"]],
+ ["お客様情報・決済",["age_group","gender_ratio","children","payment","billing_to","final_check_date","final_check_time","final_checker"]],
  ["厨房確認",["kitchen_appetizer1","kitchen_appetizer2","kitchen_sashimi","kitchen_fried","kitchen_fish","kitchen_meat","kitchen_other"]]
 ];
 const U_UNITS={food_price:"円",food_price_child:"円",drink_price:"円",drink_price_child:"円",bento_price:"円",food_count:"名",food_count_child:"名",drink_count:"名",drink_count_child:"名",banquet_count:"名",bo_count:"名",meeting_count:"名",bento_count:"個",mic_count:"本",reception_seats:"席"};
@@ -2256,7 +2298,7 @@ const U_HINTS={
  layout_other:"レイアウトで「その他」のとき",sign:"必要なときだけ●ありにチェック",sign_text:"案内板「あり」のときの表記",
  reception:"必要なときだけ●ありにチェック",reception_seats:"受付台「あり」のとき",projector:"必要なときだけ●ありにチェック",screen:"必要なときだけ●ありにチェック",customer_request:"設営などお客様の希望",
  other_note:"B/O・弁当など、その他の連絡事項。長文もそのまま入ります",age_group:"例：30〜50代中心",
- gender_ratio:"例：男性7・女性3",children:"例：小学生2名",billing_to:"請求書送付のときの宛先",
+ gender_ratio:"例：男性7・女性3",children:"例：小学生2名",billing_to:"請求書送付のときの宛先",final_check_date:"最終確認した日",final_check_time:"最終確認した時刻（未入力でも保存できます）",
  kitchen_appetizer1:"品名・材料など",kitchen_appetizer2:"品名・材料など",
  kitchen_sashimi:"品名・材料など",kitchen_fried:"品名・材料など",
  kitchen_fish:"品名・材料など",kitchen_meat:"品名・材料など",kitchen_other:"品名・材料など"
@@ -2273,7 +2315,7 @@ function uFieldHtml(key){
     const wide=key==="other_note";
     return `<label${wide?' class="wide-field"':""}>${dispLabel}<textarea id="u_${key}" rows="${wide?6:3}"></textarea>${hint}</label>`;
   }
-  const input=`<input id="u_${key}" type="${type==="date"?"date":type==="number"?"number":"text"}"${type==="number"?' inputmode="numeric" min="0"':""}>`;
+  const input=`<input id="u_${key}" type="${type==="date"?"date":type==="time"?"time":type==="number"?"number":"text"}"${type==="number"?' inputmode="numeric" min="0"':""}>`;
   const body=U_UNITS[key]?`<span class="unit-wrap">${input}<span class="unit">${U_UNITS[key]}</span></span>`:input;
   return `<label>${dispLabel}${body}${hint}</label>`;
 }
@@ -2344,6 +2386,10 @@ function openRes(id,slot,venue){
   $("ukeshoDetails").open=false;
   const uCount=U_FIELDS.filter(([key,,type])=>u[key]!=null&&String(u[key]).trim()!==""&&!(type==="ari"&&u[key]==="なし")).length; /* _cancel_* は数えない */
   $("ukeshoSummaryText").textContent=uCount?`受書用項目を開く（入力済み${uCount}件）`:"受書用項目を開く（任意）";
+  {const sn=$("seatFormNote"); if(sn){const sp=sanitizeSeatPlan(u._seat_plan);
+    const tot=sp?sp.tables.reduce((a,t)=>a+t.n,0):null;
+    sn.innerHTML=r?`席配置：${tot==null?"未編集（受書画面で初期配置から編集できます）":"合計"+tot+"名（保存済み）"}　<button type="button" class="small" onclick="openSeatFromForm()">受書の席配置を開く</button>`
+      :"席配置は、予約を保存した後に受書画面で編集できます。";}}
   $("resCancelBtn").classList.toggle("hidden",!r||r.status==="cancelled");
   $("resRestoreBtn").classList.toggle("hidden",!r||r.status!=="cancelled");
   /* 前回の保存演出（btnBusy）でボタンが無効・表示変更のまま残ると押しても反応しないため、開くたびに戻す */
@@ -2611,8 +2657,9 @@ function renderUkesho(){
   <tr><td class="sublbl" style="font-size:16px">予約経路</td>
       <td colspan="7">${choiceHtml("route",["一般","関連会社","個人宿泊","旅行代理店宿泊"],u.route)}<span class="note">※旅行代理店宿泊は料金案内注意</span></td></tr>
   </table>
-  <p class="sign-line"><input data-basic="received_date" type="date" value="${esc(r.received_date||"")}" style="width:165px"> 受付担当
-  <input data-basic="receiver" value="${esc(r.receiver||"")}" style="width:200px;border-bottom:1px solid #111"></p>
+  <p class="sign-line">受付日 <input data-basic="received_date" type="date" value="${esc(r.received_date||"")}" style="width:150px">
+  最終受付日 <input data-final-received type="date" value="${esc(finalReceivedDate(r))}" style="width:150px"> 受付担当
+  <input data-basic="receiver" value="${esc(r.receiver||"")}" style="width:170px;border-bottom:1px solid #111"></p>
   <table><colgroup><col style="width:6%"><col style="width:15%"><col style="width:79%"></colgroup>
   <tr><td class="lbl vlabel" rowspan="9">宴会</td>
       <td class="sublbl">コース</td><td>${choiceHtml("course",["郷土料理","折衷","松花堂","その他"],u.course)} <input data-u="course_other" value="${esc(u.course_other||"")}" style="width:30%"></td></tr>
@@ -2636,8 +2683,9 @@ function renderUkesho(){
   <tr><td class="lbl" style="font-size:16px;letter-spacing:.3em">決済</td>
       <td colspan="6">${choiceHtml("payment",["現金","クレジット","前受","売掛","宿泊込 売掛","請求書送付"],u.payment)} 請求先 <input data-u="billing_to" value="${esc(u.billing_to||"")}" style="width:24%"></td></tr>
   </table>
-  <p class="sign-line"><input data-u="final_check_date" type="date" value="${esc(u.final_check_date||"")}" style="width:165px"> 最終確認担当
-  <input data-u="final_checker" value="${esc(u.final_checker||"")}" style="width:200px;border-bottom:1px solid #111"></p>
+  <p class="sign-line">最終確認日時 <input data-u="final_check_date" type="date" value="${esc(u.final_check_date||"")}" style="width:150px">
+  <input data-u="final_check_time" type="time" value="${esc(u.final_check_time||"")}" style="width:105px"> 最終確認担当
+  <input data-u="final_checker" value="${esc(u.final_checker||"")}" style="width:170px;border-bottom:1px solid #111"></p>
   <table><colgroup><col style="width:6%"><col style="width:14%"><col style="width:34%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:10%"></colgroup>
   <tr class="kitchen-head"><th></th><th>コース</th><th>品名・材料</th><th>発注</th><th>仕込</th><th>担当</th><th>チェック</th><th>備考</th></tr>
   ${[["前菜","kitchen_appetizer1"],["前菜","kitchen_appetizer2"],["刺身","kitchen_sashimi"],["揚げ物","kitchen_fried"],["魚料理","kitchen_fish"],["肉料理","kitchen_meat"],["その他","kitchen_other"]]
@@ -2661,6 +2709,215 @@ function renderUkesho(){
     if(el.tagName==="TEXTAREA")resizeUkeshoTextareas();
   }));
   resizeUkeshoTextareas();
+  initSeat(r);
+  renderSeat();
+}
+/* ---------- 席配置（各受書。ukesho._seat_plan に保存し、DB列は増やさない） ----------
+   座標はキャンバス内の %（x:0〜100, y:0〜100、卓の中心）。人は卓の周りの「●」で表す。
+   初期配置はAホール席配置図（円卓A〜K・M〜P、長方形卓L、入口A/B、受付、司会台、PC、柱）を再現。 */
+let seatState=null, seatSelectedId=null, seatIsA=false, seatVenueName="", seatHeadcount=null, seatResName="";
+function seatTable(id,label,shape,x,y,n){return{id,label,shape,x,y,n}}
+function defaultSeatTables(isA){
+  if(isA)return[
+    seatTable("tA","A","round",9,17,6),seatTable("tB","B","round",22,17,5),
+    seatTable("tC","C","round",35,20,6),seatTable("tD","D","round",48,20,4),
+    seatTable("tE","E","round",61,18,4),seatTable("tF","F","round",74,18,5),
+    seatTable("tG","G","round",9,38,6),seatTable("tH","H","round",22,42,5),
+    seatTable("tI","I","round",48,40,5),seatTable("tJ","J","round",61,39,4),
+    seatTable("tK","K","round",74,39,4),
+    seatTable("tL","L","rect",9,64,0),
+    seatTable("tM","M","round",35,62,5),seatTable("tN","N","round",48,59,4),
+    seatTable("tO","O","round",61,66,4),seatTable("tP","P","round",74,62,4)];
+  return[
+    seatTable("tA","A","round",18,24,5),seatTable("tB","B","round",42,24,5),
+    seatTable("tC","C","round",66,24,5),seatTable("tD","D","round",86,24,5),
+    seatTable("tE","E","round",18,55,5),seatTable("tF","F","round",42,55,5),
+    seatTable("tG","G","round",66,55,5),seatTable("tH","H","rect",86,58,6)];
+}
+function sanitizeSeatPlan(v){
+  let o=v;
+  if(typeof o==="string"){try{o=JSON.parse(o)}catch(e){return null}}
+  if(!o||!Array.isArray(o.tables))return null;
+  const tables=[];
+  for(const t of o.tables.slice(0,60)){
+    if(!t||typeof t!=="object")continue;
+    const x=Math.min(97,Math.max(3,Number(t.x))), y=Math.min(96,Math.max(4,Number(t.y)));
+    if(!isFinite(x)||!isFinite(y))continue;
+    tables.push({id:String(t.id||uid()).slice(0,40),
+      label:String(t.label??"").slice(0,12),
+      shape:t.shape==="rect"?"rect":"round",
+      x:Math.round(x*10)/10,y:Math.round(y*10)/10,
+      n:Math.min(30,Math.max(0,Math.round(Number(t.n)||0)))});
+  }
+  return{v:1,tables};
+}
+function seatTotal(){return seatState?seatState.tables.reduce((a,t)=>a+t.n,0):0}
+function initSeat(r){
+  seatIsA=String(r.venue||"").startsWith("A");
+  seatVenueName=seatIsA?"Aホール":(r.venue==="B"?"Bホール":r.venue||"会場");
+  seatHeadcount=(r.headcount==null?null:Number(r.headcount));
+  seatResName=r.name||"";
+  const saved=sanitizeSeatPlan((r.ukesho||{})._seat_plan);
+  seatState=saved||{v:1,tables:defaultSeatTables(seatIsA)};
+  if(!seatState.tables.some(t=>t.id===seatSelectedId))seatSelectedId=seatState.tables.length?seatState.tables[0].id:null;
+}
+function seatFixedSvg(){
+  if(!seatIsA)return `<rect class="hall-border" x="15" y="25" width="970" height="560"/>
+    <text class="hall-name" x="90" y="70" text-anchor="start">${esc(seatVenueName)}</text>
+    <text class="fixed-text" x="500" y="612">入口</text>`;
+  return `<rect class="hall-border" x="15" y="25" width="970" height="525"/>
+    <rect class="fixed-box" x="518" y="32" width="86" height="42"/><text class="fixed-text" x="561" y="54">司会台</text>
+    <rect class="fixed-pillar" x="305" y="228" width="72" height="72"/>
+    <rect class="fixed-pillar" x="888" y="395" width="97" height="155"/>
+    <rect class="fixed-box" x="880" y="255" width="58" height="48"/><text class="fixed-text" x="909" y="280">PC</text>
+    <rect class="fixed-box" x="118" y="425" width="52" height="105"/><text class="fixed-text" x="144" y="478">受付</text>
+    <text class="fixed-text" x="205" y="578">入口B</text>
+    <text class="fixed-text" x="400" y="578">入口A</text>
+    <text class="hall-name" x="620" y="582">Aホール</text>
+    <text class="fixed-text" x="85" y="618">会議室</text>
+    <text class="fixed-text" x="245" y="618">レストラン入口</text>`;
+}
+function seatDotsSvg(t){
+  if(!t.n)return"";
+  const dist=t.shape==="rect"?0:Math.max(57,t.n*6.2);
+  const rx=t.shape==="rect"?76:dist, ry=t.shape==="rect"?50:dist*0.92;
+  const r=t.n>16?7:t.n>10?9:11;
+  let out="";
+  for(let i=0;i<t.n;i++){
+    const a=-Math.PI/2+(Math.PI*2*i)/t.n;
+    out+=`<circle class="seat-dot" cx="${(Math.cos(a)*rx).toFixed(1)}" cy="${(Math.sin(a)*ry).toFixed(1)}" r="${r}"/>`;
+  }
+  return out;
+}
+function seatTableSvg(t){
+  const cx=t.x*10, cy=t.y*6.4;
+  const shape=t.shape==="rect"
+    ?`<rect class="tbl" x="-54" y="-32" width="108" height="64" rx="6"/>`
+    :`<circle class="tbl" r="40"/>`;
+  const fs=t.label.length>4?16:t.label.length>2?20:25;
+  return `<g class="seat-table${t.id===seatSelectedId?" sel":""}" data-seat-id="${esc(t.id)}" transform="translate(${cx},${cy})">
+    ${seatDotsSvg(t)}${shape}
+    <text class="seat-label" style="font-size:${fs}px" y="-6">${esc(t.label)}</text>
+    <text class="seat-count" y="20">${t.n}名</text></g>`;
+}
+function seatTotalHtml(){
+  const tot=seatTotal();
+  let diff="";
+  if(seatHeadcount!=null&&isFinite(seatHeadcount)){
+    const d=tot-seatHeadcount;
+    diff=d===0?`<span class="diff ok">（予約人数と一致）</span>`
+      :`<span class="diff">（予約より${d>0?d+"名多い":(-d)+"名少ない"}）</span>`;
+  }
+  return `席配置 合計 ${tot}名 ／ 予約 ${seatHeadcount==null?"―":seatHeadcount}名 ${diff}`;
+}
+function renderSeatCanvas(){
+  const wrap=$("seatCanvasWrap"); if(!wrap||!seatState)return;
+  wrap.innerHTML=`<svg id="seatSvg" viewBox="0 0 1000 640" role="img" aria-label="席配置図">${seatFixedSvg()}${seatState.tables.map(seatTableSvg).join("")}</svg>`;
+  const tot=$("seatTotal"); if(tot)tot.innerHTML=seatTotalHtml();
+  attachSeatDrag();
+}
+function renderSeatPanel(){
+  const panel=$("seatPanel"); if(!panel||!seatState)return;
+  const t=seatState.tables.find(x=>x.id===seatSelectedId);
+  if(!t){panel.innerHTML=`<span>卓をタップすると、人数や名前を変更できます。</span>`;return}
+  panel.innerHTML=`<span>選択中：</span>
+    <label>卓名 <input type="text" id="seatLabelInput" value="${esc(t.label)}" maxlength="12" oninput="seatLabelInput(this.value)"></label>
+    <span>人数</span>
+    <button type="button" onclick="seatCountChange(-1)" aria-label="人数を減らす">−</button>
+    <input type="number" id="seatCountInput" min="0" max="30" value="${t.n}" onchange="seatCountInput(this.value)">
+    <span>名</span>
+    <button type="button" onclick="seatCountChange(1)" aria-label="人数を増やす">＋</button>
+    <button type="button" class="seat-del" onclick="seatDelete()">この卓を削除</button>`;
+}
+function renderSeat(){
+  const sec=$("seatSection"); if(!sec||!seatState)return;
+  sec.innerHTML=`<div class="seat-head"><h3>席配置（${esc(seatVenueName)}）</h3>
+    <span class="seat-total" id="seatTotal">${seatTotalHtml()}</span></div>
+    <div class="seat-toolbar noprint">
+      <button type="button" onclick="seatAdd('round')">＋ 円卓を追加</button>
+      <button type="button" onclick="seatAdd('rect')">＋ 長方形卓を追加</button>
+      <button type="button" onclick="seatReset()">初期配置に戻す</button>
+    </div>
+    <div id="seatCanvasWrap"></div>
+    <div id="seatPanel" class="noprint"></div>
+    <p class="seat-note noprint">卓はドラッグ（携帯は指でなぞる）で移動できます。卓を選んで人数を＋／−すると、周りの「●」が増減します。変更したら上の「記入内容を保存」を押してください。印刷では受書の2枚目（A4横）に出ます。</p>`;
+  renderSeatCanvas();
+  renderSeatPanel();
+}
+function attachSeatDrag(){
+  const svg=$("seatSvg"); if(!svg)return;
+  let drag=null;
+  svg.addEventListener("pointerdown",ev=>{
+    const g=ev.target.closest(".seat-table"); if(!g)return;
+    const t=seatState.tables.find(x=>x.id===g.dataset.seatId); if(!t)return;
+    seatSelectedId=t.id;
+    svg.querySelectorAll(".seat-table").forEach(el=>el.classList.toggle("sel",el.dataset.seatId===t.id));
+    renderSeatPanel();
+    const rect=svg.getBoundingClientRect();
+    drag={t,g,rect,dx:ev.clientX-(rect.left+t.x/100*rect.width),dy:ev.clientY-(rect.top+t.y/100*rect.height),moved:false};
+    try{svg.setPointerCapture(ev.pointerId)}catch(e){}
+    ev.preventDefault();
+  });
+  svg.addEventListener("pointermove",ev=>{
+    if(!drag)return;
+    const{rect,t,g}=drag;
+    t.x=Math.min(97,Math.max(3,(ev.clientX-drag.dx-rect.left)/rect.width*100));
+    t.y=Math.min(96,Math.max(4,(ev.clientY-drag.dy-rect.top)/rect.height*100));
+    t.x=Math.round(t.x*10)/10; t.y=Math.round(t.y*10)/10;
+    g.setAttribute("transform",`translate(${t.x*10},${t.y*6.4})`);
+    drag.moved=true;
+    ev.preventDefault();
+  });
+  const end=()=>{if(drag&&drag.moved)setUkeshoDirty(true); drag=null};
+  svg.addEventListener("pointerup",end);
+  svg.addEventListener("pointercancel",end);
+}
+function seatSelected(){return seatState?seatState.tables.find(t=>t.id===seatSelectedId):null}
+function seatCountChange(d){
+  const t=seatSelected(); if(!t)return;
+  t.n=Math.min(30,Math.max(0,t.n+d));
+  setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
+}
+function seatCountInput(v){
+  const t=seatSelected(); if(!t)return;
+  t.n=Math.min(30,Math.max(0,Math.round(Number(v)||0)));
+  setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
+}
+function seatLabelInput(v){
+  const t=seatSelected(); if(!t)return;
+  t.label=String(v).slice(0,12);
+  setUkeshoDirty(true); renderSeatCanvas();
+}
+function seatAdd(shape){
+  if(!seatState)return;
+  const used=new Set(seatState.tables.map(t=>t.label));
+  let label="";
+  for(const c of "ABCDEFGHIJKLMNOPQRSTUVWXYZ"){if(!used.has(c)){label=c;break}}
+  if(!label)label="卓"+(seatState.tables.length+1);
+  const off=(seatState.tables.length%5)*3;
+  const t=seatTable(uid(),label,shape,50+off,45+off,shape==="rect"?6:5);
+  seatState.tables.push(t); seatSelectedId=t.id;
+  setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
+}
+function seatDelete(){
+  const t=seatSelected(); if(!t)return;
+  if(!confirm(`卓「${t.label}」を削除しますか？`))return;
+  seatState.tables=seatState.tables.filter(x=>x.id!==t.id);
+  seatSelectedId=seatState.tables.length?seatState.tables[0].id:null;
+  setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
+}
+function seatReset(){
+  if(!seatState)return;
+  if(!confirm("席配置を初期配置に戻しますか？（保存するまでは確定しません）"))return;
+  seatState={v:1,tables:defaultSeatTables(seatIsA)};
+  seatSelectedId=seatState.tables.length?seatState.tables[0].id:null;
+  setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
+}
+function openSeatFromForm(){
+  const id=$("f_id").value; if(!id)return;
+  $("resDialog").close();
+  openUkesho(id);
+  setTimeout(()=>{const sec=$("seatSection"); if(sec)sec.scrollIntoView({behavior:"smooth",block:"start"})},60);
 }
 async function saveUkesho(){
   const r=reservations.find(x=>x.id===currentUkeshoId); if(!r)return;
@@ -2681,6 +2938,9 @@ async function saveUkesho(){
     $("ukeshoView").querySelectorAll("[data-u]").forEach(el=>{
       const v=el.value.trim(); if(v==="")delete rec.ukesho[el.dataset.u]; else rec.ukesho[el.dataset.u]=v;
     });
+    {const fr=$("ukeshoView").querySelector("[data-final-received]");
+     if(fr){const v=fr.value.trim(); if(v)rec.ukesho._final_received_date=v; else delete rec.ukesho._final_received_date;}}
+    if(seatState)rec.ukesho._seat_plan=JSON.parse(JSON.stringify(seatState));
     const choiceKeys=[...new Set([...$("ukeshoView").querySelectorAll("[data-choice]")].map(b=>b.dataset.choice))];
     for(const key of choiceKeys){
       const sel=$("ukeshoView").querySelector(`[data-choice="${key}"].sel`);
@@ -2796,7 +3056,8 @@ function headerIndex(head){
     food_count_child:["予算料理 子供人数（名）"],
     drink_count:["飲み放題 人数","受書：飲み放題 人数","飲み放題 大人人数（名）"],
     drink_count_child:["飲み放題 子供人数（名）"],
-    bento_price:["弁当 単価","弁当 金額","弁当 値段","弁当価格","受書：弁当 単価","受書：弁当 金額"]
+    bento_price:["弁当 単価","弁当 金額","弁当 値段","弁当価格","受書：弁当 単価","受書：弁当 金額"],
+    final_check_time:["最終確認時間","受書：最終確認時間","最終確認日時 時刻"]
   };
   for(const[key,aliases]of Object.entries(U_ALIASES)){
     if(idx["u_"+key]>=0)continue;
@@ -2811,6 +3072,7 @@ function headerIndex(head){
   idx.final_received_date=head.indexOf("最終受付日");
   idx.period_start=head.indexOf("期間開始日"); idx.period_end=head.indexOf("期間終了日");
   idx.period_group=head.indexOf("期間グループID"); if(idx.period_group<0)idx.period_group=head.indexOf("期間グループ");
+  idx.seat_plan=head.indexOf("受書：席配置"); if(idx.seat_plan<0)idx.seat_plan=head.indexOf("席配置");
   return idx;
 }
 function findHeaderRow(rows){
@@ -2961,7 +3223,8 @@ function renderImportPreview(rows,headerRow,sourceLabel){
       booker:getT("booker"),contact:getT("contact"),receiver:getT("receiver"),
       status:/取消|cancel/i.test(idx.status>=0?cellText(cols[idx.status]):"")?"cancelled":"active",
       ukesho:{},line:headerRow+i+2,errors:[],warnings:[]};
-    for(const[key,,type]of U_FIELDS){let v=idx["u_"+key]>=0?cellText(cols[idx["u_"+key]]):"";if(v&&type==="date")v=normalizeImportDate(v);if(v&&!(type==="ari"&&v==="なし"))rec.ukesho[key]=v}
+    for(const[key,,type]of U_FIELDS){let v=idx["u_"+key]>=0?cellText(cols[idx["u_"+key]]):"";if(v&&type==="date")v=normalizeImportDate(v);if(v&&type==="time")v=normalizeImportTime(cols[idx["u_"+key]])||"";if(v&&!(type==="ari"&&v==="なし"))rec.ukesho[key]=v}
+    if(idx.seat_plan>=0){const sp=sanitizeSeatPlan(cellText(cols[idx.seat_plan])); if(sp)rec.ukesho._seat_plan=sp;}
     if(rec.status==="cancelled"){
       const cd=idx.cancel_date>=0?normalizeImportDate(cols[idx.cancel_date]):"";
       if(/^\d{4}-\d{2}-\d{2}$/.test(cd))rec.ukesho._cancel_date=cd;
@@ -3240,7 +3503,8 @@ function buildBackupData(){
   const resList=Array.isArray(reservations)?reservations:[];
   const flagList=Array.isArray(dayFlags)?dayFlags:[];
   const usedU=U_FIELDS.filter(([k,,type])=>k!=="ukesho_has"&&resList.some(r=>{const v=((r&&r.ukesho)||{})[k]??"";return v!==""&&!(type==="ari"&&v==="なし")}));
-  const head=[...EXPORT_COLS.map(c=>c[0]),...usedU.map(([,label])=>"受書："+label)];
+  const hasSeat=resList.some(r=>sanitizeSeatPlan(((r&&r.ukesho)||{})._seat_plan));
+  const head=[...EXPORT_COLS.map(c=>c[0]),...usedU.map(([,label])=>"受書："+label),...(hasSeat?["受書：席配置"]:[])];
   const slash=d=>d?String(d).replace(/-/g,"/"):"";
   const venueOrder=v=>{const i=VENUES.indexOf(v);return i<0?99:i};
   const slotOrder=s=>s==="lunch"?0:1;
@@ -3256,7 +3520,7 @@ function buildBackupData(){
       const row={date:slash(it.date),slot:it.slot==="lunch"?"昼":"夜",venue:"帯",time:"",
         name:it.f.type==="stop"?"予約STOP":"貸切",headcount:"",content:"",ukesho_has:"",
         received_date:"",final_received_date:"",booker:"",contact:"",receiver:"",status:"",period_start:"",period_end:"",period_group:"",cancel_date:"",cancel_time:"",cancel_by:"",cancel_who:"",cancel_reason:""};
-      return{kind:"flag",values:[...EXPORT_COLS.map(([,k])=>row[k]),...usedU.map(()=>"")]};
+      return{kind:"flag",values:[...EXPORT_COLS.map(([,k])=>row[k]),...usedU.map(()=>""),...(hasSeat?[""]:[])]};
     }
     const r=it.r;
     const row={date:slash(r.date),slot:r.slot==="lunch"?"昼":"夜",venue:r.venue,
@@ -3275,9 +3539,10 @@ function buildBackupData(){
       values:[...EXPORT_COLS.map(([,k])=>row[k]),
         ...usedU.map(([k,,type])=>{const v=(r.ukesho||{})[k]??"";
           if(type==="ari"&&v==="なし")return "";
-          return k==="final_check_date"?slash(v):v})]};
+          return k==="final_check_date"?slash(v):v}),
+        ...(hasSeat?[(()=>{const sp=sanitizeSeatPlan((r.ukesho||{})._seat_plan);return sp?JSON.stringify(sp):""})()]:[])]};
   });
-  return{head,rows,usedU};
+  return{head,rows,usedU,hasSeat};
 }
 function markBackupDone(msg){
   try{localStorage.setItem(BACKUP_KEY,todayStr())}catch(e){}
@@ -3323,7 +3588,7 @@ async function exportXlsx(){
   const busy=btnBusy(btn,"書き出し中…");
   try{
     const ExcelJS=await loadExcelJs();
-    const{head,rows,usedU}=buildBackupData();
+    const{head,rows,usedU,hasSeat}=buildBackupData();
     const wb=new ExcelJS.Workbook();
     wb.creator="ホテルサンデイズ奄美 レストラン愛かな";
     wb.title="レストラン予約台帳 バックアップ";
@@ -3337,7 +3602,7 @@ async function exportXlsx(){
         const maxLen=rows.reduce((m,r)=>Math.max(m,String(r.values[EXPORT_COLS.length+i]??"").length),0);
         const cap=type==="textarea"?36:28;
         return Math.min(cap,Math.max(14,Math.min(maxLen+2,cap),Math.min(label.length+8,cap)));
-      })];
+      }),...(hasSeat?[36]:[])];
     ws.columns=head.map((h,i)=>({header:h,width:widths[i]}));
     const thin={style:"thin",color:{argb:"FF666666"}};
     const border={top:thin,left:thin,bottom:thin,right:thin};
