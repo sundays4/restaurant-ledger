@@ -246,8 +246,14 @@ details.howto li{margin:4px 0}
 .ari-field input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:#111;flex:none}
 .ari-field .ari-dot{color:#d9d9d9;font-size:18px;line-height:1}
 .ari-field input:checked~.ari-dot{color:#111}
-#ukeshoView .price-line{display:flex;align-items:center;gap:2px;white-space:nowrap;font-size:11.5px;line-height:1.55}
-#ukeshoView .price-line input{width:54%!important;text-align:right}
+#ukeshoView .price-line{display:flex;align-items:center;gap:1px;white-space:nowrap;font-size:11.5px;line-height:1.55}
+#ukeshoView .price-line input{text-align:right;padding-left:1px;padding-right:1px}
+#ukeshoView .price-line input.count-input{width:34px!important}
+#ukeshoView .price-line input.price-input{width:56px!important}
+#ukeshoView .bento-line{display:flex;align-items:center;gap:2px;white-space:nowrap}
+#ukeshoView .bento-line input{text-align:right;padding-left:1px;padding-right:1px}
+#ukeshoView .bento-line input.price-input{width:56px!important}
+#ukeshoView .bento-line input.count-input{width:40px!important}
 #ukeshoView textarea{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
 #ukeshoView textarea.other-note{width:100%;min-height:96px}
 label.wide-field{grid-column:1/-1}
@@ -1318,7 +1324,7 @@ const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤
 const SLOTS=[["lunch","昼"],["dinner","夜"]];
 /* 受書用項目定義：key, ラベル, 種別(text/number/select/date/textarea), 選択肢 */
 const U_FIELDS=[
- ["ukesho_has","受書 有無","select",["有","無"]],["purpose","開催目的","text"],["contact2","連絡先2","text"],["bento_purpose","弁当・会議 目的","text"],["food_price","予算料理 大人単価（円）","price"],["food_price_child","予算料理 子供単価（円）","price"],["drink_price","飲み放題 大人単価（円）","price"],["drink_price_child","飲み放題 子供単価（円）","price"],
+ ["ukesho_has","受書 有無","select",["有","無"]],["purpose","開催目的","text"],["contact2","連絡先2","text"],["bento_purpose","弁当・会議 目的","text"],["food_count","予算料理 大人人数","number"],["food_price","予算料理 大人単価（円）","price"],["food_count_child","予算料理 子供人数","number"],["food_price_child","予算料理 子供単価（円）","price"],["drink_count","飲み放題 大人人数","number"],["drink_price","飲み放題 大人単価（円）","price"],["drink_count_child","飲み放題 子供人数","number"],["drink_price_child","飲み放題 子供単価（円）","price"],["bento_price","弁当 単価（円）","price"],
  ["banquet_count","宴会 人数","number"],["bo_count","B/O 人数","number"],["meeting_count","会議のみ 人数","number"],["bento_count","弁当 個数","number"],
  ["route","予約経路","select",["一般","関連会社","個人宿泊","旅行代理店宿泊"]],
  ["course","コース","select",["郷土料理","折衷","松花堂","その他"]],["course_other","コース その他","text"],
@@ -1343,7 +1349,8 @@ const PRICE_OPTIONS={
  food_price:[2000,2500,3000,3500,4000,4500,5000,6000,7000,8000,10000],
  food_price_child:[1000,1500,2000,2500,3000,3500,4000],
  drink_price:[1000,1500,2000,2500,3000],
- drink_price_child:[500,800,1000,1500,2000]
+ drink_price_child:[500,800,1000,1500,2000],
+ bento_price:[1000,1500,2000,2500,3000,3500,4000,5000]
 };
 function priceDatalistsHtml(prefix){
  return Object.entries(PRICE_OPTIONS).map(([k,opts])=>
@@ -2234,17 +2241,17 @@ function printView(kind){
 /* ---------- 予約フォーム ---------- */
 /* 受書用項目のグループ分け・単位・入力例（データ項目名はU_FIELDSのまま） */
 const U_GROUPS=[
- ["宴会内容",["ukesho_has","purpose","contact2","route","course","course_other","serving","serving_other","allergy","allergy_detail","special","food_price","food_price_child","drink_price","drink_price_child","banquet_count","bo_count","meeting_count","bento_count","bento_purpose"]],
+ ["宴会内容",["ukesho_has","purpose","contact2","route","course","course_other","serving","serving_other","allergy","allergy_detail","special","food_count","food_price","food_count_child","food_price_child","drink_count","drink_price","drink_count_child","drink_price_child","banquet_count","bo_count","meeting_count","bento_count","bento_price","bento_purpose"]],
  ["レイアウト・設営",["layout","layout_other","sign","sign_text","sign_note","reception","reception_seats","reception_note","mic_count","projector","screen","setup_other","customer_request","other_note"]],
  ["お客様情報・決済",["age_group","gender_ratio","children","payment","billing_to","final_check_date","final_checker"]],
  ["厨房確認",["kitchen_appetizer1","kitchen_appetizer2","kitchen_sashimi","kitchen_fried","kitchen_fish","kitchen_meat","kitchen_other"]]
 ];
-const U_UNITS={food_price:"円",food_price_child:"円",drink_price:"円",drink_price_child:"円",banquet_count:"名",bo_count:"名",meeting_count:"名",bento_count:"個",mic_count:"本",reception_seats:"席"};
+const U_UNITS={food_price:"円",food_price_child:"円",drink_price:"円",drink_price_child:"円",bento_price:"円",food_count:"名",food_count_child:"名",drink_count:"名",drink_count_child:"名",banquet_count:"名",bo_count:"名",meeting_count:"名",bento_count:"個",mic_count:"本",reception_seats:"席"};
 const U_HINTS={
  purpose:"例：歓送迎会",contact2:"連絡先が2つあるとき",route:"どこからの予約か",
  course_other:"コースで「その他」のとき",serving_other:"料理提供で「その他」のとき",
  allergy_detail:"アレルギー「あり」のとき、対象を記入",special:"受書の特記事項にそのまま出ます",
- food_price:"大人1名あたり。候補から選択・自由入力可",food_price_child:"子供1名あたり。候補から選択・自由入力可",drink_price:"大人1名あたり。候補から選択・自由入力可",drink_price_child:"子供1名あたり。候補から選択・自由入力可",banquet_count:"空欄なら人数合計が入ります",
+ food_count:"予算料理の大人人数",food_price:"大人1名あたり。候補から選択・自由入力可",food_count_child:"予算料理の子供人数",food_price_child:"子供1名あたり。候補から選択・自由入力可",drink_count:"飲み放題の大人人数",drink_price:"大人1名あたり。候補から選択・自由入力可",drink_count_child:"飲み放題の子供人数",drink_price_child:"子供1名あたり。候補から選択・自由入力可",bento_price:"1個あたり。候補から選択・自由入力可",banquet_count:"空欄なら人数合計が入ります",
  bo_count:"B/Oは5名以上",bento_purpose:"弁当・会議のみの目的",
  layout_other:"レイアウトで「その他」のとき",sign:"必要なときだけ●ありにチェック",sign_text:"案内板「あり」のときの表記",
  reception:"必要なときだけ●ありにチェック",reception_seats:"受付台「あり」のとき",projector:"必要なときだけ●ありにチェック",screen:"必要なときだけ●ありにチェック",customer_request:"設営などお客様の希望",
@@ -2329,6 +2336,9 @@ function openRes(id,slot,venue){
   $("f_booker").value=r?r.booker||"":""; $("f_contact").value=r?r.contact||"":""; $("f_receiver").value=r?r.receiver||"":"";
   const u=(r&&r.ukesho)||{};
   for(const[key,,type]of U_FIELDS){const el=$("u_"+key); if(!el)continue; if(type==="ari")el.checked=u[key]==="あり"; else el.value=u[key]??""}
+  if(r){const adultDefault=u.banquet_count??(r.headcount??"");
+    if(!$("u_food_count").value)$("u_food_count").value=adultDefault;
+    if(!$("u_drink_count").value)$("u_drink_count").value=adultDefault;}
   document.querySelectorAll("#resForm label.field-err").forEach(el=>el.classList.remove("field-err"));
   if(r){for(const id of ["f_booker","f_contact","f_received_date","f_final_received_date","f_receiver"])markFieldErr(id,!$(id).value.trim())}
   $("ukeshoDetails").open=false;
@@ -2548,8 +2558,11 @@ function ariChoiceHtml(key,val){
   const sel=val==="あり";
   return `<button type="button" class="choice ari-choice ${sel?"sel":""}" data-choice="${key}" data-value="あり" aria-pressed="${sel}"><span class="ari-mark">●</span>あり</button>`;
 }
-function priceInput(key,val){
-  return `<input data-u="${key}" type="number" inputmode="numeric" min="0" list="priceList_${key}" value="${esc(val??"")}">`;
+function priceInput(key,val,placeholder){
+  return `<input class="price-input" data-u="${key}" type="number" inputmode="numeric" min="0" list="priceList_${key}" value="${esc(val??"")}"${placeholder?` placeholder="${esc(placeholder)}"`:""}>`;
+}
+function countInput(key,val){
+  return `<input class="count-input" data-u="${key}" type="number" inputmode="numeric" min="0" value="${esc(val??"")}">`;
 }
 function resizeUkeshoTextareas(){
   document.querySelectorAll("#ukeshoView textarea").forEach(el=>{
@@ -2569,6 +2582,8 @@ function renderUkesho(){
   const u=r.ukesho||{};
   const layoutDefault=u.layout||(r.venue.startsWith("A")?"Aホール":r.venue==="B"?"Bホール":r.venue==="会議室"?"会議室":r.venue==="ケータリング"?"ケータリング":"");
   const banquet=u.banquet_count??(r.headcount??"");
+  const foodAdultCount=u.food_count??banquet;
+  const drinkAdultCount=u.drink_count??banquet;
   const slotLabel=r.slot==="lunch"?"昼":"夜";
   $("ukeshoView").innerHTML=priceDatalistsHtml("")+`
   <table><colgroup><col style="width:12%"><col style="width:15%"><col style="width:38%"><col style="width:10%"><col style="width:25%"></colgroup>
@@ -2582,16 +2597,16 @@ function renderUkesho(){
   <tr><td class="sublbl">連絡先</td><td><input data-basic="contact" value="${esc(r.contact||"")}"></td></tr>
   <tr><td class="sublbl">連絡先</td><td>${uInput("contact2",u.contact2)}</td></tr></table>
   <p class="note-line">1時間：貸切￥10万（80名）・Aホール￥5万（60名）・Bホール￥3万（30）・会議室￥1万（10名）</p>
-  <table><colgroup><col style="width:19%"><col style="width:11%"><col style="width:8%"><col style="width:20%"><col style="width:9%"><col style="width:13%"><col style="width:8%"><col style="width:12%"></colgroup>
+  <table><colgroup><col style="width:16%"><col style="width:10%"><col style="width:7%"><col style="width:16%"><col style="width:8%"><col style="width:17%"><col style="width:8%"><col style="width:18%"></colgroup>
   <tr><td class="sublbl" style="font-size:16px">宴会 <span style="font-size:12px">@¥4,000〜</span></td>
       <td style="text-align:right">${uInput("banquet_count",banquet,"number")} 名</td>
       <td class="sublbl" style="font-size:11px">開催<br>目的</td><td>${uInput("purpose",u.purpose)}</td>
-      <td class="sublbl" style="font-size:11px">予算<br>料理</td><td><span class="price-line">大人@¥${priceInput("food_price",u.food_price)}</span><span class="price-line">子供@¥${priceInput("food_price_child",u.food_price_child)}</span></td>
-      <td class="sublbl" style="font-size:11px">飲み<br>放題</td><td><span class="price-line">大人@¥${priceInput("drink_price",u.drink_price)}</span><span class="price-line">子供@¥${priceInput("drink_price_child",u.drink_price_child)}</span></td></tr>
+      <td class="sublbl" style="font-size:11px">予算<br>料理</td><td><span class="price-line">大人${countInput("food_count",foodAdultCount)}名@¥${priceInput("food_price",u.food_price)}</span><span class="price-line">子供${countInput("food_count_child",u.food_count_child)}名@¥${priceInput("food_price_child",u.food_price_child)}</span></td>
+      <td class="sublbl" style="font-size:11px">飲み<br>放題</td><td><span class="price-line">大人${countInput("drink_count",drinkAdultCount)}名@¥${priceInput("drink_price",u.drink_price)}</span><span class="price-line">子供${countInput("drink_count_child",u.drink_count_child)}名@¥${priceInput("drink_price_child",u.drink_price_child)}</span></td></tr>
   <tr><td class="sublbl" style="font-size:16px">B/O <span style="font-size:11px">※5名以上</span></td>
       <td style="text-align:right">${uInput("bo_count",u.bo_count,"number")} 名</td>
       <td class="sublbl" colspan="2" style="font-size:16px">会議のみ　<span style="text-align:right">${uInput("meeting_count",u.meeting_count,"number")} 名</span></td>
-      <td class="sublbl" colspan="2">弁当 @¥2,000〜　${uInput("bento_count",u.bento_count,"number")} 個</td>
+      <td class="sublbl" colspan="2"><span class="bento-line">弁当@¥${priceInput("bento_price",u.bento_price,"2000〜")} ${countInput("bento_count",u.bento_count)}個</span></td>
       <td class="sublbl">目的</td><td>${uInput("bento_purpose",u.bento_purpose)}</td></tr>
   <tr><td class="sublbl" style="font-size:16px">予約経路</td>
       <td colspan="7">${choiceHtml("route",["一般","関連会社","個人宿泊","旅行代理店宿泊"],u.route)}<span class="note">※旅行代理店宿泊は料金案内注意</span></td></tr>
@@ -2776,7 +2791,12 @@ function headerIndex(head){
     food_price:["予算料理 単価（円）","受書：予算料理 単価（円）","予算料理 大人単価","受書：予算料理 大人単価"],
     drink_price:["飲み放題 単価（円）","受書：飲み放題 単価（円）","飲み放題 大人単価","受書：飲み放題 大人単価"],
     food_price_child:["予算料理 子供単価","受書：予算料理 子供単価"],
-    drink_price_child:["飲み放題 子供単価","受書：飲み放題 子供単価"]
+    drink_price_child:["飲み放題 子供単価","受書：飲み放題 子供単価"],
+    food_count:["予算料理 人数","受書：予算料理 人数","予算料理 大人人数（名）"],
+    food_count_child:["予算料理 子供人数（名）"],
+    drink_count:["飲み放題 人数","受書：飲み放題 人数","飲み放題 大人人数（名）"],
+    drink_count_child:["飲み放題 子供人数（名）"],
+    bento_price:["弁当 単価","弁当 金額","弁当 値段","弁当価格","受書：弁当 単価","受書：弁当 金額"]
   };
   for(const[key,aliases]of Object.entries(U_ALIASES)){
     if(idx["u_"+key]>=0)continue;
