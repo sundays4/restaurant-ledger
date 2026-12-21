@@ -290,6 +290,13 @@ details.howto li{margin:4px 0}
 #seatCanvasWrap .boundary-line{stroke:#111;stroke-width:2.5;stroke-dasharray:10 7}
 #seatCanvasWrap .entrance-gap{fill:#fff}
 #seatCanvasWrap .entrance-text{font-size:21px;font-weight:900;fill:#111;text-anchor:middle;dominant-baseline:central}
+#seatCanvasWrap .seat-fixture{cursor:grab;touch-action:none}
+#seatCanvasWrap .seat-fixture:active{cursor:grabbing}
+#seatCanvasWrap .seat-fixture .fix-hit{fill:transparent;stroke:none}
+#seatCanvasWrap .seat-fixture.sel .fix-hit{stroke:#c00;stroke-width:3;stroke-dasharray:8 5}
+#seatCanvasWrap .seat-fixture.sel .fixed-box{stroke:#c00;stroke-width:3}
+#seatCanvasWrap .pillar-text{font-size:15px;font-weight:900;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#seatPanel .seat-kind{background:#1f3a5f;color:#fff;border-radius:6px;padding:4px 10px}
 #seatPanel .seat-del{background:#fff;color:#b71c1c;border:2px solid #b71c1c;border-radius:8px}
 #seatSection .seat-note{font-size:13px;color:#41536a;margin:8px 0 0;line-height:1.6}
 label.wide-field{grid-column:1/-1}
@@ -593,6 +600,8 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #seatCanvasWrap{border:1.5px solid #000;overflow:visible;max-height:none}
  #seatCanvasWrap svg{width:100%!important;max-height:172mm}
  #seatCanvasWrap .seat-table.sel .tbl{stroke:#000;stroke-width:3.5}
+ #seatCanvasWrap .seat-fixture.sel .fix-hit{stroke:#000}
+ #seatCanvasWrap .seat-fixture.sel .fixed-box{stroke:#000}
  #seatCanvasWrap .seat-dot,#seatCanvasWrap .fixed-pillar{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  #seatCanvasWrap .fixed-text{fill:#444}
  #seatCanvasWrap .hall-name{fill:#777}
@@ -2722,7 +2731,7 @@ function renderUkesho(){
 /* ---------- 席配置（各受書。ukesho._seat_plan に保存し、DB列は増やさない） ----------
    座標はキャンバス内の %（x:0〜100, y:0〜100、卓の中心）。人は卓の周りの「●」で表す。
    左Bホール・右Aホール、境目に黒い柱、手前に会議室・レストラン入口・受付。卓は回転・拡大縮小可。 */
-let seatState=null, seatSelectedId=null, seatMode="A", seatVenueName="", seatHeadcount=null, seatResName="", seatZoom=1;
+let seatState=null, seatSelectedId=null, seatSelectedKind="table", seatMode="A", seatVenueName="", seatHeadcount=null, seatResName="", seatZoom=1;
 function seatTable(id,label,shape,x,y,n,rot,scale){return{id,label,shape,x,y,n,rot:rot||0,scale:scale||1}}
 function defaultSeatTables(mode){
   if(mode==="B")return[
@@ -2746,6 +2755,41 @@ function defaultSeatTables(mode){
     seatTable("tE","E","round",70,45,5),seatTable("tF","F","round",85,45,5),
     seatTable("tG","G","round",62,66,5),seatTable("tH","H","rect",82,66,6)];
 }
+function seatFixture(id,label,kind,x,y,w,h){return{id,label,kind,x,y,w,h,rot:0,scale:1}}
+function defaultSeatFixtures(){return[
+  seatFixture("fHallB","Bホール","hall",19.6,9.7,260,54),
+  seatFixture("fHallA","Aホール","hall",68.3,9.7,260,54),
+  seatFixture("fPillar1","柱","pillar",38,11.4,36,36),
+  seatFixture("fPillar2","柱","pillar",38,30.2,36,36),
+  seatFixture("fPillar3","柱","pillar",38,48.9,36,36),
+  seatFixture("fPillar4","柱","pillar",38,67.7,36,36),
+  seatFixture("fChair","司会台","box",94.3,8.6,88,42),
+  seatFixture("fPc","PC","box",93.8,72.3,58,48),
+  seatFixture("fEntB","入口B","entrance",19.6,78.1,120,28),
+  seatFixture("fEntA","入口A","entrance",58.3,78.1,120,28),
+  seatFixture("fMeeting","会議室","box",13.8,89.6,300,103),
+  seatFixture("fRest","レストラン入口","box",36.7,89.6,210,103),
+  seatFixture("fReception","受付","box",51.7,87.2,110,70)]}
+function sanitizeSeatFixtures(v){
+  if(!Array.isArray(v))return defaultSeatFixtures(); /* 旧データ（情報なし）は初期グレー要素付き。空配列は全削除として保持 */
+  const out=[];
+  for(const f of v.slice(0,80)){
+    if(!f||typeof f!=="object")continue;
+    const x=Number(f.x),y=Number(f.y);
+    if(!isFinite(x)||!isFinite(y))continue;
+    let rot=Number(f.rot)||0; rot=((rot+180)%360+360)%360-180;
+    out.push({id:String(f.id||uid()).slice(0,40),
+      label:String(f.label??"").slice(0,20),
+      kind:["box","pillar","hall","entrance"].includes(f.kind)?f.kind:"box",
+      x:Math.round(Math.min(98,Math.max(2,x))*10)/10,
+      y:Math.round(Math.min(97,Math.max(3,y))*10)/10,
+      w:Math.round(Math.min(520,Math.max(20,Number(f.w)||120))),
+      h:Math.round(Math.min(320,Math.max(16,Number(f.h)||56))),
+      rot:Math.round(rot),
+      scale:Math.round(Math.min(1.8,Math.max(.5,Number(f.scale)||1))*100)/100});
+  }
+  return out;
+}
 function sanitizeSeatPlan(v){
   let o=v;
   if(typeof o==="string"){try{o=JSON.parse(o)}catch(e){return null}}
@@ -2767,7 +2811,7 @@ function sanitizeSeatPlan(v){
       n:Math.min(30,Math.max(0,Math.round(Number(t.n)||0))),
       rot:Math.round(rot),scale:Math.round(scale*100)/100});
   }
-  return{v:2,tables};
+  return{v:2,tables,fixtures:sanitizeSeatFixtures(o.fixtures)};
 }
 function seatTotal(){return seatState?seatState.tables.reduce((a,t)=>a+t.n,0):0}
 function initSeat(r){
@@ -2776,26 +2820,35 @@ function initSeat(r){
   seatHeadcount=(r.headcount==null?null:Number(r.headcount));
   seatResName=r.name||"";
   const saved=sanitizeSeatPlan((r.ukesho||{})._seat_plan);
-  seatState=saved||{v:2,tables:defaultSeatTables(seatMode)};
-  if(!seatState.tables.some(t=>t.id===seatSelectedId))seatSelectedId=seatState.tables.length?seatState.tables[0].id:null;
+  seatState=saved||{v:2,tables:defaultSeatTables(seatMode),fixtures:defaultSeatFixtures()};
+  const selExists=seatSelectedKind==="fixture"
+    ?(seatState.fixtures||[]).some(f=>f.id===seatSelectedId)
+    :seatState.tables.some(t=>t.id===seatSelectedId);
+  if(!selExists){seatSelectedKind="table";seatSelectedId=seatState.tables.length?seatState.tables[0].id:null}
 }
 function seatFixedSvg(){
-  /* 左：Bホール／右：Aホール。境目（x=456）に黒い柱、手前（下）に会議室・レストラン入口・受付 */
-  const pillars=[55,175,295,415].map(y=>`<rect class="fixed-pillar" x="438" y="${y}" width="36" height="36"/>`).join("");
+  /* ホールの外枠とA/B境目だけ固定。グレー要素・柱・入口・ホール名は fixtures として編集可 */
   return `<rect class="hall-border" x="15" y="25" width="1170" height="475"/>
-    <line class="boundary-line" x1="456" y1="25" x2="456" y2="500"/>
-    ${pillars}
-    <text class="hall-name" x="235" y="62">Bホール</text>
-    <text class="hall-name" x="820" y="62">Aホール</text>
-    <rect class="fixed-box" x="1088" y="34" width="88" height="42"/><text class="fixed-text" x="1132" y="56">司会台</text>
-    <rect class="fixed-box" x="1096" y="438" width="58" height="48"/><text class="fixed-text" x="1125" y="463">PC</text>
-    <rect class="entrance-gap" x="175" y="492" width="120" height="16"/>
-    <text class="entrance-text" x="235" y="500">入口B</text>
-    <rect class="entrance-gap" x="640" y="492" width="120" height="16"/>
-    <text class="entrance-text" x="700" y="500">入口A</text>
-    <rect class="fixed-box" x="15" y="522" width="300" height="103"/><text class="fixed-text" x="165" y="575">会議室</text>
-    <rect class="fixed-box" x="335" y="522" width="210" height="103"/><text class="fixed-text" x="440" y="575">レストラン入口</text>
-    <rect class="fixed-box" x="565" y="522" width="110" height="70"/><text class="fixed-text" x="620" y="558">受付</text>`;
+    <line class="boundary-line" x1="456" y1="25" x2="456" y2="500"/>`;
+}
+function seatFixtureSvg(f){
+  const sel=seatSelectedKind==="fixture"&&f.id===seatSelectedId;
+  const hit=`<rect class="fix-hit" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}"/>`;
+  let body="";
+  if(f.kind==="pillar"){
+    body=`<rect class="fixed-pillar" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}"/>
+      <text class="pillar-text">${esc(f.label)}</text>`;
+  }else if(f.kind==="hall"){
+    body=`<text class="hall-name">${esc(f.label)}</text>`;
+  }else if(f.kind==="entrance"){
+    body=`<rect class="entrance-gap" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}"/>
+      <text class="entrance-text">${esc(f.label)}</text>`;
+  }else{
+    const fs=f.label.length>7?16:f.label.length>4?18:19;
+    body=`<rect class="fixed-box" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}"/>
+      <text class="fixed-text" style="font-size:${fs}px">${esc(f.label)}</text>`;
+  }
+  return `<g class="seat-fixture${sel?" sel":""}" data-fixture-id="${esc(f.id)}" transform="${seatTransform(f)}">${hit}${body}</g>`;
 }
 function seatDotsSvg(t){
   if(!t.n)return"";
@@ -2815,7 +2868,7 @@ function seatTableSvg(t){
     ?`<rect class="tbl" x="-54" y="-32" width="108" height="64" rx="6"/>`
     :`<circle class="tbl" r="40"/>`;
   const fs=t.label.length>4?16:t.label.length>2?20:25;
-  return `<g class="seat-table${t.id===seatSelectedId?" sel":""}" data-seat-id="${esc(t.id)}" transform="${seatTransform(t)}">
+  return `<g class="seat-table${seatSelectedKind==="table"&&t.id===seatSelectedId?" sel":""}" data-seat-id="${esc(t.id)}" transform="${seatTransform(t)}">
     ${seatDotsSvg(t)}${shape}
     <text class="seat-label" style="font-size:${fs}px" y="-6">${esc(t.label)}</text>
     <text class="seat-count" y="20">${t.n}名</text></g>`;
@@ -2832,32 +2885,45 @@ function seatTotalHtml(){
 }
 function renderSeatCanvas(){
   const wrap=$("seatCanvasWrap"); if(!wrap||!seatState)return;
-  wrap.innerHTML=`<svg id="seatSvg" viewBox="0 0 1200 640" style="width:${Math.round(seatZoom*100)}%" role="img" aria-label="席配置図">${seatFixedSvg()}${seatState.tables.map(seatTableSvg).join("")}</svg>`;
+  wrap.innerHTML=`<svg id="seatSvg" viewBox="0 0 1200 640" style="width:${Math.round(seatZoom*100)}%" role="img" aria-label="席配置図">${seatFixedSvg()}${(seatState.fixtures||[]).map(seatFixtureSvg).join("")}${seatState.tables.map(seatTableSvg).join("")}</svg>`;
   const tot=$("seatTotal"); if(tot)tot.innerHTML=seatTotalHtml();
   const zv=$("seatZoomVal"); if(zv)zv.textContent=Math.round(seatZoom*100)+"%";
   attachSeatDrag();
 }
+function seatTransformControlsHtml(o){
+  return `<span>回転</span>
+    <button type="button" onclick="seatRotate(-15)" aria-label="左へ回転">↺</button>
+    <input type="range" id="seatRotRange" min="-180" max="180" step="5" value="${o.rot||0}" oninput="seatRotInput(this.value)" aria-label="回転角度">
+    <button type="button" onclick="seatRotate(15)" aria-label="右へ回転">↻</button>
+    <span id="seatRotVal">${o.rot||0}°</span>
+    <span>大きさ</span>
+    <button type="button" onclick="seatScaleChange(-0.1)" aria-label="小さく">－</button>
+    <input type="range" id="seatScaleRange" min="50" max="180" step="5" value="${Math.round((o.scale||1)*100)}" oninput="seatScaleInput(this.value)" aria-label="大きさ">
+    <button type="button" onclick="seatScaleChange(0.1)" aria-label="大きく">＋</button>
+    <span id="seatScaleVal">${Math.round((o.scale||1)*100)}%</span>`;
+}
 function renderSeatPanel(){
   const panel=$("seatPanel"); if(!panel||!seatState)return;
+  if(seatSelectedKind==="fixture"){
+    const f=(seatState.fixtures||[]).find(x=>x.id===seatSelectedId);
+    if(!f){panel.innerHTML=`<span>卓やグレーの箇所をタップすると変更できます。</span>`;return}
+    const kindName=f.kind==="pillar"?"柱":f.kind==="hall"?"ホール名":f.kind==="entrance"?"入口":"グレー要素";
+    panel.innerHTML=`<span class="seat-kind">選択中：${kindName}</span>
+      <label>名前 <input type="text" id="seatLabelInput" value="${esc(f.label)}" maxlength="20" oninput="seatLabelInput(this.value)"></label>
+      ${seatTransformControlsHtml(f)}
+      <button type="button" class="seat-del" onclick="seatDelete()">この要素を削除</button>`;
+    return;
+  }
   const t=seatState.tables.find(x=>x.id===seatSelectedId);
-  if(!t){panel.innerHTML=`<span>卓をタップすると、人数・回転・大きさを変更できます。</span>`;return}
-  panel.innerHTML=`<span>選択中：</span>
+  if(!t){panel.innerHTML=`<span>卓やグレーの箇所をタップすると変更できます。</span>`;return}
+  panel.innerHTML=`<span class="seat-kind">選択中：卓</span>
     <label>卓名 <input type="text" id="seatLabelInput" value="${esc(t.label)}" maxlength="12" oninput="seatLabelInput(this.value)"></label>
     <span>人数</span>
     <button type="button" onclick="seatCountChange(-1)" aria-label="人数を減らす">−</button>
     <input type="number" id="seatCountInput" min="0" max="30" value="${t.n}" onchange="seatCountInput(this.value)">
     <span>名</span>
     <button type="button" onclick="seatCountChange(1)" aria-label="人数を増やす">＋</button>
-    <span>回転</span>
-    <button type="button" onclick="seatRotate(-15)" aria-label="左へ回転">↺</button>
-    <input type="range" id="seatRotRange" min="-180" max="180" step="5" value="${t.rot||0}" oninput="seatRotInput(this.value)" aria-label="回転角度">
-    <button type="button" onclick="seatRotate(15)" aria-label="右へ回転">↻</button>
-    <span id="seatRotVal">${t.rot||0}°</span>
-    <span>大きさ</span>
-    <button type="button" onclick="seatScaleChange(-0.1)" aria-label="卓を小さく">－</button>
-    <input type="range" id="seatScaleRange" min="50" max="180" step="5" value="${Math.round((t.scale||1)*100)}" oninput="seatScaleInput(this.value)" aria-label="卓の大きさ">
-    <button type="button" onclick="seatScaleChange(0.1)" aria-label="卓を大きく">＋</button>
-    <span id="seatScaleVal">${Math.round((t.scale||1)*100)}%</span>
+    ${seatTransformControlsHtml(t)}
     <button type="button" class="seat-del" onclick="seatDelete()">この卓を削除</button>`;
 }
 function renderSeat(){
@@ -2867,6 +2933,8 @@ function renderSeat(){
     <div class="seat-toolbar noprint">
       <button type="button" onclick="seatAdd('round')">＋ 円卓を追加</button>
       <button type="button" onclick="seatAdd('rect')">＋ 長方形卓を追加</button>
+      <button type="button" onclick="seatAddFixture('box')">＋ グレー要素を追加</button>
+      <button type="button" onclick="seatAddFixture('pillar')">＋ 柱を追加</button>
       <button type="button" onclick="seatReset()">初期配置に戻す</button>
       <span style="align-self:center;font-weight:900">表示</span>
       <button type="button" onclick="seatZoomChange(-0.25)" aria-label="表示を縮小">－ 縮小</button>
@@ -2876,7 +2944,7 @@ function renderSeat(){
     </div>
     <div id="seatCanvasWrap"></div>
     <div id="seatPanel" class="noprint"></div>
-    <p class="seat-note noprint">左がBホール、右がAホールです。卓はドラッグ（携帯は指でなぞる）で移動でき、選んで人数＋／−・回転・大きさを変更できます。変更したら上の「記入内容を保存」を押してください。印刷では受書の2枚目（A4横）に出ます。</p>`;
+    <p class="seat-note noprint">左がBホール、右がAホールです。卓もグレーの箇所（入口・会議室・受付・柱など）もドラッグ（携帯は指でなぞる）で移動でき、選んで名前・人数＋／−・回転・大きさを変更できます。変更したら上の「記入内容を保存」を押してください。印刷では受書の2枚目（A4横）に出ます。</p>`;
   renderSeatCanvas();
   renderSeatPanel();
 }
@@ -2884,10 +2952,14 @@ function attachSeatDrag(){
   const svg=$("seatSvg"); if(!svg)return;
   let drag=null;
   svg.addEventListener("pointerdown",ev=>{
-    const g=ev.target.closest(".seat-table"); if(!g)return;
-    const t=seatState.tables.find(x=>x.id===g.dataset.seatId); if(!t)return;
-    seatSelectedId=t.id;
-    svg.querySelectorAll(".seat-table").forEach(el=>el.classList.toggle("sel",el.dataset.seatId===t.id));
+    const g=ev.target.closest(".seat-table,.seat-fixture"); if(!g)return;
+    const isFix=g.classList.contains("seat-fixture");
+    const t=isFix?(seatState.fixtures||[]).find(x=>x.id===g.dataset.fixtureId)
+                 :seatState.tables.find(x=>x.id===g.dataset.seatId);
+    if(!t)return;
+    seatSelectedId=t.id; seatSelectedKind=isFix?"fixture":"table";
+    svg.querySelectorAll(".seat-table").forEach(el=>el.classList.toggle("sel",!isFix&&el.dataset.seatId===t.id));
+    svg.querySelectorAll(".seat-fixture").forEach(el=>el.classList.toggle("sel",isFix&&el.dataset.fixtureId===t.id));
     renderSeatPanel();
     const rect=svg.getBoundingClientRect();
     drag={t,g,rect,dx:ev.clientX-(rect.left+t.x/100*rect.width),dy:ev.clientY-(rect.top+t.y/100*rect.height),moved:false};
@@ -2897,8 +2969,8 @@ function attachSeatDrag(){
   svg.addEventListener("pointermove",ev=>{
     if(!drag)return;
     const{rect,t,g}=drag;
-    t.x=Math.min(97,Math.max(3,(ev.clientX-drag.dx-rect.left)/rect.width*100));
-    t.y=Math.min(96,Math.max(4,(ev.clientY-drag.dy-rect.top)/rect.height*100));
+    t.x=Math.min(98,Math.max(2,(ev.clientX-drag.dx-rect.left)/rect.width*100));
+    t.y=Math.min(97,Math.max(3,(ev.clientY-drag.dy-rect.top)/rect.height*100));
     t.x=Math.round(t.x*10)/10; t.y=Math.round(t.y*10)/10;
     g.setAttribute("transform",seatTransform(t));
     drag.moved=true;
@@ -2909,6 +2981,12 @@ function attachSeatDrag(){
   svg.addEventListener("pointercancel",end);
 }
 function seatSelected(){return seatState?seatState.tables.find(t=>t.id===seatSelectedId):null}
+function seatSelectedObj(){
+  if(!seatState)return null;
+  return seatSelectedKind==="fixture"
+    ?(seatState.fixtures||[]).find(f=>f.id===seatSelectedId)
+    :seatState.tables.find(t=>t.id===seatSelectedId);
+}
 function seatCountChange(d){
   const t=seatSelected(); if(!t)return;
   t.n=Math.min(30,Math.max(0,t.n+d));
@@ -2920,28 +2998,28 @@ function seatCountInput(v){
   setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
 }
 function seatLabelInput(v){
-  const t=seatSelected(); if(!t)return;
-  t.label=String(v).slice(0,12);
+  const t=seatSelectedObj(); if(!t)return;
+  t.label=String(v).slice(0,seatSelectedKind==="fixture"?20:12);
   setUkeshoDirty(true); renderSeatCanvas();
 }
 function seatRotate(d){
-  const t=seatSelected(); if(!t)return;
+  const t=seatSelectedObj(); if(!t)return;
   t.rot=((Number(t.rot||0)+d+180)%360+360)%360-180;
   setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
 }
 function seatRotInput(v){
-  const t=seatSelected(); if(!t)return;
+  const t=seatSelectedObj(); if(!t)return;
   t.rot=Math.max(-180,Math.min(180,Math.round(Number(v)||0)));
   setUkeshoDirty(true); renderSeatCanvas();
   const el=$("seatRotVal"); if(el)el.textContent=t.rot+"°";
 }
 function seatScaleChange(d){
-  const t=seatSelected(); if(!t)return;
+  const t=seatSelectedObj(); if(!t)return;
   t.scale=Math.round(Math.min(1.8,Math.max(.5,(t.scale||1)+d))*100)/100;
   setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
 }
 function seatScaleInput(v){
-  const t=seatSelected(); if(!t)return;
+  const t=seatSelectedObj(); if(!t)return;
   t.scale=Math.min(1.8,Math.max(.5,(Number(v)||100)/100));
   setUkeshoDirty(true); renderSeatCanvas();
   const el=$("seatScaleVal"); if(el)el.textContent=Math.round(t.scale*100)+"%";
@@ -2960,20 +3038,37 @@ function seatAdd(shape){
   const off=(seatState.tables.length%5)*3;
   const bx=seatMode==="B"?18:68;
   const t=seatTable(uid(),label,shape,bx+off,42+off,shape==="rect"?6:5);
-  seatState.tables.push(t); seatSelectedId=t.id;
+  seatState.tables.push(t); seatSelectedId=t.id; seatSelectedKind="table";
+  setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
+}
+function seatAddFixture(kind){
+  if(!seatState)return;
+  if(!Array.isArray(seatState.fixtures))seatState.fixtures=defaultSeatFixtures();
+  const off=(seatState.fixtures.length%5)*2;
+  const f=kind==="pillar"
+    ?seatFixture(uid(),"柱","pillar",38,20+off*4,36,36)
+    :seatFixture(uid(),"新しい要素","box",30+off,45+off,150,64);
+  seatState.fixtures.push(f); seatSelectedId=f.id; seatSelectedKind="fixture";
   setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
 }
 function seatDelete(){
-  const t=seatSelected(); if(!t)return;
-  if(!confirm(`卓「${t.label}」を削除しますか？`))return;
-  seatState.tables=seatState.tables.filter(x=>x.id!==t.id);
+  const t=seatSelectedObj(); if(!t)return;
+  const what=seatSelectedKind==="fixture"?"要素":"卓";
+  if(!confirm(`${what}「${t.label}」を削除しますか？`))return;
+  if(seatSelectedKind==="fixture"){
+    seatState.fixtures=(seatState.fixtures||[]).filter(x=>x.id!==t.id);
+  }else{
+    seatState.tables=seatState.tables.filter(x=>x.id!==t.id);
+  }
+  seatSelectedKind="table";
   seatSelectedId=seatState.tables.length?seatState.tables[0].id:null;
   setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
 }
 function seatReset(){
   if(!seatState)return;
   if(!confirm("席配置を初期配置に戻しますか？（保存するまでは確定しません）"))return;
-  seatState={v:2,tables:defaultSeatTables(seatMode)};
+  seatState={v:2,tables:defaultSeatTables(seatMode),fixtures:defaultSeatFixtures()};
+  seatSelectedKind="table";
   seatSelectedId=seatState.tables.length?seatState.tables[0].id:null;
   setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
 }
