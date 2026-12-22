@@ -1502,6 +1502,75 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
  #fireworksCanvas{display:none!important}
 }
 #fireworksCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:9900;pointer-events:none}
+
+/* ===== 日別表印刷：A4縦フル利用・中央配置（2026-12-22） =====
+   以前は行高7.6mm・文字8.9pxまで詰めていたため上半分だけに出ていた。
+   基本は大きな行高・文字で紙いっぱいに広げ、予約が多い日だけ
+   renderDay が付ける data-print-density で段階的に詰める。 */
+@media print{
+ body[data-print="day"] #view-day{
+  --day-row:11mm;--day-font:12px;--day-font-lg:13px;--day-head:7.5mm;--day-head-font:11.5px;
+  display:flex!important;flex-direction:column;justify-content:center;
+  width:202mm;max-width:100%;min-height:287mm;margin:0 auto;box-sizing:border-box}
+ body[data-print="day"] #view-day[data-print-density="2"]{--day-row:9.4mm;--day-font:11.5px;--day-font-lg:12.5px;--day-head:7.5mm}
+ body[data-print="day"] #view-day[data-print-density="3"]{--day-row:7.4mm;--day-font:10.5px;--day-font-lg:12px;--day-head:7mm;--day-head-font:11px}
+ body[data-print="day"] #view-day[data-print-density="4"]{--day-row:6.0mm;--day-font:10px;--day-font-lg:11px;--day-head:6.5mm;--day-head-font:10.5px}
+ body[data-print="day"] #view-day[data-print-density="5"]{--day-row:4.6mm;--day-font:8.5px;--day-font-lg:9.5px;--day-head:6mm;--day-head-font:10px}
+ body[data-print="day"] #view-day[data-print-density="6"]{--day-row:4.0mm;--day-font:8.5px;--day-font-lg:9.5px;--day-head:5.5mm;--day-head-font:9.5px}
+ body[data-print="day"] .day-toolbar{margin:0 0 3mm;justify-content:center}
+ body[data-print="day"] .day-toolbar .sheet-title{font-size:21px;margin:0;line-height:1.25;text-align:center}
+ body[data-print="day"] #dayTable{width:100%}
+ body[data-print="day"] .slothead{margin:3mm 0 2mm;align-items:center}
+ body[data-print="day"] .slotbadge{font-size:16px;padding:3px 26px}
+ body[data-print="day"] .slot-count{font-size:13px;font-weight:700}
+ body[data-print="day"] .band-stop,body[data-print="day"] .band-charter{font-size:15px;padding:4px 8px;margin:0 0 2.5mm;text-align:center}
+ body[data-print="day"] .divider{height:2.5mm;margin:3.5mm 0 0}
+ body[data-print="day"] .day{font-size:var(--day-font);width:100%;margin:0 auto;table-layout:fixed;border-collapse:collapse}
+ body[data-print="day"] .day col.c-venue{width:18mm}
+ body[data-print="day"] .day col.c-time{width:12mm}
+ body[data-print="day"] .day col.c-name{width:36mm}
+ body[data-print="day"] .day col.c-count{width:11mm}
+ body[data-print="day"] .day col.c-content{width:45mm!important}
+ body[data-print="day"] .day col.c-ukesho{width:12mm}
+ body[data-print="day"] .day col.c-received{width:15mm}
+ body[data-print="day"] .day col.c-booker{width:16mm}
+ body[data-print="day"] .day col.c-contact{width:24mm}
+ body[data-print="day"] .day col.c-receiver{width:13mm}
+ body[data-print="day"] .day col:last-child{width:0!important}
+ body[data-print="day"] .day th{height:var(--day-head);padding:2px 3px;font-size:var(--day-head-font);
+  font-weight:700;white-space:normal;line-height:1.2;vertical-align:middle;text-align:center}
+ body[data-print="day"] .day td{height:var(--day-row);min-height:var(--day-row);padding:3px 4px;
+  line-height:1.3;vertical-align:middle;overflow-wrap:anywhere;word-break:break-word}
+ body[data-print="day"] .day td.venue{font-size:var(--day-font-lg);font-weight:700;padding-left:4px;white-space:normal}
+ body[data-print="day"] .day td.name{font-size:var(--day-font-lg);font-weight:700}
+ body[data-print="day"] .day td.count{font-size:var(--day-font-lg);font-weight:700;white-space:nowrap;text-align:center}
+ body[data-print="day"] .day td.time{white-space:nowrap;text-align:center}
+ body[data-print="day"] .day td.received,body[data-print="day"] .day td.receiver{white-space:normal;overflow-wrap:anywhere}
+ body[data-print="day"] .day .venue-state{font-size:9px;padding:1px 5px}
+ body[data-print="day"] .day .missing-mark,body[data-print="day"] .day .ok-mark{font-size:10px;padding:1px 6px;white-space:nowrap}
+ body[data-print="day"] #view-day[data-print-density="4"] .day td,
+ body[data-print="day"] #view-day[data-print-density="5"] .day td,
+ body[data-print="day"] #view-day[data-print-density="6"] .day td{padding:1.5px 3px;line-height:1.18}
+ body[data-print="day"] #view-day[data-print-density="5"] .day-toolbar,
+ body[data-print="day"] #view-day[data-print-density="6"] .day-toolbar{margin:0 0 1.5mm}
+ body[data-print="day"] #view-day[data-print-density="5"] .sheet-title,
+ body[data-print="day"] #view-day[data-print-density="6"] .sheet-title{font-size:18px}
+ body[data-print="day"] #view-day[data-print-density="5"] .slothead,
+ body[data-print="day"] #view-day[data-print-density="6"] .slothead{margin:1.5mm 0 1mm}
+ body[data-print="day"] #view-day[data-print-density="5"] .slotbadge,
+ body[data-print="day"] #view-day[data-print-density="6"] .slotbadge{font-size:14px;padding:2px 18px}
+ body[data-print="day"] #view-day[data-print-density="5"] .divider,
+ body[data-print="day"] #view-day[data-print-density="6"] .divider{margin:2mm 0 0}
+ body[data-print="day"] #view-day[data-print-density="3"] .day td.venue,
+ body[data-print="day"] #view-day[data-print-density="4"] .day td.venue,
+ body[data-print="day"] #view-day[data-print-density="5"] .day td.venue,
+ body[data-print="day"] #view-day[data-print-density="6"] .day td.venue{font-size:9.5px;white-space:nowrap}
+ body[data-print="day"] #view-day[data-print-density="3"] .day .venue-state,
+ body[data-print="day"] #view-day[data-print-density="4"] .day .venue-state,
+ body[data-print="day"] #view-day[data-print-density="5"] .day .venue-state,
+ body[data-print="day"] #view-day[data-print-density="6"] .day .venue-state{display:none}
+}
+
 </style>
 </head>
 <body data-print="day">
@@ -2434,6 +2503,12 @@ function resCard(r){
 function shortDate(ds){if(!ds)return"";const[y,m,d]=ds.split("-").map(Number);return m+"/"+d}
 function renderDay(){
   $("dayInput").value=currentDay;
+  /* 日別表印刷の密度：行数（会場ごとに最低1行）＋帯の分で決める。
+     少ない日は大きな行高でA4縦いっぱい、多い日は段階的に詰めて1枚に収める */
+  const printRows=SLOTS.reduce((sum,[slot])=>sum+VENUES.reduce((n,v)=>
+    n+Math.max(1,reservations.filter(r=>r.date===currentDay&&r.slot===slot&&r.venue===v).length),0)
+    +(flagFor(currentDay,slot)?1:0),0);
+  $("view-day").dataset.printDensity=printRows<=19?"1":printRows<=23?"2":printRows<=28?"3":printRows<=35?"4":printRows<=45?"5":"6";
   $("dayTitle").textContent=`レストラン予約表　${fmtDate(currentDay)}`;
   let html="";
   /* 人数の集計（昼／夜の合計と会場ごとの内訳） */
