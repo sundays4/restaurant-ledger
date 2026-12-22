@@ -3017,7 +3017,7 @@ function renderUkesho(){
   $("ukeshoView").innerHTML=priceDatalistsHtml("")+`
   <table><colgroup><col style="width:12%"><col style="width:15%"><col style="width:38%"><col style="width:10%"><col style="width:25%"></colgroup>
   <tr><td class="lbl" style="font-size:20px;letter-spacing:.2em">受書</td><td class="sublbl" style="font-size:16px">ご予約日</td>
-  <td><input data-basic="date" type="date" value="${esc(r.date)}" style="width:165px;font-size:16px"> <span>${esc(fmtDate(r.date))}</span></td>
+  <td><input data-basic="date" type="date" value="${esc(r.date)}" style="width:165px;font-size:16px"></td>
   <td class="sublbl">時間</td><td><input data-basic="time" type="time" value="${esc(r.time?r.time.slice(0,5):"")}" style="width:110px;font-size:16px"> <span class="note">${slotLabel}・${esc(r.venue)}</span></td></tr></table>
   <table><colgroup><col style="width:18%"><col style="width:42%"><col style="width:13%"><col style="width:27%"></colgroup>
   <tr><td class="sublbl" rowspan="3" style="font-size:19px;letter-spacing:.3em">催名</td>
