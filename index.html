@@ -2506,7 +2506,7 @@ function openRes(id,slot,venue){
   $("ukeshoSummaryText").textContent=uCount?`受書用項目を開く（入力済み${uCount}件）`:"受書用項目を開く（任意）";
   {const sn=$("seatFormNote"); if(sn){const sp=sanitizeSeatPlan(u._seat_plan);
     const tot=sp?sp.tables.reduce((a,t)=>a+(t.n||0)+(t.nc||0),0):null;
-    sn.innerHTML=r?`席配置：${tot==null?"未編集（受書画面で初期配置から編集できます）":"合計"+tot+"名（保存済み）"}　<button type="button" class="small" onclick="openSeatFromForm()">受書の席配置を開く</button>`
+    sn.innerHTML=r?`席配置：${tot==null?"未編集（受書画面で宴会人数から自動配置されます）":"合計"+tot+"名（保存済み）"}　<button type="button" class="small" onclick="openSeatFromForm()">受書の席配置を開く</button>`
       :"席配置は、予約を保存した後に受書画面で編集できます。";}}
   $("resCancelBtn").classList.toggle("hidden",!r||r.status==="cancelled");
   $("resRestoreBtn").classList.toggle("hidden",!r||r.status!=="cancelled");
@@ -3059,7 +3059,7 @@ function renderInvoice(){
 /* ---------- 席配置（各受書。ukesho._seat_plan に保存し、DB列は増やさない） ----------
    座標はキャンバス内の %（x:0〜100, y:0〜100、卓の中心）。人は卓の周りの「●」で表す。
    左Bホール・右Aホール、境目に黒い柱、手前に会議室・レストラン入口・受付。卓は回転・拡大縮小可。 */
-let seatState=null, seatSelectedId=null, seatSelectedKind="table", seatMode="A", seatVenueName="", seatHeadcount=null, seatResName="", seatZoom=1;
+let seatState=null, seatSelectedId=null, seatSelectedKind="table", seatMode="A", seatVenueName="", seatHeadcount=null, seatResName="", seatZoom=1, seatCounts={total:null,adult:null,child:0};
 function seatTable(id,label,shape,x,y,n,rot,scale,nc){return{id,label,shape,x,y,n,nc:nc||0,rot:rot||0,scale:scale||1}}
 function defaultSeatTables(mode){
   if(mode==="B")return[
@@ -3082,6 +3082,98 @@ function defaultSeatTables(mode){
     seatTable("tC","C","round",85,20,4),seatTable("tD","D","round",55,45,4),
     seatTable("tE","E","round",70,45,4),seatTable("tF","F","round",85,45,4),
     seatTable("tG","G","round",62,66,4),seatTable("tH","H","rect",82,66,4)];
+}
+
+function seatNumOrNull(v){
+  if(v==null||String(v).trim()==="")return null;
+  const n=Number(String(v).replace(/,/g,""));
+  return isFinite(n)?Math.max(0,Math.round(n)):null;
+}
+/* 宴会人数と大人・子供内訳。内訳は予算料理を優先し、なければ飲み放題を見る。
+   子供人数だけ入っていれば大人は残り、内訳がなければ全員大人●として扱う。 */
+function seatCountsFrom(totalRaw,foodAdultRaw,foodChildRaw,drinkAdultRaw,drinkChildRaw){
+  const total=seatNumOrNull(totalRaw);
+  if(total==null)return{total:null,adult:null,child:0};
+  const fa=seatNumOrNull(foodAdultRaw), fc=seatNumOrNull(foodChildRaw);
+  const da=seatNumOrNull(drinkAdultRaw), dc=seatNumOrNull(drinkChildRaw);
+  let adult=null, child=0;
+  if(fc!=null&&fc>0){child=fc;adult=fa}
+  else if(dc!=null&&dc>0){child=dc;adult=da}
+  if(child>0){
+    if(adult==null||adult+child!==total)adult=Math.max(0,total-child);
+    child=Math.max(0,total-adult);
+  }else{
+    adult=total; child=0;
+  }
+  return{total,adult,child};
+}
+function seatCountsFromReservation(r){
+  const u=(r&&r.ukesho)||{};
+  return seatCountsFrom(u.banquet_count??(r?r.headcount:null),
+    u.food_count,u.food_count_child,u.drink_count,u.drink_count_child);
+}
+/* 自動配置・初期配置に戻すときは、画面で入力中の人数（未保存分も含む）を使う */
+function currentSeatCounts(){
+  const val=key=>{
+    const el=document.querySelector(`#ukeshoView [data-u="${key}"]`);
+    return el?el.value:null;
+  };
+  const banquet=val("banquet_count");
+  if(banquet==null)return seatCounts;
+  return seatCountsFrom(banquet,val("food_count"),val("food_count_child"),val("drink_count"),val("drink_count_child"));
+}
+function seatTableLabel(i){
+  let label="", n=i;
+  do{label=String.fromCharCode(65+(n%26))+label; n=Math.floor(n/26)-1}while(n>=0);
+  return label;
+}
+function seatExtraPosition(existing,mode){
+  const xs=mode==="B"?[9,16.5,24,31]:mode==="A"?[51,58.5,66,73.5,81,88.5,96]:[50,60,70,80,90];
+  const ys=[14,23,32,41,50,59,68];
+  let best=null,bestDist=-1;
+  for(const x of xs)for(const y of ys){
+    let minD=Infinity;
+    for(const t of existing){
+      const d=Math.hypot((x-t.x)*12,(y-t.y)*6.4);
+      if(d<minD)minD=d;
+    }
+    if(minD>bestDist){bestDist=minD;best={x,y}}
+  }
+  return best||{x:mode==="B"?18:68,y:42};
+}
+/* 宴会人数から自動配置：基本1卓4名、必要な卓数だけ初期配置の位置を使い、
+   足りなければ卓を追加して並べる。大人●を先に、子供◎は後ろの卓へ配分する。 */
+function autoSeatTables(mode,counts){
+  const total=counts?counts.total:null;
+  if(total==null||total<=0)return defaultSeatTables(mode);
+  const needed=Math.min(60,Math.ceil(total/4));
+  const base=defaultSeatTables(mode);
+  const tables=[];
+  for(let i=0;i<needed;i++){
+    let t;
+    if(i<base.length){
+      t={...base[i]};
+    }else{
+      const pos=seatExtraPosition(tables,mode);
+      t=seatTable("t"+seatTableLabel(i),seatTableLabel(i),"round",pos.x,pos.y,4,0,mode==="A"?.85:.9);
+    }
+    t.label=seatTableLabel(i);
+    tables.push(t);
+  }
+  /* 各卓の定員：基本4名、最後の卓は余り（人数が極端に多い場合だけ均等に増やす） */
+  const caps=tables.map(()=>4);
+  let rest=total-caps.reduce((a,b)=>a+b,0);
+  if(rest<0)caps[caps.length-1]+=rest;
+  let i=0;
+  while(rest>0){caps[i%caps.length]++;rest--;i++}
+  let adultLeft=counts.adult==null?total:counts.adult;
+  tables.forEach((t,idx)=>{
+    const cap=caps[idx];
+    t.n=Math.min(cap,Math.max(0,adultLeft));
+    adultLeft-=t.n;
+    t.nc=Math.max(0,cap-t.n);
+  });
+  return tables;
 }
 function seatFixture(id,label,kind,x,y,w,h){return{id,label,kind,x,y,w,h,rot:0,scale:1}}
 function defaultSeatFixtures(){return[
@@ -3147,10 +3239,12 @@ function seatTotal(){const s=seatTotals();return s.adult+s.child}
 function initSeat(r){
   seatMode=String(r.venue||"").startsWith("A")?"A":(r.venue==="B"?"B":"other");
   seatVenueName=seatMode==="A"?"Aホール":seatMode==="B"?"Bホール":(r.venue||"会場");
-  seatHeadcount=(r.headcount==null?null:Number(r.headcount));
+  seatCounts=seatCountsFromReservation(r);
+  seatHeadcount=seatCounts.total;
   seatResName=r.name||"";
   const saved=sanitizeSeatPlan((r.ukesho||{})._seat_plan);
-  seatState=saved||{v:2,tables:defaultSeatTables(seatMode),fixtures:defaultSeatFixtures()};
+  /* 保存済み席配置は上書きしない。未保存の場合だけ宴会人数から自動配置する */
+  seatState=saved||{v:2,tables:autoSeatTables(seatMode,seatCounts),fixtures:defaultSeatFixtures()};
   const selExists=seatSelectedKind==="fixture"
     ?(seatState.fixtures||[]).some(f=>f.id===seatSelectedId)
     :seatState.tables.some(t=>t.id===seatSelectedId);
@@ -3316,6 +3410,7 @@ function renderSeat(){
       <button type="button" onclick="seatAdd('rect')">＋ 長方形卓を追加</button>
       <button type="button" onclick="seatAddFixture('box')">＋ グレー要素を追加</button>
       <button type="button" onclick="seatAddFixture('pillar')">＋ 柱を追加</button>
+      <button type="button" onclick="seatAutoLayout()">人数から自動配置</button>
       <button type="button" onclick="seatReset()">初期配置に戻す</button>
       <span style="align-self:center;font-weight:900">表示</span>
       <button type="button" onclick="seatZoomChange(-0.25)" aria-label="表示を縮小">－ 縮小</button>
@@ -3325,7 +3420,7 @@ function renderSeat(){
     </div>
     <div id="seatCanvasWrap"></div>
     <div id="seatPanel" class="noprint"></div>
-    <p class="seat-note noprint">左がBホール、右がAホールです。人は●大人・◎子供で表します。卓もグレーの箇所（入口・会議室・受付・柱など）もドラッグ（携帯は指でなぞる）で移動でき、選んで名前・大人／子供人数＋／−・回転・大きさを変更できます。変更したら上の「記入内容を保存」を押してください。印刷では受書の2枚目（A4横）に出ます。</p>`;
+    <p class="seat-note noprint">左がBホール、右がAホールです。人は●大人・◎子供で表します。卓もグレーの箇所（入口・会議室・受付・柱など）もドラッグ（携帯は指でなぞる）で移動でき、選んで名前・大人／子供人数＋／−・回転・大きさを変更できます。最初は宴会人数から1卓4名で自動配置されます（変更は手動でどうぞ）。人数を変えたら「人数から自動配置」で作り直せます。変更したら上の「記入内容を保存」を押してください。印刷では受書の2枚目（A4横）に出ます。</p>`;
   renderSeatCanvas();
   renderSeatPanel();
 }
@@ -3447,10 +3542,26 @@ function seatDelete(){
   seatSelectedId=seatState.tables.length?seatState.tables[0].id:null;
   setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
 }
+function seatAutoLayout(){
+  if(!seatState)return;
+  const counts=currentSeatCounts();
+  if(counts.total==null||counts.total<=0){alert("宴会人数が入っていません。受書の宴会人数を入力してから押してください。");return}
+  if(!confirm(`現在の宴会人数 ${counts.total}名（大人${counts.adult}・子供${counts.child}）で、1卓4名の席配置に作り直しますか？\n今の卓の配置・人数は置き換わります（保存するまでは確定しません）。`))return;
+  seatCounts=counts; seatHeadcount=counts.total;
+  seatState.tables=autoSeatTables(seatMode,counts);
+  seatSelectedKind="table";
+  seatSelectedId=seatState.tables.length?seatState.tables[0].id:null;
+  setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
+}
 function seatReset(){
   if(!seatState)return;
-  if(!confirm("席配置を初期配置に戻しますか？（保存するまでは確定しません）"))return;
-  seatState={v:2,tables:defaultSeatTables(seatMode),fixtures:defaultSeatFixtures()};
+  const counts=currentSeatCounts();
+  const msg=counts.total!=null&&counts.total>0
+    ?`席配置を、宴会人数 ${counts.total}名（大人${counts.adult}・子供${counts.child}）の自動配置に戻しますか？（保存するまでは確定しません）`
+    :"席配置を初期配置に戻しますか？（保存するまでは確定しません）";
+  if(!confirm(msg))return;
+  seatCounts=counts; seatHeadcount=counts.total;
+  seatState={v:2,tables:autoSeatTables(seatMode,counts),fixtures:defaultSeatFixtures()};
   seatSelectedKind="table";
   seatSelectedId=seatState.tables.length?seatState.tables[0].id:null;
   setUkeshoDirty(true); renderSeatCanvas(); renderSeatPanel();
