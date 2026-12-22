@@ -356,15 +356,16 @@ details.howto li{margin:4px 0}
 #invoiceSheet .inv-totals .inv-tax-label{text-align:center}
 #invoiceSheet .inv-totals .inv-money{text-align:right}
 #invoiceSheet .inv-totals .inv-grand td{border-top:3px double #111}
-#invoiceSheet .inv-footer{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:12px}
-#invoiceSheet .inv-notes{font-size:12.5px;line-height:1.65;margin:0;flex:1 1 auto}
-#invoiceSheet .inv-tantou{flex:0 0 74px;width:74px;height:74px;border:1.5px solid #111;color:#111;background:#fff;
- display:flex;flex-direction:column;align-items:center;box-sizing:border-box}
+#invoiceSheet .inv-footer{display:table;width:100%;box-sizing:border-box;margin-top:12px}
+#invoiceSheet .inv-notes{display:table-cell;vertical-align:bottom;padding-right:16px;font-size:12.5px;line-height:1.65;margin:0;overflow-wrap:anywhere}
+#invoiceSheet .inv-seal-boxes{display:table-cell;width:160px;vertical-align:bottom;text-align:right;white-space:nowrap}
+#invoiceSheet .inv-tantou{display:inline-block;vertical-align:bottom;width:74px;height:74px;border:1.5px solid #111;color:#111;background:#fff;
+ text-align:center;box-sizing:border-box;margin-left:8px}
 #invoiceSheet .inv-tantou .tantou-label{font-size:12px;font-weight:800;letter-spacing:.18em;text-indent:.18em;
  line-height:1.5;padding-top:3px}
 /* 請求書の印鑑（送付済／入金確認済）：大きな丸印。印刷にも出る */
 #invoiceSheet .inv-paper{position:relative}
-.inv-stamps{position:absolute;right:104px;bottom:100px;display:flex;gap:10px;z-index:5;pointer-events:none}
+.inv-stamps{position:absolute;right:176px;bottom:100px;display:flex;gap:10px;z-index:5;pointer-events:none}
 .inv-stamp{width:124px;height:124px;border:5px solid #c62828;border-radius:50%;color:#c62828;
  display:block;padding-top:30px;text-align:center;
  background:rgba(255,255,255,.62);transform:rotate(-9deg);mix-blend-mode:multiply;
@@ -648,7 +649,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
 @page{size:A3 landscape;margin:4mm}
 @page month{size:A3 landscape;margin:4mm}
 @page ukesho{size:A4 portrait;margin:5mm}
-@page seat{size:A4 landscape;margin:3mm}
+@page seat{size:A4 landscape;margin:5mm}
 @page invoice{size:A4 portrait;margin:7mm 8mm}
 @page day{size:A4 portrait;margin:4mm}
 @media print{
@@ -657,7 +658,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  header,nav,.toolbar,.noprint,.print-bar,#printNotice,#toast,button,details.howto,#ukeshoErr{display:none!important}
  main{padding:0;max-width:none;border-top:none;min-height:0;margin:0}
  section.view{display:none!important}
- body[data-print="month"] #view-month,body[data-print="day"] #view-day,body[data-print="ukesho"] #view-ukesho,body[data-print="invoice"] #view-ukesho{display:block!important}
+ body[data-print="month"] #view-month,body[data-print="day"] #view-day,body[data-print="ukesho"] #view-ukesho,body[data-print="seat"] #view-ukesho,body[data-print="invoice"] #view-ukesho{display:block!important}
  h2.sheet-title{font-size:15px;margin:0 0 2px}
  .updated{font-size:10px;margin:0 0 3px}
  .scroll{overflow:visible!important;border:none;border-radius:0}
@@ -715,12 +716,14 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #ukeshoView .lbl,#ukeshoView .kitchen-head th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .choice{cursor:default;padding:0 7px}
  /* 請求書：A4縦1枚。名前付きページはセクション側（#view-ukesho）に付け、請求書印刷時は受書・席配置を出さない */
- body[data-print="ukesho"] #invoiceSection{display:none!important}
+ body[data-print="ukesho"] #invoiceSection,body[data-print="ukesho"] #seatSection{display:none!important}
+ body[data-print="seat"] #view-ukesho{page:seat}
+ body[data-print="seat"] #ukeshoView,body[data-print="seat"] #invoiceSection{display:none!important}
  body[data-print="invoice"] #view-ukesho{page:invoice}
  body[data-print="invoice"] #ukeshoView,body[data-print="invoice"] #seatSection{display:none!important}
  body[data-print="invoice"] #invoiceSection{display:block!important;border:none;padding:0;margin:0;max-width:none}
- #invoiceSheet{overflow:visible}
- #invoiceSheet .inv-paper{min-width:0}
+ #invoiceSheet{overflow:visible;width:100%}
+ #invoiceSheet .inv-paper{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
  #invoiceSheet .inv-title{font-size:29px;margin:0 0 4mm}
  #invoiceSheet .inv-addressee{padding-top:30px}
  #invoiceSheet .inv-addressee-line{min-height:34px;border-bottom:1px solid #111}
@@ -741,12 +744,12 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #invoiceSheet .inv-bank{font-size:12px;line-height:1.9;padding-top:8px}
  #invoiceSheet .inv-notes{font-size:12px;margin-top:10px}
  /* 席配置：受書の2枚目・A4横1枚・白黒 */
- #seatSection{page:seat;break-before:page;break-inside:avoid;border:none;padding:0;margin:0 auto;width:291mm;max-width:291mm;height:203mm;box-sizing:border-box;overflow:visible;display:flex;flex-direction:column}
+ #seatSection{page:seat;break-before:auto;break-inside:avoid;border:none;padding:0;margin:0 auto;width:100%;max-width:287mm;height:auto;box-sizing:border-box;overflow:visible;display:block}
  #seatSection h3{font-size:19px}
  #seatSection .seat-total{font-size:15px;overflow-wrap:anywhere}
  #seatSection .seat-head{flex-wrap:wrap;gap:2px 12px}
  #seatSection .seat-legend{white-space:normal}
- #seatCanvasWrap{border:1.5px solid #000;overflow:hidden;max-height:none;box-sizing:border-box;width:100%;flex:1 1 auto;min-height:0}
+ #seatCanvasWrap{border:1.5px solid #000;overflow:hidden;box-sizing:border-box;width:100%;height:auto;aspect-ratio:2.43/1;max-height:184mm}
  #seatCanvasWrap svg{display:block;width:100%!important;height:100%!important;max-height:none}
  #seatCanvasWrap .seat-table.sel .tbl{stroke:#000;stroke-width:3.5}
  #seatCanvasWrap .seat-fixture.sel .fix-hit{stroke:#000}
@@ -831,21 +834,23 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #invoiceSheet .inv-lines.compact td{min-height:18px;font-size:11px}
  #invoiceSheet .inv-amount{white-space:nowrap}
  #invoiceSheet .inv-bank{font-size:11.5px;line-height:1.65;padding-top:6px;overflow-wrap:anywhere}
- #invoiceSheet .inv-footer{margin-top:6px;gap:10px}
+ #invoiceSheet .inv-footer{margin-top:6px}
  #invoiceSheet .inv-notes{font-size:11.5px;line-height:1.5;overflow-wrap:anywhere}
+ #invoiceSheet .inv-seal-boxes{width:38mm}
+ #invoiceSheet .inv-tantou{margin-left:2mm}
  #invoiceSheet .inv-tantou{flex-basis:17mm;width:17mm;height:17mm;border:1.2px solid #000}
  #invoiceSheet .inv-tantou .tantou-label{font-size:10.5px}
- .inv-stamps{right:24mm;bottom:27mm;gap:8px}
+ .inv-stamps{right:42mm;bottom:27mm;gap:8px}
  .inv-stamp{width:32mm;height:32mm;padding-top:8mm;border-width:4.5px;color:#7a1010;border-color:#7a1010;
   background:rgba(255,255,255,.55)}
  .inv-stamp .st-label{font-size:13.5px}
  .inv-stamp .st-date{font-size:11.5px;white-space:nowrap;border-color:#7a1010}
  /* 席配置 A4横：見出しを詰め、図全体が切れずに1枚へ収まる幅にする */
- #seatSection{width:291mm;max-width:291mm;height:203mm}
+ #seatSection{width:100%;max-width:287mm;height:auto}
  #seatSection .seat-head{margin:0 0 1mm;flex-wrap:nowrap;gap:2px 10px}
  #seatSection h3{font-size:16px;white-space:nowrap}
  #seatSection .seat-total{font-size:13px;white-space:nowrap}
- #seatCanvasWrap{flex:1 1 auto;min-height:0}
+ #seatCanvasWrap{height:auto;aspect-ratio:2.43/1;max-height:184mm}
  #seatCanvasWrap svg{width:100%!important;height:100%!important;max-height:none}
 }
 
@@ -1587,7 +1592,8 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <section class="view hidden" id="view-ukesho">
 <div class="toolbar noprint"><button id="ukeshoBack">← 日別表に戻る</button>
 <button class="primary" id="ukeshoSave">記入内容を保存</button><span id="ukeshoDirtyNote" class="hidden">未保存の変更があります</span>
-<button onclick="printView('ukesho')">受書・席配置を印刷（A4縦＋横）</button>
+<button onclick="printView('ukesho')">受書を印刷（A4縦）</button>
+<button onclick="printView('seat')">席配置を印刷（A4横）</button>
 <button id="invoiceToggle" onclick="toggleInvoice()">請求書を表示</button>
 <button onclick="printInvoice()">請求書を印刷（A4縦）</button>
 <span class="note">欄を直接タップして記入できます。選択式はタップで○囲み（もう一度で解除）。</span></div>
@@ -2604,8 +2610,8 @@ if(!window.__printMirrorHook){window.__printMirrorHook=true;
   window.addEventListener("afterprint",()=>{try{cleanupPrintMirrors(document)}catch(e){}});
 }
 function buildPrintHtml(kind){
-  const titles={month:"月間表",day:"日別表",ukesho:"受書",invoice:"請求書"};
-  const src=$(kind==="invoice"?"view-ukesho":"view-"+kind);
+  const titles={month:"月間表",day:"日別表",ukesho:"受書",seat:"席配置",invoice:"請求書"};
+  const src=$((kind==="invoice"||kind==="seat")?"view-ukesho":"view-"+kind);
   const clone=src.cloneNode(true);
   clone.classList.remove("hidden");
   /* 入力中の値（受書の直接記入など）を複製側へ反映 */
@@ -2623,6 +2629,8 @@ function buildPrintHtml(kind){
     clone.querySelectorAll("#ukeshoView,#seatSection,#ukeshoErr").forEach(el=>el.remove());
     const inv=clone.querySelector("#invoiceSection"); if(inv)inv.classList.remove("hidden");
   }
+  if(kind==="ukesho")clone.querySelectorAll("#seatSection,#invoiceSection,#ukeshoErr").forEach(el=>el.remove());
+  if(kind==="seat")clone.querySelectorAll("#ukeshoView,#invoiceSection,#ukeshoErr").forEach(el=>el.remove());
   clone.querySelectorAll(".day-toolbar button,.day-toolbar input").forEach(el=>el.remove());
   preparePrintMirrors(clone);
   if(typeof applySeatPrintViewBox==="function")applySeatPrintViewBox(clone);
@@ -2636,13 +2644,13 @@ function buildPrintHtml(kind){
     "<body data-print=\""+kind+"\">"+
     "<div class=\"print-bar noprint\"><button class=\"primary\" onclick=\"window.print()\">印刷する</button>"+
     "<span class=\"note\">このファイルをブラウザで開いたら、自動で印刷ダイアログが出ます。出ない場合は左の「印刷する」ボタンを押してください。"+
-    (kind==="month"?"A3横":kind==="day"?"A4縦":kind==="invoice"?"請求書A4縦（1枚）":"受書A4縦＋席配置A4横（2枚）")+"で印刷されます。</span></div>"+
+    (kind==="month"?"A3横":kind==="day"?"A4縦":kind==="invoice"?"請求書A4縦（1枚）":kind==="seat"?"席配置A4横（1枚）":"受書A4縦（1枚）")+"で印刷されます。</span></div>"+
     clone.outerHTML+
     "<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},300)});<\/script>"+
     "</body></html>";
 }
 function printFileName(kind){
-  const titles={month:"月間表",day:"日別表",ukesho:"受書",invoice:"請求書"};
+  const titles={month:"月間表",day:"日別表",ukesho:"受書",seat:"席配置",invoice:"請求書"};
   let datePart="";
   if(kind==="month")datePart=currentMonth||"";
   else if(kind==="day")datePart=currentDay||"";
@@ -3384,7 +3392,10 @@ function renderInvoice(popStamp){
     <div class="inv-footer">
       <div class="inv-notes">※振込手数料は、貴社にてご負担お願い致します。<br>
       ※銀行振込の領収書、振込金、受取書を領収書に代えさせて頂きます。</div>
-      <div class="inv-tantou" aria-label="担当印"><span class="tantou-label">担当印</span></div>
+      <div class="inv-seal-boxes">
+        <div class="inv-tantou" aria-label="担当印"><span class="tantou-label">担当印</span></div>
+        <div class="inv-tantou" aria-label="確認印"><span class="tantou-label">確認印</span></div>
+      </div>
     </div>
     ${invoiceStampHtml(inv,popStamp)}
     </div></div>`;
@@ -3664,24 +3675,24 @@ function initSeat(r){
 }
 function seatFixedSvg(){
   /* ホールの外枠とA/B境目だけ固定。グレー要素・柱・入口・ホール名は fixtures として編集可 */
-  return `<rect class="hall-border" x="15" y="25" width="1170" height="475"/>
-    <line class="boundary-line" x1="456" y1="25" x2="456" y2="500"/>`;
+  return `<rect class="hall-border" x="15" y="25" width="1170" height="475" fill="none" stroke="#888" stroke-width="2"/>
+    <line class="boundary-line" x1="456" y1="25" x2="456" y2="500" stroke="#111" stroke-width="2.5" stroke-dasharray="10 7"/>`;
 }
 function seatFixtureSvg(f){
   const sel=seatSelectedKind==="fixture"&&f.id===seatSelectedId;
-  const hit=`<rect class="fix-hit" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}"/>`;
+  const hit=`<rect class="fix-hit" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}" fill="transparent"/>`;
   let body="";
   if(f.kind==="pillar"){
-    body=`<rect class="fixed-pillar" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}"/>
+    body=`<rect class="fixed-pillar" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}" fill="#111"/>
       <text class="pillar-text">${esc(f.label)}</text>`;
   }else if(f.kind==="hall"){
     body=`<text class="hall-name" style="font-size:${Math.max(16,Math.min(30,(f.w-8)/Math.max(1,f.label.length*1.2)))}px">${esc(f.label)}</text>`;
   }else if(f.kind==="entrance"){
-    body=`<rect class="entrance-gap" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}"/>
+    body=`<rect class="entrance-gap" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}" fill="#fff"/>
       <text class="entrance-text" style="font-size:${Math.max(12,Math.min(21,(f.w-8)/Math.max(1,f.label.length)))}px">${esc(f.label)}</text>`;
   }else{
     const fs=Math.max(11,Math.min(f.label.length>7?16:f.label.length>4?18:19,(f.w-10)/Math.max(1,f.label.length)));
-    body=`<rect class="fixed-box" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}"/>
+    body=`<rect class="fixed-box" x="${-f.w/2}" y="${-f.h/2}" width="${f.w}" height="${f.h}" fill="#f0f0f0" stroke="#999" stroke-width="1.5"/>
       <text class="fixed-text" style="font-size:${fs}px">${esc(f.label)}</text>`;
   }
   return `<g class="seat-fixture${sel?" sel":""}" data-fixture-id="${esc(f.id)}" transform="${seatTransform(f)}">${hit}${body}</g>`;
@@ -3736,16 +3747,16 @@ function seatDotsSvg(t){
   seatDotPositions(total,rx,ry,t.shape).forEach(([x,y],i)=>{
     const cx=x.toFixed(1), cy=y.toFixed(1);
     out+=i<(t.n||0)
-      ?`<circle class="seat-dot" cx="${cx}" cy="${cy}" r="${r}"/>`
-      :`<circle class="seat-dot-child-outer" cx="${cx}" cy="${cy}" r="${r}"/><circle class="seat-dot-child-inner" cx="${cx}" cy="${cy}" r="${Math.max(3,r*0.42).toFixed(1)}"/>`;
+      ?`<circle class="seat-dot" cx="${cx}" cy="${cy}" r="${r}" fill="#111"/>`
+      :`<circle class="seat-dot-child-outer" cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#111" stroke-width="2.5"/><circle class="seat-dot-child-inner" cx="${cx}" cy="${cy}" r="${Math.max(3,r*0.42).toFixed(1)}" fill="#111"/>`;
   });
   return out;
 }
 function seatTransform(t){return `translate(${(t.x*12).toFixed(1)},${(t.y*6.4).toFixed(1)}) rotate(${t.rot||0}) scale(${t.scale||1})`}
 function seatTableSvg(t){
   const shape=t.shape==="rect"
-    ?`<rect class="tbl" x="-54" y="-32" width="108" height="64" rx="6"/>`
-    :`<circle class="tbl" r="40"/>`;
+    ?`<rect class="tbl" x="-54" y="-32" width="108" height="64" rx="6" fill="#fff" stroke="#111" stroke-width="2.5"/>`
+    :`<circle class="tbl" r="40" fill="#fff" stroke="#111" stroke-width="2.5"/>`;
   const labelW=t.shape==="rect"?100:72;
   const fs=Math.max(11,Math.min(t.label.length>4?16:t.label.length>2?20:25,labelW/Math.max(1,t.label.length)));
   const countText=t.nc?`${t.n||0}・子${t.nc}名`:`${t.n||0}名`;
@@ -3872,10 +3883,11 @@ function renderSeat(){
       <span class="seat-zoomval" id="seatZoomVal">${Math.round(seatZoom*100)}%</span>
       <button type="button" onclick="seatZoomChange(0.25)" aria-label="表示を拡大">＋ 拡大</button>
       <button type="button" onclick="seatZoomReset()">100%</button>
+      <button type="button" onclick="printView('seat')">席配置を印刷（A4横）</button>
     </div>
     <div id="seatCanvasWrap"></div>
     <div id="seatPanel" class="noprint"></div>
-    <p class="seat-note noprint">左がBホール、右がAホールです。人は●大人・◎子供で表します。卓もグレーの箇所（入口・会議室・受付・柱など）もドラッグ（携帯は指でなぞる）で移動でき、選んで名前・大人／子供人数＋／−・回転・大きさを変更できます。最初は宴会人数から1卓4名で自動配置されます（変更は手動でどうぞ）。人数を変えたら「人数から自動配置」で作り直せます。変更したら上の「記入内容を保存」を押してください。印刷では受書の2枚目（A4横）に出ます。</p>`;
+    <p class="seat-note noprint">左がBホール、右がAホールです。人は●大人・◎子供で表します。卓もグレーの箇所（入口・会議室・受付・柱など）もドラッグ（携帯は指でなぞる）で移動でき、選んで名前・大人／子供人数＋／−・回転・大きさを変更できます。最初は宴会人数から1卓4名で自動配置されます（変更は手動でどうぞ）。人数を変えたら「人数から自動配置」で作り直せます。変更したら上の「記入内容を保存」を押してください。印刷は上の「席配置を印刷（A4横）」で席配置だけ出ます。</p>`;
   renderSeatCanvas();
   renderSeatPanel();
 }
