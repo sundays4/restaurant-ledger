@@ -354,6 +354,51 @@ details.howto li{margin:4px 0}
 #invoiceSheet .inv-totals .inv-money{text-align:right}
 #invoiceSheet .inv-totals .inv-grand td{border-top:3px double #111}
 #invoiceSheet .inv-notes{font-size:12.5px;line-height:1.65;margin-top:12px}
+/* 請求書の印鑑（送付済／入金確認済）：大きな丸印。印刷にも出る */
+#invoiceSheet .inv-paper{position:relative}
+.inv-stamps{position:absolute;right:104px;bottom:46px;display:flex;gap:10px;z-index:5;pointer-events:none}
+.inv-stamp{width:124px;height:124px;border:5px solid #c62828;border-radius:50%;color:#c62828;
+ display:block;padding-top:30px;text-align:center;
+ background:rgba(255,255,255,.62);transform:rotate(-9deg);mix-blend-mode:multiply;
+ -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.inv-stamp.paid{transform:rotate(7deg)}
+.inv-stamp .st-label{display:block;width:100%;text-align:center;font-size:17px;font-weight:900;letter-spacing:.03em;line-height:1.25;padding:0 4px;white-space:nowrap}
+.inv-stamp .st-date{display:block;width:fit-content;margin:3px auto 0;font-size:15px;font-weight:900;letter-spacing:.04em;border-top:2.5px solid #c62828;border-bottom:2.5px solid #c62828;padding:1px 8px;line-height:1.3}
+.inv-stamp.pop{animation:invStampPop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes invStampPop{0%{transform:scale(2.6) rotate(-16deg);opacity:0}55%{transform:scale(.92) rotate(-9deg);opacity:1}75%{transform:scale(1.06) rotate(-9deg)}100%{transform:scale(1) rotate(-9deg)}}
+.inv-stamp.paid.pop{animation-name:invStampPopPaid}
+@keyframes invStampPopPaid{0%{transform:scale(2.6) rotate(14deg);opacity:0}55%{transform:scale(.92) rotate(7deg);opacity:1}75%{transform:scale(1.06) rotate(7deg)}100%{transform:scale(1) rotate(7deg)}}
+.inv-tools .stamp-btn{border:2.5px solid #c62828;color:#c62828;background:#fff;border-radius:10px}
+.inv-tools .stamp-btn.on{background:#c62828;color:#fff}
+/* ニカサディちゃん押印モーション（画面のみ・印刷に出ない） */
+#stampFx{position:fixed;inset:0;z-index:9998;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#stampFx .fx-inner{position:relative;width:min(72vw,430px);height:min(72vw,430px)}
+#stampFx .fx-nika{position:absolute;left:50%;top:-6%;width:78%;height:78%;transform:translateX(-50%);
+ background:var(--nika-img) center/contain no-repeat;filter:drop-shadow(0 14px 18px rgba(0,0,0,.35));
+ animation:stampFxDrop .95s cubic-bezier(.55,-0.2,.6,1) forwards}
+#stampFx .fx-stamp{position:absolute;left:50%;bottom:2%;width:46%;height:46%;margin-left:-23%;
+ border:7px solid #c62828;border-radius:50%;color:#c62828;background:rgba(255,255,255,.75);
+ display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;
+ font-size:clamp(20px,5vw,30px);letter-spacing:.06em;line-height:1.3;padding:8px;
+ animation:stampFxHit .95s cubic-bezier(.55,-0.2,.6,1) forwards}
+#stampFx .fx-don{position:absolute;right:-4%;bottom:34%;font-size:clamp(34px,8vw,58px);font-weight:900;color:#c62828;
+ letter-spacing:.04em;transform:rotate(-10deg);text-shadow:3px 3px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff;
+ opacity:0;animation:stampFxDon .95s ease-out forwards}
+@keyframes stampFxDrop{0%{transform:translate(-50%,-130%) rotate(-7deg);opacity:0}18%{opacity:1}
+ 52%{transform:translate(-50%,16%) rotate(3deg)}64%{transform:translate(-50%,8%) rotate(-2deg)}
+ 82%{transform:translate(-50%,-4%);opacity:1}100%{transform:translate(-50%,-46%);opacity:0}}
+@keyframes stampFxHit{0%,38%{transform:translateY(-190%) scale(1.25) rotate(-14deg);opacity:0}
+ 50%{opacity:1}56%{transform:translateY(0) scale(.94) rotate(-9deg)}68%{transform:translateY(0) scale(1.05) rotate(-9deg)}
+ 84%{transform:translateY(0) scale(1) rotate(-9deg);opacity:1}100%{transform:translateY(0) scale(1) rotate(-9deg);opacity:0}}
+@keyframes stampFxDon{0%,50%{opacity:0;transform:rotate(-10deg) scale(.4)}62%{opacity:1;transform:rotate(-10deg) scale(1.25)}
+ 76%{transform:rotate(-10deg) scale(1)}100%{opacity:0;transform:rotate(-10deg) scale(1.05)}}
+body.stamp-shake #invoiceSection{animation:stampShake .45s ease-in-out}
+@keyframes stampShake{0%,100%{transform:translate(0,0)}18%{transform:translate(0,5px)}38%{transform:translate(-4px,-2px)}
+ 58%{transform:translate(4px,2px)}78%{transform:translate(-2px,1px)}}
+@media(prefers-reduced-motion:reduce){#stampFx .fx-nika,#stampFx .fx-stamp,#stampFx .fx-don{animation-duration:.01s}
+ body.stamp-shake #invoiceSection{animation:none}.inv-stamp.pop{animation:none}}
+/* 印刷用テキスト鏡像：入力欄の文字を折り返せる形で印刷する（画面では非表示） */
+.print-mirror{display:none}
 @media screen and (max-width:760px){
  #invoiceSection{padding:12px 10px 14px}
  #invoiceSheet .inv-paper{min-width:620px}
@@ -592,12 +637,12 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .day-cards .venue-add{margin:0;min-width:0}
  .day-cards>p{grid-column:1/-1;margin:4px 0}
 }
-@page{size:A3 landscape;margin:5mm}
-@page month{size:A3 landscape;margin:5mm}
-@page ukesho{size:A4 portrait;margin:6mm}
-@page seat{size:A4 landscape;margin:8mm}
-@page invoice{size:A4 portrait;margin:9mm 10mm}
-@page day{size:A4 portrait;margin:5mm}
+@page{size:A3 landscape;margin:4mm}
+@page month{size:A3 landscape;margin:4mm}
+@page ukesho{size:A4 portrait;margin:5mm}
+@page seat{size:A4 landscape;margin:6mm}
+@page invoice{size:A4 portrait;margin:7mm 8mm}
+@page day{size:A4 portrait;margin:4mm}
 @media print{
  html,body{width:auto;height:auto}
  body{background:#fff;font-size:12px;margin:0}
@@ -701,7 +746,172 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #seatCanvasWrap .fixed-text{fill:#444}
  #seatCanvasWrap .hall-name{fill:#777}
 }
+/* ===== 印刷：文字・日時を途切れさせず、コンパクトに紙へぴったり収める ===== */
+@media print{
+ /* 入力欄は折り返せるテキスト鏡像に置き換えて印刷（JSが beforeprint／印刷用HTML生成時に付ける） */
+ .print-original{display:none!important}
+ .print-mirror{display:inline-block;max-width:100%;vertical-align:middle;line-height:1.3;
+  overflow-wrap:anywhere;word-break:break-word;white-space:normal;font-weight:inherit}
+ .print-mirror-block{display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+ .print-mirror-nowrap{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+ .print-mirror-lg{font-size:15px}.print-mirror-md{font-size:12.5px}
+ .print-mirror-long{font-size:.9em}.print-mirror-xlong{font-size:.8em;line-height:1.25}
+ .print-mirror-right{text-align:right}.print-mirror-center{text-align:center}
+ #stampFx{display:none!important}
+ /* 月間表 A3横：名前の3行省略をやめ、折り返して全部出す */
+ #view-month h2.sheet-title{font-size:15px}
+ .month{font-size:9.5px}
+ .month col.c-slot{width:10mm}.month col.c-venue{width:19mm}.month col.c-total{width:11mm}
+ .month th,.month td{height:15mm;padding:1px 1.5px}
+ .month th.date{height:9mm}
+ .month td.slotcell,.month th.slotcell{width:10mm;min-width:10mm}
+ .month td.venuecell,.month th.venuecell{width:19mm}
+ .month td.total,.month th.total{width:11mm;min-width:11mm}
+ .month .entry{line-height:1.18;margin-bottom:1px;padding:0}
+ .month .entry .nm{display:block;-webkit-line-clamp:none;overflow:visible;text-overflow:clip;
+  font-size:7.9px;line-height:1.12;overflow-wrap:anywhere;word-break:break-all}
+ .month .entry .n{font-size:7.9px;line-height:1.12;white-space:normal;overflow-wrap:anywhere}
+ .month .flag{white-space:normal;word-break:break-word;overflow:visible;font-size:8.5px;line-height:1.25}
+ .month td.venuecell,.month th.venuecell{font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+ .month tr.slot-total td{height:7mm}
+ .updated{white-space:normal;overflow-wrap:anywhere}
+ /* 日別表 A4縦：行高は最小値にし、長い文字は折り返して行が伸びる */
+ .day{font-size:8.9px}
+ .day col.c-venue{width:14mm}.day col.c-time{width:11mm}.day col.c-name{width:34mm}
+ .day col.c-count{width:10mm}.day col.c-content{width:42mm}.day col.c-ukesho{width:11mm}
+ .day col.c-received{width:15mm}.day col.c-booker{width:15mm}.day col.c-contact{width:24mm}
+ .day col.c-receiver{width:11mm}
+ .day th{height:5mm;padding:1px 2px;white-space:normal;line-height:1.18;font-size:9.1px}
+ .day td{height:auto;min-height:7.6mm;padding:1px 2.5px;line-height:1.16}
+ .day td.venue{font-size:10.5px;padding-left:3px;white-space:normal;overflow-wrap:anywhere}
+ .day td.name{font-size:9.8px}.day td.count{font-size:9.8px}
+ .day td.time{white-space:nowrap}
+ .day td.received,.day td.receiver{white-space:normal;overflow-wrap:anywhere}
+ .day .blocked-label{white-space:normal}
+ .slothead{margin:2mm 0 1mm}
+ .slotbadge{font-size:11.5px;padding:1px 16px}
+ .divider{height:2mm;margin:2mm 0 .8mm}
+ /* 受書 A4縦：コンパクト化＋折り返し。日時（2026/12/22・10:36）は1行で全部見せる */
+ #ukeshoView{font-size:10.5px;line-height:1.35}
+ #ukeshoView table{margin-bottom:4.5px}
+ #ukeshoView th,#ukeshoView td{height:auto;min-height:21px;padding:1.5px 3.5px;line-height:1.3;
+  overflow-wrap:anywhere;word-break:break-word}
+ #ukeshoView input,#ukeshoView textarea,#ukeshoView select{font-size:11px;padding:1px 2px}
+ #ukeshoView .note-line{font-size:10.5px;margin:-2px 0 4px;line-height:1.3;overflow-wrap:anywhere}
+ #ukeshoView .sign-line{font-size:12px;margin:1px 0 4px;line-height:1.5;overflow-wrap:anywhere}
+ #ukeshoView .price-line,#ukeshoView .bento-line{flex-wrap:wrap;white-space:normal;font-size:10.5px;line-height:1.4}
+ .choice{display:inline-block!important;padding:0 5px;margin:0 1px;line-height:1.35}
+ #ukeshoView textarea.other-note{min-height:48px}
+ /* 請求書 A4縦：行を詰め、摘要・宛名・備考は折り返す。印鑑は白黒でも読める濃さで出す */
+ #invoiceSheet .inv-title{font-size:26px;margin:0 0 3mm}
+ #invoiceSheet .inv-addressee{padding-top:24px}
+ #invoiceSheet .inv-addressee-line{min-height:30px}
+ #invoiceSheet .inv-addressee-line .print-mirror{flex:1 1 auto;font-size:15.5px;font-weight:700;padding:2px}
+ #invoiceSheet .inv-addressee-line select{flex:0 0 50px;width:50px}
+ #invoiceSheet .inv-addressee-line .print-mirror-nowrap{flex:0 0 50px;text-align:center;font-size:14px}
+ #invoiceSheet .inv-issuer{font-size:13px;line-height:1.55}
+ #invoiceSheet .inv-issuer .company{font-size:15px}
+ #invoiceSheet .inv-issuer .addr{font-size:11.5px;overflow-wrap:anywhere}
+ #invoiceSheet .inv-intro{font-size:13px;margin:5px 0 2px}
+ #invoiceSheet th,#invoiceSheet td{height:auto;min-height:22px;font-size:12.5px;padding:1px 4px;
+  overflow-wrap:anywhere;word-break:break-word;line-height:1.3}
+ #invoiceSheet .inv-summary td,#invoiceSheet .inv-totals td{min-height:27px}
+ #invoiceSheet .inv-summary .inv-total-top{font-size:17px;white-space:nowrap}
+ #invoiceSheet .inv-lines td{min-height:22.5px}
+ #invoiceSheet .inv-lines.compact td{min-height:18px;font-size:11px}
+ #invoiceSheet .inv-amount{white-space:nowrap}
+ #invoiceSheet .inv-bank{font-size:11.5px;line-height:1.65;padding-top:6px;overflow-wrap:anywhere}
+ #invoiceSheet .inv-notes{font-size:11.5px;margin-top:7px;line-height:1.5;overflow-wrap:anywhere}
+ .inv-stamps{right:28mm;bottom:34px;gap:8px}
+ .inv-stamp{width:32mm;height:32mm;padding-top:8mm;border-width:4.5px;color:#7a1010;border-color:#7a1010;
+  background:rgba(255,255,255,.55)}
+ .inv-stamp .st-label{font-size:13.5px}
+ .inv-stamp .st-date{font-size:11.5px;white-space:nowrap;border-color:#7a1010}
+ /* 席配置 A4横：見出しを詰め、図を紙いっぱいに */
+ #seatSection{width:285mm}
+ #seatSection h3{font-size:17px}
+ #seatSection .seat-total{font-size:13.5px}
+ #seatCanvasWrap svg{max-height:176mm}
+}
 
+/* ===== 携帯仕様：受書・請求書・席配置を画面幅に収める（画面のみ。PC・印刷は不変） ===== */
+@media screen and (max-width:768px){
+ /* 受書：表を縦積みカードに組み替え、横スクロールなし・タップしやすい大きさ */
+ #ukeshoView{overflow-x:visible;max-width:100%;font-size:14px;padding:2px 0 10px}
+ #ukeshoView table{display:block;width:100%;min-width:0;margin:0 0 12px;border-width:1.5px}
+ #ukeshoView colgroup{display:none}
+ #ukeshoView tbody,#ukeshoView tr{display:block;width:100%}
+ #ukeshoView th,#ukeshoView td{display:block;width:100%!important;height:auto;min-height:0;
+  padding:8px 10px;border-left:none;border-right:none;border-top:none;line-height:1.5;
+  overflow-wrap:anywhere;word-break:break-word}
+ #ukeshoView tr>td:last-child,#ukeshoView tr>th:last-child{border-bottom:none}
+ #ukeshoView .lbl,#ukeshoView .sublbl{text-align:left;font-size:15px!important;padding:7px 10px}
+ #ukeshoView .sublbl{background:#eef2f7}
+ #ukeshoView .vlabel{writing-mode:horizontal-tb;letter-spacing:.3em}
+ #ukeshoView .kitchen-head{display:none}
+ #ukeshoView input,#ukeshoView textarea,#ukeshoView select{width:100%!important;min-height:44px;
+  font-size:16px;border:1px solid #c3ccd8;border-radius:8px;padding:8px 10px;background:#fff}
+ #ukeshoView input[type=number]{width:120px!important;text-align:right}
+ #ukeshoView textarea{min-height:64px}
+ #ukeshoView textarea.other-note{min-height:110px}
+ #ukeshoView .price-line,#ukeshoView .bento-line{flex-wrap:wrap;white-space:normal;
+  font-size:14.5px;line-height:1.6;gap:4px;padding:3px 0}
+ #ukeshoView .price-line input.count-input,#ukeshoView .bento-line input.count-input{width:64px!important}
+ #ukeshoView .price-line input.price-input{width:112px!important}
+ #ukeshoView .bento-line input.price-input{width:124px!important}
+ #ukeshoView .choice{min-height:44px;padding:8px 14px;margin:3px 2px;font-size:15px;
+  display:inline-flex;align-items:center}
+ #ukeshoView .note-line{font-size:12.5px;text-align:left;margin:-4px 0 8px;line-height:1.6}
+ #ukeshoView .sign-line{text-align:left;font-size:15px;line-height:2.1;margin:4px 0 10px}
+ #ukeshoView .sign-line input{width:auto!important;min-width:150px;max-width:100%}
+ /* 請求書：紙を画面幅に収め、明細は詰めて折り返す */
+ #invoiceSection{padding:10px 8px 12px;margin:12px auto 8px}
+ #invoiceSection .inv-tools button{flex:1 1 42%;min-height:48px;padding:8px 10px}
+ #invoiceSection .inv-tools .note{flex:1 1 100%}
+ #invoiceSheet{overflow-x:visible}
+ #invoiceSheet .inv-paper{min-width:0;width:100%}
+ #invoiceSheet .inv-title{font-size:24px;letter-spacing:.42em;text-indent:.42em}
+ #invoiceSheet .inv-top{grid-template-columns:1fr}
+ #invoiceSheet .inv-addressee{padding-top:4px}
+ #invoiceSheet .inv-addressee-line{margin-right:0}
+ #invoiceSheet .inv-field-label{margin-right:0}
+ #invoiceSheet .inv-issuer{text-align:left;margin-top:10px;font-size:14px}
+ #invoiceSheet .inv-issuer .inv-issue{justify-content:flex-start}
+ #invoiceSheet .inv-issuer input[type=date]{width:165px;text-align:left;font-size:16px;min-height:44px}
+ #invoiceSheet th,#invoiceSheet td{height:auto;min-height:36px;font-size:12.5px;padding:2px 3px;
+  overflow-wrap:anywhere;word-break:break-word;line-height:1.35}
+ #invoiceSheet input,#invoiceSheet select{font-size:15px;min-height:40px;padding:4px 2px}
+ #invoiceSheet .inv-lines col:nth-child(1){width:21%}
+ #invoiceSheet .inv-lines col:nth-child(2){width:25%}
+ #invoiceSheet .inv-lines col:nth-child(3){width:9%}
+ #invoiceSheet .inv-lines col:nth-child(4){width:9%}
+ #invoiceSheet .inv-lines col:nth-child(5){width:15%}
+ #invoiceSheet .inv-lines col:nth-child(6){width:8%}
+ #invoiceSheet .inv-lines col:nth-child(7){width:13%}
+ #invoiceSheet .inv-date{font-size:12px}
+ #invoiceSheet .inv-amount{font-size:12px;padding-right:20px}
+ #invoiceSheet .inv-del{min-width:22px;min-height:32px}
+ #invoiceSheet .inv-summary col:nth-child(1){width:18%}
+ #invoiceSheet .inv-summary col:nth-child(2){width:31%}
+ #invoiceSheet .inv-summary col:nth-child(3){width:12%}
+ #invoiceSheet .inv-summary col:nth-child(4){width:39%}
+ #invoiceSheet .inv-summary .inv-total-top{font-size:16px;white-space:nowrap}
+ #invoiceSheet .inv-summary textarea{font-size:15px}
+ #invoiceSheet .inv-bottom{grid-template-columns:1fr}
+ #invoiceSheet .inv-totals{width:100%}
+ .inv-stamps{right:6px;bottom:150px;gap:6px}
+ .inv-stamp{width:92px;height:92px;padding-top:19px;border-width:4px}
+ .inv-stamp .st-label{font-size:13.5px;padding:0 2px}
+ .inv-stamp .st-date{font-size:11.5px;padding:0 5px}
+ /* 席配置：図は画面幅いっぱい、操作ボタンは折り返して押しやすく */
+ #seatSection{padding:10px 8px;margin:12px auto 8px}
+ #seatSection .seat-toolbar button{flex:1 1 42%;min-height:48px;padding:8px 10px}
+ #seatCanvasWrap{max-height:none;overflow:auto}
+ #seatCanvasWrap svg{width:100%;height:auto}
+ #seatPanel .seat-panel-row{gap:8px}
+ #seatPanel .seat-control-group{flex-wrap:wrap;white-space:normal}
+ #seatPanel button{min-height:48px}
+}
 /* ひょっこりサディちゃん（遊び心。印刷には出ない） */
 #sadyPeek{position:fixed;right:0;bottom:26px;z-index:45;pointer-events:none;font-family:inherit}
 #sadyBtn{pointer-events:auto;display:block;width:66px;padding:0;margin:0;border:none;background:transparent;cursor:pointer;
@@ -2317,6 +2527,59 @@ function renderHistory(){
    Museのプレビュー等の iframe 内では window.print() も新規タブも効かないため、
    待ち時間を挟まず、押した瞬間に印刷用HTMLのダウンロードを開始し、案内も即時に出す
    （保存したファイルをブラウザで開くと自動で印刷ダイアログが出る）。 */
+/* 印刷用テキスト鏡像：input の文字は折り返せず途切れるため、印刷時だけ
+   同じ値を折り返せる span/div に置き換える（画面表示は変えない）。 */
+function printFieldText(el){
+  if(el.tagName==="SELECT"){
+    const o=el.options&&el.options[el.selectedIndex];
+    return o?o.text:"";
+  }
+  const v=String(el.value??"");
+  if(el.type==="date")return v.replace(/-/g,"/");
+  if(el.type==="time")return v.slice(0,5);
+  if(el.type==="number"&&v!==""&&isFinite(Number(v))&&Math.abs(Number(v))>=1000)
+    return Number(v).toLocaleString("ja-JP");
+  return v;
+}
+function preparePrintMirrors(root){
+  if(!root||!root.querySelectorAll)return;
+  root.querySelectorAll("input,textarea,select").forEach(el=>{
+    if(el.dataset&&el.dataset.printMirrorDone)return;
+    if(["hidden","checkbox","radio","file","button","submit"].includes(el.type))return;
+    if(el.closest&&el.closest(".noprint,.toolbar,.print-bar"))return;
+    const text=printFieldText(el);
+    const m=document.createElement(el.tagName==="TEXTAREA"?"div":"span");
+    m.className="print-mirror";
+    if(el.tagName==="TEXTAREA")m.classList.add("print-mirror-block");
+    if(["date","time","number"].includes(el.type)||el.tagName==="SELECT")
+      m.classList.add("print-mirror-nowrap");
+    if(el.type==="number")m.classList.add("print-mirror-right");
+    if(el.style&&el.style.textAlign==="center")m.classList.add("print-mirror-center");
+    if(el.style&&el.style.textAlign==="right")m.classList.add("print-mirror-right");
+    const fs=parseFloat(el.style&&el.style.fontSize||"0");
+    if(fs>=16)m.classList.add("print-mirror-lg");
+    else if(fs>=14)m.classList.add("print-mirror-md");
+    if(text.length>80)m.classList.add("print-mirror-xlong");
+    else if(text.length>40)m.classList.add("print-mirror-long");
+    if(el.style&&/%$/.test(el.style.width||""))m.style.width=el.style.width;
+    m.textContent=text===""?"\u00a0":text;
+    el.classList.add("print-original");
+    if(el.dataset)el.dataset.printMirrorDone="1";
+    el.insertAdjacentElement("afterend",m);
+  });
+}
+function cleanupPrintMirrors(root){
+  if(!root||!root.querySelectorAll)return;
+  root.querySelectorAll(".print-mirror").forEach(m=>m.remove());
+  root.querySelectorAll(".print-original").forEach(el=>{
+    el.classList.remove("print-original");
+    if(el.dataset)delete el.dataset.printMirrorDone;
+  });
+}
+if(!window.__printMirrorHook){window.__printMirrorHook=true;
+  window.addEventListener("beforeprint",()=>{try{preparePrintMirrors(document)}catch(e){}});
+  window.addEventListener("afterprint",()=>{try{cleanupPrintMirrors(document)}catch(e){}});
+}
 function buildPrintHtml(kind){
   const titles={month:"月間表",day:"日別表",ukesho:"受書",invoice:"請求書"};
   const src=$(kind==="invoice"?"view-ukesho":"view-"+kind);
@@ -2338,6 +2601,7 @@ function buildPrintHtml(kind){
     const inv=clone.querySelector("#invoiceSection"); if(inv)inv.classList.remove("hidden");
   }
   clone.querySelectorAll(".day-toolbar button,.day-toolbar input").forEach(el=>el.remove());
+  preparePrintMirrors(clone);
   const css=document.querySelector("style").textContent;
   return "<!DOCTYPE html>\n<html lang=\"ja\"><head><meta charset=\"UTF-8\">"+
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"+
@@ -2850,6 +3114,8 @@ function sanitizeInvoice(v){
     issue_date:dateOk(o.issue_date)||todayStr(),
     due_date:dateOk(o.due_date),
     memo:String(o.memo??"").slice(0,300),
+    sent_date:dateOk(o.sent_date),
+    paid_date:dateOk(o.paid_date),
     lines:o.lines.slice(0,30).map(l=>({
       id:String((l&&l.id)||uid()).slice(0,40),
       date:dateOk(l&&l.date),
@@ -2895,6 +3161,8 @@ function defaultInvoice(r,u,auto){
     issue_date:todayStr(),
     due_date:"",
     memo:"",
+    sent_date:"",
+    paid_date:"",
     lines:auto?invoiceAutoLines(r,u):[]};
 }
 function isSellPayment(u){return u.payment==="売掛"||u.payment==="宿泊込 売掛"}
@@ -2982,7 +3250,41 @@ function invoiceRecalc(){
   if(!invoiceState.addressee)invoiceState.addressee=String(u.billing_to||r.booker||r.name||"");
   invoiceTouched=true; setUkeshoDirty(true); renderInvoice();
 }
-function renderInvoice(){
+function invoiceStampHtml(inv,popKind){
+  const fmt=d=>String(d||"").replace(/-/g,"/");
+  const one=(kind,label,date)=>date?`<div class="inv-stamp ${kind}${popKind===kind?" pop":""}" aria-label="${label} ${fmt(date)}">
+      <span class="st-label">${label}</span><span class="st-date">${fmt(date)}</span></div>`:"";
+  const html=one("sent","請求書送付済",inv.sent_date)+one("paid","入金確認済",inv.paid_date);
+  return html?`<div class="inv-stamps" aria-hidden="false">${html}</div>`:"";
+}
+function playStampFx(label){
+  const old=$("stampFx"); if(old)old.remove();
+  const fx=document.createElement("div");
+  fx.id="stampFx"; fx.className="noprint"; fx.setAttribute("aria-hidden","true");
+  fx.innerHTML=`<div class="fx-inner"><div class="fx-nika"></div>
+    <div class="fx-stamp">${esc(label)}</div><div class="fx-don">ドンッ！</div></div>`;
+  document.body.appendChild(fx);
+  document.body.classList.remove("stamp-shake");
+  void document.body.offsetWidth;
+  document.body.classList.add("stamp-shake");
+  setTimeout(()=>{fx.remove();document.body.classList.remove("stamp-shake")},1050);
+}
+function toggleInvoiceStamp(kind){
+  if(!invoiceState)return;
+  const field=kind==="paid"?"paid_date":"sent_date";
+  const label=kind==="paid"?"入金確認済":"請求書送付済";
+  if(invoiceState[field]){
+    if(!confirm(label+"の印鑑を取り消しますか？"))return;
+    invoiceState[field]="";
+    invoiceTouched=true; setUkeshoDirty(true); renderInvoice();
+    return;
+  }
+  invoiceState[field]=todayStr();
+  invoiceTouched=true; setUkeshoDirty(true);
+  renderInvoice(kind);
+  playStampFx(label);
+}
+function renderInvoice(popStamp){
   const sec=$("invoiceSection"); if(!sec||!invoiceState)return;
   const inv=invoiceState, c=invoiceCalc(inv.lines);
   const memoLines=String(inv.memo||"").split("\n").reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/32)),0);
@@ -3002,6 +3304,8 @@ function renderInvoice(){
       <button type="button" onclick="invoiceRecalc()">受書から再計算</button>
       <button type="button" onclick="invoiceAddLine()">＋ 明細行を追加</button>
       <button type="button" onclick="printInvoice()">請求書を印刷（A4縦）</button>
+      <button type="button" class="stamp-btn${inv.sent_date?" on":""}" onclick="toggleInvoiceStamp('sent')">${inv.sent_date?"請求書送付済 "+esc(inv.sent_date.replace(/-/g,"/"))+"（取消）":"請求書送付済の印鑑を押す"}</button>
+      <button type="button" class="stamp-btn${inv.paid_date?" on":""}" onclick="toggleInvoiceStamp('paid')">${inv.paid_date?"入金確認済 "+esc(inv.paid_date.replace(/-/g,"/"))+"（取消）":"入金確認済の印鑑を押す"}</button>
       <span class="note">決済が「売掛／宿泊込 売掛」のときは、受書の人数・単価から明細を自動計算します。税率は初期値：料理・飲み放題・会場費10％、弁当8％（行ごとに変更可）。変更したら上の「記入内容を保存」を押してください。</span>
     </div>
     <div id="invoiceSheet"><div class="inv-paper">
@@ -3055,6 +3359,7 @@ function renderInvoice(){
     </div>
     <div class="inv-notes">※振込手数料は、貴社にてご負担お願い致します。<br>
     ※銀行振込の領収書、振込金、受取書を領収書に代えさせて頂きます。</div>
+    ${invoiceStampHtml(inv,popStamp)}
     </div></div>`;
 }
 /* ---------- 席配置（各受書。ukesho._seat_plan に保存し、DB列は増やさない） ----------
