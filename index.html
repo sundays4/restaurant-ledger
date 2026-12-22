@@ -224,7 +224,7 @@ details.howto{border:1px solid #d7dee8;border-radius:12px;margin:22px 0 0;paddin
 details.howto>summary{font-weight:700;color:#1f3a5f;cursor:pointer;padding:8px 0;font-size:15px}
 details.howto li{margin:4px 0}
 /* 受書（様式どおり：黒地ラベル・太罫線・直接記入） */
-#ukeshoView{background:#fff;padding:6px 2px;font-size:13px;color:#000;max-width:840px;margin:0 auto}
+#ukeshoView{background:#fff;padding:6px 2px;font-size:13px;color:#000;max-width:920px;margin:0 auto}
 #ukeshoView table{margin:0 0 10px;table-layout:fixed;border:2px solid #111;width:100%}
 #ukeshoView th,#ukeshoView td{font-weight:800;height:32px;border:1px solid #111;padding:3px 6px;vertical-align:middle}
 #ukeshoView .lbl{background:#111;color:#fff;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -249,14 +249,15 @@ details.howto li{margin:4px 0}
 .ari-field input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:#111;flex:none}
 .ari-field .ari-dot{color:#d9d9d9;font-size:18px;line-height:1}
 .ari-field input:checked~.ari-dot{color:#111}
-#ukeshoView .price-line{display:flex;align-items:center;gap:1px;white-space:nowrap;font-size:11.5px;line-height:1.55}
-#ukeshoView .price-line input{text-align:right;padding-left:1px;padding-right:1px}
-#ukeshoView .price-line input.count-input{width:34px!important}
-#ukeshoView .price-line input.price-input{width:64px!important}
-#ukeshoView .bento-line{display:flex;align-items:center;gap:2px;white-space:nowrap}
-#ukeshoView .bento-line input{text-align:right;padding-left:1px;padding-right:1px}
-#ukeshoView .bento-line input.price-input{width:82px!important;font-size:14.5px;letter-spacing:.02em}
-#ukeshoView .bento-line input.count-input{width:38px!important}
+#ukeshoView .price-line{display:flex;flex-wrap:wrap;align-items:center;gap:1px;font-size:11.5px;line-height:1.55}
+#ukeshoView .price-line input{flex:0 0 auto;text-align:right;padding-left:2px;padding-right:2px}
+/* 金額欄：候補リストの矢印分を右側に確保し、6桁（100000）が右寄せでもはみ出さない幅にする */
+#ukeshoView .price-line input.count-input{width:36px!important}
+#ukeshoView .price-line input.price-input{width:88px!important;padding-right:20px}
+#ukeshoView .bento-line{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+#ukeshoView .bento-line input{flex:0 0 auto;text-align:right;padding-left:2px;padding-right:2px}
+#ukeshoView .bento-line input.price-input{width:104px!important;padding-right:20px;font-size:14.5px;letter-spacing:.02em}
+#ukeshoView .bento-line input.count-input{width:46px!important}
 #ukeshoView input.price-input,#ukeshoView input.count-input{-moz-appearance:textfield;appearance:textfield}
 #ukeshoView input.price-input::-webkit-outer-spin-button,#ukeshoView input.price-input::-webkit-inner-spin-button,#ukeshoView input.count-input::-webkit-outer-spin-button,#ukeshoView input.count-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 #ukeshoView textarea{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
@@ -813,6 +814,8 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #ukeshoView .note-line{font-size:10.5px;margin:-2px 0 4px;line-height:1.3;overflow-wrap:anywhere}
  #ukeshoView .sign-line{font-size:12px;margin:1px 0 4px;line-height:1.5;overflow-wrap:anywhere}
  #ukeshoView .price-line,#ukeshoView .bento-line{flex-wrap:wrap;white-space:normal;font-size:10.5px;line-height:1.4}
+ #ukeshoView .print-mirror.price-input{display:inline-block;min-width:54px;text-align:right;font-size:11.5px;white-space:nowrap}
+ #ukeshoView .print-mirror.count-input{display:inline-block;min-width:24px;text-align:right;white-space:nowrap}
  .choice{display:inline-block!important;padding:0 5px;margin:0 1px;line-height:1.35}
  #ukeshoView textarea.other-note{min-height:48px}
  /* 請求書 A4縦：行を詰め、摘要・宛名・備考は折り返す。印鑑は白黒でも読める濃さで出す */
@@ -876,9 +879,9 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #ukeshoView textarea.other-note{min-height:110px}
  #ukeshoView .price-line,#ukeshoView .bento-line{flex-wrap:wrap;white-space:normal;
   font-size:14.5px;line-height:1.6;gap:4px;padding:3px 0}
- #ukeshoView .price-line input.count-input,#ukeshoView .bento-line input.count-input{width:64px!important}
- #ukeshoView .price-line input.price-input{width:112px!important}
- #ukeshoView .bento-line input.price-input{width:124px!important}
+ #ukeshoView .price-line input.count-input,#ukeshoView .bento-line input.count-input{width:72px!important}
+ #ukeshoView .price-line input.price-input{width:132px!important;padding-right:22px}
+ #ukeshoView .bento-line input.price-input{width:144px!important;padding-right:22px}
  #ukeshoView .choice{min-height:44px;padding:8px 14px;margin:3px 2px;font-size:15px;
   display:inline-flex;align-items:center}
  #ukeshoView .note-line{font-size:12.5px;text-align:left;margin:-4px 0 8px;line-height:1.6}
@@ -2583,6 +2586,8 @@ function preparePrintMirrors(root){
     if(["date","time","number"].includes(el.type)||el.tagName==="SELECT")
       m.classList.add("print-mirror-nowrap");
     if(el.type==="number")m.classList.add("print-mirror-right");
+    if(el.classList&&el.classList.contains("price-input"))m.classList.add("price-input");
+    if(el.classList&&el.classList.contains("count-input"))m.classList.add("count-input");
     if(el.style&&el.style.textAlign==="center")m.classList.add("print-mirror-center");
     if(el.style&&el.style.textAlign==="right")m.classList.add("print-mirror-right");
     const fs=parseFloat(el.style&&el.style.fontSize||"0");
@@ -3058,7 +3063,7 @@ function renderUkesho(){
   <tr><td class="sublbl">連絡先</td><td><input data-basic="contact" value="${esc(r.contact||"")}"></td></tr>
   <tr><td class="sublbl">連絡先</td><td>${uInput("contact2",u.contact2)}</td></tr></table>
   <p class="note-line">1時間：貸切￥10万（80名）・Aホール￥5万（60名）・Bホール￥3万（30）・会議室￥1万（10名）</p>
-  <table><colgroup><col style="width:16%"><col style="width:10%"><col style="width:7%"><col style="width:16%"><col style="width:8%"><col style="width:17%"><col style="width:8%"><col style="width:18%"></colgroup>
+  <table><colgroup><col style="width:14%"><col style="width:9%"><col style="width:7%"><col style="width:12%"><col style="width:8%"><col style="width:21%"><col style="width:8%"><col style="width:21%"></colgroup>
   <tr><td class="sublbl" style="font-size:16px">宴会 <span style="font-size:12px">@¥4,000〜</span></td>
       <td style="text-align:right">${uInput("banquet_count",banquet,"number")} 名</td>
       <td class="sublbl" style="font-size:11px">開催<br>目的</td><td>${uInput("purpose",u.purpose)}</td>
