@@ -356,10 +356,15 @@ details.howto li{margin:4px 0}
 #invoiceSheet .inv-totals .inv-tax-label{text-align:center}
 #invoiceSheet .inv-totals .inv-money{text-align:right}
 #invoiceSheet .inv-totals .inv-grand td{border-top:3px double #111}
-#invoiceSheet .inv-notes{font-size:12.5px;line-height:1.65;margin-top:12px}
+#invoiceSheet .inv-footer{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:12px}
+#invoiceSheet .inv-notes{font-size:12.5px;line-height:1.65;margin:0;flex:1 1 auto}
+#invoiceSheet .inv-tantou{flex:0 0 74px;width:74px;height:74px;border:1.5px solid #111;color:#111;background:#fff;
+ display:flex;flex-direction:column;align-items:center;box-sizing:border-box}
+#invoiceSheet .inv-tantou .tantou-label{font-size:12px;font-weight:800;letter-spacing:.18em;text-indent:.18em;
+ line-height:1.5;padding-top:3px}
 /* 請求書の印鑑（送付済／入金確認済）：大きな丸印。印刷にも出る */
 #invoiceSheet .inv-paper{position:relative}
-.inv-stamps{position:absolute;right:104px;bottom:46px;display:flex;gap:10px;z-index:5;pointer-events:none}
+.inv-stamps{position:absolute;right:104px;bottom:100px;display:flex;gap:10px;z-index:5;pointer-events:none}
 .inv-stamp{width:124px;height:124px;border:5px solid #c62828;border-radius:50%;color:#c62828;
  display:block;padding-top:30px;text-align:center;
  background:rgba(255,255,255,.62);transform:rotate(-9deg);mix-blend-mode:multiply;
@@ -643,7 +648,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
 @page{size:A3 landscape;margin:4mm}
 @page month{size:A3 landscape;margin:4mm}
 @page ukesho{size:A4 portrait;margin:5mm}
-@page seat{size:A4 landscape;margin:5mm}
+@page seat{size:A4 landscape;margin:3mm}
 @page invoice{size:A4 portrait;margin:7mm 8mm}
 @page day{size:A4 portrait;margin:4mm}
 @media print{
@@ -736,13 +741,13 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #invoiceSheet .inv-bank{font-size:12px;line-height:1.9;padding-top:8px}
  #invoiceSheet .inv-notes{font-size:12px;margin-top:10px}
  /* 席配置：受書の2枚目・A4横1枚・白黒 */
- #seatSection{page:seat;break-before:page;break-inside:avoid;border:none;padding:0;margin:0 auto;width:100%;max-width:287mm;box-sizing:border-box;overflow:visible}
+ #seatSection{page:seat;break-before:page;break-inside:avoid;border:none;padding:0;margin:0 auto;width:291mm;max-width:291mm;height:203mm;box-sizing:border-box;overflow:visible;display:flex;flex-direction:column}
  #seatSection h3{font-size:19px}
  #seatSection .seat-total{font-size:15px;overflow-wrap:anywhere}
  #seatSection .seat-head{flex-wrap:wrap;gap:2px 12px}
  #seatSection .seat-legend{white-space:normal}
- #seatCanvasWrap{border:1.5px solid #000;overflow:visible;max-height:none;box-sizing:border-box;width:100%}
- #seatCanvasWrap svg{display:block;width:100%!important;height:auto!important;max-height:174mm}
+ #seatCanvasWrap{border:1.5px solid #000;overflow:hidden;max-height:none;box-sizing:border-box;width:100%;flex:1 1 auto;min-height:0}
+ #seatCanvasWrap svg{display:block;width:100%!important;height:100%!important;max-height:none}
  #seatCanvasWrap .seat-table.sel .tbl{stroke:#000;stroke-width:3.5}
  #seatCanvasWrap .seat-fixture.sel .fix-hit{stroke:#000}
  #seatCanvasWrap .seat-fixture.sel .fixed-box{stroke:#000}
@@ -826,17 +831,22 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #invoiceSheet .inv-lines.compact td{min-height:18px;font-size:11px}
  #invoiceSheet .inv-amount{white-space:nowrap}
  #invoiceSheet .inv-bank{font-size:11.5px;line-height:1.65;padding-top:6px;overflow-wrap:anywhere}
- #invoiceSheet .inv-notes{font-size:11.5px;margin-top:7px;line-height:1.5;overflow-wrap:anywhere}
- .inv-stamps{right:28mm;bottom:34px;gap:8px}
+ #invoiceSheet .inv-footer{margin-top:6px;gap:10px}
+ #invoiceSheet .inv-notes{font-size:11.5px;line-height:1.5;overflow-wrap:anywhere}
+ #invoiceSheet .inv-tantou{flex-basis:17mm;width:17mm;height:17mm;border:1.2px solid #000}
+ #invoiceSheet .inv-tantou .tantou-label{font-size:10.5px}
+ .inv-stamps{right:24mm;bottom:27mm;gap:8px}
  .inv-stamp{width:32mm;height:32mm;padding-top:8mm;border-width:4.5px;color:#7a1010;border-color:#7a1010;
   background:rgba(255,255,255,.55)}
  .inv-stamp .st-label{font-size:13.5px}
  .inv-stamp .st-date{font-size:11.5px;white-space:nowrap;border-color:#7a1010}
  /* 席配置 A4横：見出しを詰め、図全体が切れずに1枚へ収まる幅にする */
- #seatSection{width:100%;max-width:287mm}
- #seatSection h3{font-size:17px}
- #seatSection .seat-total{font-size:13.5px}
- #seatCanvasWrap svg{max-height:174mm}
+ #seatSection{width:291mm;max-width:291mm;height:203mm}
+ #seatSection .seat-head{margin:0 0 1mm;flex-wrap:nowrap;gap:2px 10px}
+ #seatSection h3{font-size:16px;white-space:nowrap}
+ #seatSection .seat-total{font-size:13px;white-space:nowrap}
+ #seatCanvasWrap{flex:1 1 auto;min-height:0}
+ #seatCanvasWrap svg{width:100%!important;height:100%!important;max-height:none}
 }
 
 /* ===== 携帯仕様：受書・請求書・席配置を画面幅に収める（画面のみ。PC・印刷は不変） ===== */
@@ -2615,6 +2625,7 @@ function buildPrintHtml(kind){
   }
   clone.querySelectorAll(".day-toolbar button,.day-toolbar input").forEach(el=>el.remove());
   preparePrintMirrors(clone);
+  if(typeof applySeatPrintViewBox==="function")applySeatPrintViewBox(clone);
   const css=document.querySelector("style").textContent;
   return "<!DOCTYPE html>\n<html lang=\"ja\"><head><meta charset=\"UTF-8\">"+
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"+
@@ -3370,8 +3381,11 @@ function renderInvoice(popStamp){
         <tr class="inv-grand"><td colspan="2" style="text-align:center">合　　　計</td><td class="inv-money" id="invGrand">${invoiceMoney(c.total)}</td></tr>
       </table>
     </div>
-    <div class="inv-notes">※振込手数料は、貴社にてご負担お願い致します。<br>
-    ※銀行振込の領収書、振込金、受取書を領収書に代えさせて頂きます。</div>
+    <div class="inv-footer">
+      <div class="inv-notes">※振込手数料は、貴社にてご負担お願い致します。<br>
+      ※銀行振込の領収書、振込金、受取書を領収書に代えさせて頂きます。</div>
+      <div class="inv-tantou" aria-label="担当印"><span class="tantou-label">担当印</span></div>
+    </div>
     ${invoiceStampHtml(inv,popStamp)}
     </div></div>`;
 }
@@ -3751,9 +3765,49 @@ function seatTotalHtml(){
   }
   return `席配置 合計 ${tot}名（大人${s.adult}・子供${s.child}）／ 予約 ${seatHeadcount==null?"―":seatHeadcount}名 ${diff} <span class="seat-legend">●大人　◎子供</span>`;
 }
+/* 印刷用表示範囲：卓・●◎・グレー要素・ホール外枠の実範囲＋最小の余白だけに絞り、
+   A4横の紙いっぱいにぴったり収める（画面のズーム・表示範囲とは切り離す） */
+function seatPrintViewBox(){
+  let minX=15,minY=25,maxX=1185,maxY=500; /* ホール外枠 */
+  const grow=(cx,cy,r)=>{minX=Math.min(minX,cx-r);minY=Math.min(minY,cy-r);
+    maxX=Math.max(maxX,cx+r);maxY=Math.max(maxY,cy+r)};
+  (seatState.fixtures||[]).forEach(f=>{
+    /* 回転した四角の実際の広がり（対角線で水増ししない） */
+    const a=(f.rot||0)*Math.PI/180, c=Math.abs(Math.cos(a)), sn=Math.abs(Math.sin(a));
+    const ex=(f.w*c+f.h*sn)/2*(f.scale||1), ey=(f.w*sn+f.h*c)/2*(f.scale||1);
+    minX=Math.min(minX,f.x*12-ex); maxX=Math.max(maxX,f.x*12+ex);
+    minY=Math.min(minY,f.y*6.4-ey); maxY=Math.max(maxY,f.y*6.4+ey);
+  });
+  seatState.tables.forEach(t=>{
+    const total=(t.n||0)+(t.nc||0);
+    let r;
+    if(t.shape==="rect"){
+      const g=Math.max(1,total*20/424);
+      r=Math.hypot(64*g,42*g)+12;
+    }else{
+      r=Math.max(54,total*3.2)+12;
+    }
+    grow(t.x*12,t.y*6.4,r*(t.scale||1));
+  });
+  const pad=8;
+  minX-=pad;minY-=pad;maxX+=pad;maxY+=pad;
+  return [minX,minY,maxX-minX,maxY-minY].map(v=>Math.round(v*10)/10).join(" ");
+}
+function applySeatPrintViewBox(root){
+  const svg=(root||document).querySelector("#seatSvg");
+  if(svg&&svg.dataset.printViewBox)svg.setAttribute("viewBox",svg.dataset.printViewBox);
+}
+function restoreSeatViewBox(){
+  const svg=document.querySelector("#seatSvg");
+  if(svg)svg.setAttribute("viewBox",`${SEAT_VIEW.x} ${SEAT_VIEW.y} ${SEAT_VIEW.w} ${SEAT_VIEW.h}`);
+}
+if(!window.__seatPrintHook){window.__seatPrintHook=true;
+  window.addEventListener("beforeprint",()=>{try{applySeatPrintViewBox(document)}catch(e){}});
+  window.addEventListener("afterprint",()=>{try{restoreSeatViewBox()}catch(e){}});
+}
 function renderSeatCanvas(){
   const wrap=$("seatCanvasWrap"); if(!wrap||!seatState)return;
-  wrap.innerHTML=`<svg id="seatSvg" viewBox="${SEAT_VIEW.x} ${SEAT_VIEW.y} ${SEAT_VIEW.w} ${SEAT_VIEW.h}" preserveAspectRatio="xMidYMid meet" style="width:${Math.round(seatZoom*100)}%" role="img" aria-label="席配置図">${seatFixedSvg()}${(seatState.fixtures||[]).map(seatFixtureSvg).join("")}${seatState.tables.map(seatTableSvg).join("")}</svg>`;
+  wrap.innerHTML=`<svg id="seatSvg" viewBox="${SEAT_VIEW.x} ${SEAT_VIEW.y} ${SEAT_VIEW.w} ${SEAT_VIEW.h}" data-print-view-box="${seatPrintViewBox()}" preserveAspectRatio="xMidYMid meet" style="width:${Math.round(seatZoom*100)}%" role="img" aria-label="席配置図">${seatFixedSvg()}${(seatState.fixtures||[]).map(seatFixtureSvg).join("")}${seatState.tables.map(seatTableSvg).join("")}</svg>`;
   const tot=$("seatTotal"); if(tot)tot.innerHTML=seatTotalHtml();
   const zv=$("seatZoomVal"); if(zv)zv.textContent=Math.round(seatZoom*100)+"%";
   attachSeatDrag();
