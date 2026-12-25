@@ -42,6 +42,7 @@ header h1{font-size:21px;margin:0;letter-spacing:.08em;white-space:nowrap}
 @media(max-width:768px){#loginView>.login-gogogo{font-size:17px;top:26px}.login-catch{margin-bottom:2px}}
 @media(prefers-reduced-motion:reduce){.login-logo,.login-catch{transform:none}}
 header .mode{font-size:12px;color:#555;font-weight:700}
+header .app-version{font-size:11px;color:#8a94a3;font-weight:600}
 header #userLabel{font-size:12px}
 nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:6px 16px 0;background:#fff}
 button{font:inherit;padding:7px 16px;border:1px solid #c3ccd8;background:#fff;border-radius:8px;cursor:pointer;font-weight:600;color:#2b3440}
@@ -189,6 +190,7 @@ legend{font-weight:700;font-size:16px;padding:0 8px}
 .unit-wrap{display:flex;align-items:center;gap:6px;margin-top:3px}
 .unit-wrap input{flex:1;min-width:110px;margin-top:0}
 .unit{font-weight:700;color:#41536a;flex:none}
+.headcount-field{display:block}
 #headcountApplyBtn{display:block;width:100%;min-height:48px;margin-top:8px;padding:10px 14px;font-size:15px;font-weight:800;background:#fff8e1;border:2px solid #c9a227;color:#5a4300;border-radius:10px}
 #headcountApplyBtn:hover{background:#ffecb3}
 label.field-err input,label.field-err select{border-color:#c00;background:#fdf2f2}
@@ -1581,7 +1583,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <div id="cancelStampFx" aria-hidden="true"><div class="fx-dodon">ドドンッ！</div><div class="fx-stamp"><span class="fx-main">キャンセル</span><span class="fx-sub"></span></div></div>
 <header><div class="aikana-logo" role="img" aria-label="愛かな"></div>
 <div class="brand-text"><h1>レストラン予約台帳</h1>
-<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span></div></div>
+<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/26</span></div></div>
 <div class="top-sadies noprint" aria-hidden="true"><span class="top-sady orange"></span><span class="top-sady pink"></span></div><span style="flex:1"></span><button id="logoutBtn" class="small hidden">ログアウト</button></header>
 <div id="sadyFight" class="noprint" aria-hidden="true"><span class="fight-char fight-orange"></span><span class="fight-char fight-nika"></span><span class="fight-char fight-pink"></span><span class="fight-impact">✦</span><span class="fight-impact second">✦</span><span class="fight-rhythm">ドンドットット♪</span></div>
 
@@ -1722,7 +1724,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <p class="group-note">何の集まりで、何名か</p>
 <div class="grid">
 <label>予約名称（催名）<span class="req">必須</span><input id="f_name" required placeholder="例：○○会 懇親会"></label>
-<label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span><button type="button" id="headcountApplyBtn">翌日以降の増減</button><span class="hint">連日・同名の翌日以降にも、この人数を合わせます（前日以前は変更しません）</span></label>
+<div class="headcount-field"><label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label><button type="button" id="headcountApplyBtn">翌日以降の増減</button><span class="hint">連日・同名の翌日以降にも、この人数を合わせます（前日以前は変更しません）</span></div>
 <label>内容<input id="f_content" placeholder="例：郷土料理コース"><span class="hint">コース名など、ひとことで</span></label>
 </div>
 </section>
@@ -2977,21 +2979,56 @@ function adjustLinkedHeadcountFields(rec,oldCount,newCount,forceBanquet){
     if(v!=null&&oldCount!=null&&v===oldCount&&v!==newCount)setCascadeCount(u,key,newCount);
   }
 }
-function headcountApplyTargets(base,newCount){
-  /* 翌日から1日ずつ、連日で続く同名（予約名称完全一致）・取消でない予約を集める。
-     連日が途切れたら、それより先の同名には反映しない。前日以前は対象にしない。
-     すでに同じ人数の日は変更不要なので除く（連日の判定自体は続ける）。 */
-  if(!base||base.status==="cancelled"||newCount==null)return[];
-  const targets=[];
-  for(let i=1;i<=366;i++){
-    const ds=addDays(base.date,i);
-    const sameDay=reservations.filter(x=>x.id!==base.id&&x.status!=="cancelled"&&x.date===ds&&x.name===base.name);
-    if(!sameDay.length)break;
-    for(const x of sameDay){
-      if(cascadeCountValue(x.headcount)!==newCount)targets.push(x);
-    }
+function normalizeResName(name){
+  /* 同名判定用：全角半角・空白（前後・途中・全角スペース）の違いを吸収する */
+  return String(name??"").normalize("NFKC").replace(/\s+/g,"");
+}
+function periodGroupOf(r){
+  return (r&&r.ukesho&&r.ukesho._period_group)||"";
+}
+function isSameHeadcountGroup(base,x){
+  /* 期間予約の連携IDが同じなら対象。なければ予約名称の正規化一致で判定する */
+  const g=periodGroupOf(base);
+  if(g&&periodGroupOf(x)===g)return true;
+  const n=normalizeResName(base&&base.name);
+  return !!n&&normalizeResName(x&&x.name)===n;
+}
+function headcountApplyAnalysis(base,newCount){
+  /* 翌日から1日ずつ、連日で続く同名・取消でない予約を集める。
+     連日が途切れたら、それより先の同名には反映しない（理由表示用に later へ残す）。
+     前日以前は対象にしない。すでに同じ人数の日は変更不要なので targets から除く。 */
+  const empty={targets:[],consecutive:[],later:[]};
+  if(!base||base.status==="cancelled"||newCount==null)return empty;
+  const future=reservations.filter(x=>x.id!==base.id&&x.status!=="cancelled"&&x.date>base.date&&isSameHeadcountGroup(base,x))
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  const consecutive=[],targets=[];
+  let expected=addDays(base.date,1);
+  for(const x of future){
+    if(x.date===expected){consecutive.push(x);expected=addDays(x.date,1);}
+    else if(x.date<expected){consecutive.push(x);} /* 同じ日に複数件ある場合 */
+    else break;
   }
-  return targets;
+  const consecIds=new Set(consecutive.map(x=>x.id));
+  for(const x of consecutive){
+    if(cascadeCountValue(x.headcount)!==newCount)targets.push(x);
+  }
+  return{targets,consecutive,later:future.filter(x=>!consecIds.has(x.id))};
+}
+function headcountApplyTargets(base,newCount){
+  return headcountApplyAnalysis(base,newCount).targets;
+}
+function headcountNoTargetMessage(base,newCount,analysis){
+  const md=ds=>{const[,m,d]=ds.split("-").map(Number);return `${m}月${d}日`};
+  if(analysis.consecutive.length){
+    const dates=[...new Set(analysis.consecutive.map(x=>md(x.date)))].join("・");
+    let msg=`翌日以降の連日・同名${analysis.consecutive.length}件（${dates}）は、すでに${newCount}名のため変更はありませんでした。`;
+    if(analysis.later.length)msg+=`\n${md(analysis.later[0].date)}にも同名がありますが、連日が途切れているため対象外です。`;
+    return msg;
+  }
+  if(analysis.later.length){
+    return `${md(analysis.later[0].date)}に同名（${base.name}）がありますが、連日ではないため対象外です。\n（翌日${md(addDays(base.date,1))}に同名の予約がありません）`;
+  }
+  return `翌日以降に同名（${base.name}）の予約はありませんでした。\n（取消済みの予約は対象外です）`;
 }
 async function applyHeadcountToTargets(targets,newCount){
   const updated=[];
@@ -3033,7 +3070,7 @@ async function onHeadcountApply(){
     const base=id?reservations.find(x=>x.id===id):null;
     if(!base){alert("新規予約は、先に「保存」してから使ってください。");return}
     if(base.status==="cancelled"){alert("取消済みの予約では使えません。");return}
-    if($("f_name").value.trim()!==base.name||$("f_date").value!==base.date){
+    if(normalizeResName($("f_name").value)!==normalizeResName(base.name)||$("f_date").value!==base.date){
       alert("予約名称・日付を変更した場合は、先に「保存」してから押してください。");return;
     }
     checkResRequired();
@@ -3042,9 +3079,10 @@ async function onHeadcountApply(){
     catch(e){ markFieldErr("f_headcount",true); $("f_headcount").focus(); throw e; }
     const newCount=cascadeCountValue(rec.headcount);
     if(newCount==null||newCount<=0){markFieldErr("f_headcount",true);$("f_headcount").focus();throw new Error("人数を入力してから押してください。")}
-    const targets=headcountApplyTargets(base,newCount);
+    const analysis=headcountApplyAnalysis(base,newCount);
+    const targets=analysis.targets;
     if(!targets.length){
-      alert(`翌日以降に連日で続く同名（${base.name}）の予約で、${newCount}名に合わせる対象はありませんでした。\n（連日でない同名・取消済み・すでに同じ人数の日は対象外です）`);
+      alert(headcountNoTargetMessage(base,newCount,analysis));
       return;
     }
     const dates=targets.map(x=>shortDate(x.date)).join("・");
