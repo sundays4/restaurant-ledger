@@ -2948,7 +2948,82 @@ function collectForm(){
     status:curStatus, ukesho
   };
 }
+/* ---------- 連日・同名予約の人数連動 ----------
+   ある日の人数を減らしたら、翌日以降に連日で続く同名予約の人数も
+   同じ人数まで下げる。前日以前は絶対に変更せず、増員時は連動しない。
+   すでに新しい人数以下の日はそのまま（連日の判定自体は続ける）。 */
+let lastHeadcountCascadeMessage="";
+function cascadeCountValue(v){
+  if(v==null||String(v).trim()==="")return null;
+  const n=Number(v);
+  return Number.isFinite(n)?n:null;
+}
+function setCascadeCount(ukesho,key,newCount){
+  ukesho[key]=typeof ukesho[key]==="number"?newCount:String(newCount);
+}
+function adjustLinkedHeadcountFields(rec,oldCount,newCount){
+  /* 予約人数と食い違わないよう、受書の人数系項目も下げる。
+     宴会人数は新しい人数を上限とし、予算料理／飲み放題の大人人数と
+     弁当個数は「元の予約人数と同数＝全員分」とみなせる場合だけ下げる。
+     大人・子供の内訳が不明な項目や請求書明細・席配置は勝手に書き換えない。 */
+  if(!rec.ukesho||typeof rec.ukesho!=="object")rec.ukesho={};
+  const u=rec.ukesho;
+  const banquet=cascadeCountValue(u.banquet_count);
+  if(banquet!=null&&banquet>newCount)setCascadeCount(u,"banquet_count",newCount);
+  for(const key of["food_count","drink_count","bento_count"]){
+    const v=cascadeCountValue(u[key]);
+    if(v!=null&&v===oldCount&&v>newCount)setCascadeCount(u,key,newCount);
+  }
+}
+function headcountCascadeTargets(rec,prev){
+  if(!prev||prev.status==="cancelled"||rec.status==="cancelled")return[];
+  if(rec.date!==prev.date||rec.name!==prev.name)return[];
+  const oldCount=cascadeCountValue(prev.headcount), newCount=cascadeCountValue(rec.headcount);
+  if(oldCount==null||newCount==null||newCount>=oldCount)return[];
+  const targets=[];
+  for(let i=1;i<=366;i++){
+    const ds=addDays(rec.date,i);
+    const sameDay=reservations.filter(x=>x.id!==rec.id&&x.status!=="cancelled"&&x.date===ds&&x.name===rec.name);
+    if(!sameDay.length)break; /* 連日が途切れたら、それより先の同名には連動しない */
+    for(const x of sameDay){
+      const c=cascadeCountValue(x.headcount);
+      if(c!=null&&c>newCount)targets.push(x);
+    }
+  }
+  return targets;
+}
+async function applyHeadcountCascade(rec,prev){
+  const targets=headcountCascadeTargets(rec,prev);
+  if(!targets.length)return{updated:[],failed:0};
+  const newCount=cascadeCountValue(rec.headcount);
+  const updated=[];
+  let failed=0;
+  for(const target of targets){
+    try{
+      const next=JSON.parse(JSON.stringify(target));
+      const oldTargetCount=cascadeCountValue(target.headcount);
+      next.headcount=newCount;
+      adjustLinkedHeadcountFields(next,oldTargetCount,newCount);
+      next.version=(target.version||0)+1;
+      next.updated_at=new Date().toISOString();
+      const res=await saveReservation(next,false,target.version);
+      if(res.conflict)failed++;
+      else updated.push(next);
+    }catch(e){
+      console.warn(e);
+      failed++;
+    }
+  }
+  return{updated,failed};
+}
 async function persist(rec,isNew,expectedVersion,actionLabel){
+  lastHeadcountCascadeMessage="";
+  const prev=isNew?null:reservations.find(x=>x.id===rec.id);
+  const prevCount=prev?cascadeCountValue(prev.headcount):null;
+  const newCount=cascadeCountValue(rec.headcount);
+  if(prev&&prev.status!=="cancelled"&&rec.status!=="cancelled"&&prevCount!=null&&newCount!=null&&newCount<prevCount){
+    adjustLinkedHeadcountFields(rec,prevCount,newCount);
+  }
   rec.version=isNew?1:expectedVersion+1;
   rec.updated_at=new Date().toISOString();
   if(isNew)rec.created_at=rec.updated_at;
@@ -2959,8 +3034,19 @@ async function persist(rec,isNew,expectedVersion,actionLabel){
     if(res.latest)openRes(res.latest.id);
     return false;
   }
+  const cascade=await applyHeadcountCascade(rec,prev);
+  if(cascade.updated.length||cascade.failed){
+    lastHeadcountCascadeMessage=cascade.updated.length
+      ?`翌日以降${cascade.updated.length}件の人数も${newCount}名に合わせました`
+      :"";
+    if(cascade.failed)lastHeadcountCascadeMessage+=(lastHeadcountCascadeMessage?"。":"")+`翌日以降${cascade.failed}件は他の変更と競合したため合わせられませんでした`;
+  }
   const who=(rec.ukesho&&rec.ukesho.final_checker)||rec.receiver||"";
   await addHistory(actionLabel,`${actionLabel}：${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}${rec.headcount?" "+rec.headcount+"名":""}${who?"（受付："+who+"）":""}`,rec.id);
+  if(cascade.updated.length){
+    const dates=cascade.updated.map(x=>shortDate(x.date)).join("・");
+    await addHistory("人数連動",`人数連動：${rec.name} ${dates}の人数を${newCount}名に合わせました（${fmtDate(rec.date)}の人数減少に連動。前日以前は変更なし）`,rec.id);
+  }
   await loadAll();
   return true;
 }
@@ -3031,7 +3117,7 @@ async function onResSave(){
     const ok=await persist(rec,isNew,parseInt($("f_version").value||"0",10),isNew?"予約追加":"予約変更");
     if(ok){
       busy.ok("保存したッ！");
-      showToast("保存したッ！");
+      showToast(lastHeadcountCascadeMessage?`保存したッ！ ${lastHeadcountCascadeMessage}`:"保存したッ！");
       /* 演出はダイアログを閉じてから出す（最前面レイヤーに隠れないように） */
       setTimeout(()=>{$("resDialog").close();showSaveFx(isNew)},450);
     }else{
@@ -4155,7 +4241,7 @@ async function saveUkesho(){
       setUkeshoDirty(false);
       renderUkesho();
       busy.ok("保存したッ！");
-      showToast("受書の記入内容を保存したッ！");
+      showToast(lastHeadcountCascadeMessage?`受書の記入内容を保存したッ！ ${lastHeadcountCascadeMessage}`:"受書の記入内容を保存したッ！");
     }else{
       busy.fail();
       showToast("保存できませんでした：他の人が先に変更しています",true);
