@@ -193,6 +193,19 @@ legend{font-weight:700;font-size:16px;padding:0 8px}
 .headcount-field{display:block}
 #headcountApplyBtn{display:block;width:100%;min-height:48px;margin-top:8px;padding:10px 14px;font-size:15px;font-weight:800;background:#fff8e1;border:2px solid #c9a227;color:#5a4300;border-radius:10px}
 #headcountApplyBtn:hover{background:#ffecb3}
+#headcountPanel{margin-top:10px;border:2px solid #c9a227;background:#fffdf4;border-radius:12px;padding:12px}
+#headcountPanel h4{margin:0 0 6px;font-size:15px;color:#5a4300}
+#headcountPanel .hc-msg{margin:4px 0;font-size:14px;font-weight:700;line-height:1.6;white-space:pre-line}
+#headcountPanel .hc-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#headcountPanel .hc-tools button,#headcountPanel .hc-close{min-height:44px;padding:8px 14px;font-size:14px;font-weight:800;border-radius:9px;border:1.5px solid #8a6d1a;background:#fff;color:#5a4300}
+#headcountPanel .hc-row{display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid #e5d9ae;font-size:15px;cursor:pointer}
+#headcountPanel .hc-row input[type=checkbox]{width:28px;height:28px;flex:none;accent-color:#b8860b}
+#headcountPanel .hc-row .hc-main{flex:1;line-height:1.45}
+#headcountPanel .hc-row .hc-change{font-weight:900;white-space:nowrap}
+#headcountPanel .hc-row.hc-same{opacity:.55;cursor:default}
+#headcountPanel .hc-apply{display:block;width:100%;min-height:52px;margin-top:10px;padding:12px;font-size:16px;font-weight:900;border-radius:10px;border:2px solid #8a6d1a;background:#ffecb3;color:#5a4300}
+#headcountPanel .hc-apply:disabled{opacity:.45}
+#headcountPanel .hc-result{margin-top:10px;font-size:14px;font-weight:800;line-height:1.6;white-space:pre-line}
 label.field-err input,label.field-err select{border-color:#c00;background:#fdf2f2}
 details.ukesho-details{border:1px solid #d7dee8;border-radius:12px;margin:14px 0;padding:6px 16px 14px;background:#fbfcfe}
 details.ukesho-details>summary{font-size:15px;font-weight:700;color:#1f3a5f;cursor:pointer;padding:8px 0;list-style-position:outside}
@@ -1583,7 +1596,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <div id="cancelStampFx" aria-hidden="true"><div class="fx-dodon">ドドンッ！</div><div class="fx-stamp"><span class="fx-main">キャンセル</span><span class="fx-sub"></span></div></div>
 <header><div class="aikana-logo" role="img" aria-label="愛かな"></div>
 <div class="brand-text"><h1>レストラン予約台帳</h1>
-<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/26</span></div></div>
+<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/26 03:17</span></div></div>
 <div class="top-sadies noprint" aria-hidden="true"><span class="top-sady orange"></span><span class="top-sady pink"></span></div><span style="flex:1"></span><button id="logoutBtn" class="small hidden">ログアウト</button></header>
 <div id="sadyFight" class="noprint" aria-hidden="true"><span class="fight-char fight-orange"></span><span class="fight-char fight-nika"></span><span class="fight-char fight-pink"></span><span class="fight-impact">✦</span><span class="fight-impact second">✦</span><span class="fight-rhythm">ドンドットット♪</span></div>
 
@@ -1724,7 +1737,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <p class="group-note">何の集まりで、何名か</p>
 <div class="grid">
 <label>予約名称（催名）<span class="req">必須</span><input id="f_name" required placeholder="例：○○会 懇親会"></label>
-<div class="headcount-field"><label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label><button type="button" id="headcountApplyBtn">翌日以降の増減</button><span class="hint">連日・同名の翌日以降にも、この人数を合わせます（前日以前は変更しません）</span></div>
+<div class="headcount-field"><label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label><button type="button" id="headcountApplyBtn">翌日以降の増減</button><span class="hint">押すと翌日以降の連日・同名予約の一覧が開き、反映する日を選べます（前日以前は変更しません）</span><div id="headcountPanel" class="hidden" aria-live="polite"></div></div>
 <label>内容<input id="f_content" placeholder="例：郷土料理コース"><span class="hint">コース名など、ひとことで</span></label>
 </div>
 </section>
@@ -2895,6 +2908,7 @@ function openRes(id,slot,venue){
   for(const[bid,label]of[["resSave","保存"],["resCancelBtn","この予約を取消"],["resRestoreBtn","取消を取り消す"],["headcountApplyBtn","翌日以降の増減"]]){
     const b=$(bid); b.disabled=false; b.classList.remove("saving","saved-ok"); b.textContent=label;
   }
+  {const hp=$("headcountPanel"); if(hp){hp.classList.add("hidden");hp.innerHTML=""} try{hcPanelState=null}catch(e){}}
   /* 取消欄は新規・通常・取消済みのどれでも表示し、入力・確認できる */
   {
     const ci=r?cancelInfo(r):{date:"",time:"",by:"",who:"",reason:""};
@@ -3060,56 +3074,136 @@ function checkResRequired(){
     throw new Error("必須項目が未入力です："+missing.map(m=>m[1]).join("、"));
   }
 }
-async function onHeadcountApply(){
+let hcPanelState=null;
+function hcShowPanel(html){
+  const panel=$("headcountPanel");
+  panel.innerHTML=html;
+  panel.classList.remove("hidden");
+  /* ボタンのすぐ下に必ず見える形で出す（画面外のエラー表示で無反応に見えるのを防ぐ） */
+  setTimeout(()=>{try{panel.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}},30);
+  return panel;
+}
+function hcPanelMessage(title,msg){
+  hcPanelState=null;
+  const panel=hcShowPanel(`<h4>${esc(title)}</h4><p class="hc-msg">${esc(msg)}</p><div class="hc-tools"><button type="button" class="hc-close" data-hc-close="1">閉じる</button></div>`);
+  panel.querySelector("[data-hc-close]").addEventListener("click",()=>panel.classList.add("hidden"));
+}
+function hcUpdateApplyBtn(){
+  const panel=$("headcountPanel");
+  const boxes=[...panel.querySelectorAll("input[data-hc-target]:not(:disabled)")];
+  const n=boxes.filter(b=>b.checked).length;
+  const btn=panel.querySelector("[data-hc-apply]");
+  if(btn){btn.disabled=n===0;btn.textContent=n?`チェックした${n}件に反映`:"反映する日を選んでください";}
+}
+function onHeadcountApply(ev){
+  if(ev){ev.preventDefault();ev.stopPropagation();}
   const btn=$("headcountApplyBtn");
-  if(!btn||btn.disabled)return;
+  if(btn)btn.disabled=false; /* disabled残りで無反応にしない */
   $("resErr").textContent="";
-  let busy=null;
   try{
     const id=$("f_id").value;
     const base=id?reservations.find(x=>x.id===id):null;
-    if(!base){alert("新規予約は、先に「保存」してから使ってください。");return}
-    if(base.status==="cancelled"){alert("取消済みの予約では使えません。");return}
+    if(!base){hcPanelMessage("翌日以降の増減","新規予約です。先に「保存」してから、このボタンを押してください。");return}
+    if(base.status==="cancelled"){hcPanelMessage("翌日以降の増減","取消済みの予約では使えません。");return}
     if(normalizeResName($("f_name").value)!==normalizeResName(base.name)||$("f_date").value!==base.date){
-      alert("予約名称・日付を変更した場合は、先に「保存」してから押してください。");return;
+      hcPanelMessage("翌日以降の増減","予約名称・日付を変更しています。先に「保存」してから、もう一度押してください。");return;
     }
-    checkResRequired();
-    let rec;
-    try{ rec=collectForm(); markFieldErr("f_headcount",false); }
-    catch(e){ markFieldErr("f_headcount",true); $("f_headcount").focus(); throw e; }
-    const newCount=cascadeCountValue(rec.headcount);
-    if(newCount==null||newCount<=0){markFieldErr("f_headcount",true);$("f_headcount").focus();throw new Error("人数を入力してから押してください。")}
-    const analysis=headcountApplyAnalysis(base,newCount);
-    const targets=analysis.targets;
-    if(!targets.length){
-      alert(headcountNoTargetMessage(base,newCount,analysis));
+    /* 必須不足もパネル内に出す（フォーム下部のエラーだけだと画面外で無反応に見える） */
+    const required=[["f_date","日付"],["f_slot","昼／夜"],["f_venue","会場"],["f_name","予約名称（催名）"],["f_headcount","人数（合計のみ）"],["f_booker","予約者"],["f_contact","連絡先"],["f_received_date","受付日"],["f_final_received_date","最終受付日"],["f_receiver","受付（担当）"]];
+    const missing=required.filter(([fid])=>!String($(fid).value??"").trim());
+    required.forEach(([fid])=>markFieldErr(fid,missing.some(m=>m[0]===fid)));
+    if(missing.length){
+      hcPanelMessage("翌日以降の増減","必須項目が未入力です："+missing.map(m=>m[1]).join("、")+"\n入力してから、もう一度押してください。");
       return;
     }
-    const dates=targets.map(x=>shortDate(x.date)).join("・");
-    if(!confirm(`翌日以降の連日・同名${targets.length}件（${dates}）を${newCount}名に合わせますか？\n前日以前は変更しません。\nこの予約（${fmtDate(base.date)}）も現在の入力内容で保存します。`))return;
-    /* 昼／夜を変えて予約STOP・貸切の枠へ移す場合は通常保存と同じく止める */
+    let rec;
+    try{ rec=collectForm(); markFieldErr("f_headcount",false); }
+    catch(e){ markFieldErr("f_headcount",true); hcPanelMessage("翌日以降の増減",e.message||String(e)); return; }
+    const newCount=cascadeCountValue(rec.headcount);
+    if(newCount==null||newCount<=0){
+      markFieldErr("f_headcount",true);
+      hcPanelMessage("翌日以降の増減","人数を入力してから押してください。");
+      return;
+    }
+    const analysis=headcountApplyAnalysis(base,newCount);
+    if(!analysis.consecutive.length){
+      hcPanelMessage("翌日以降の増減",headcountNoTargetMessage(base,newCount,analysis));
+      return;
+    }
+    hcPanelState={baseId:base.id,newCount};
+    const rows=analysis.consecutive.map(x=>{
+      const cur=cascadeCountValue(x.headcount);
+      const same=cur===newCount;
+      return `<label class="hc-row${same?" hc-same":""}"><input type="checkbox" data-hc-target="${esc(x.id)}" ${same?"disabled":"checked"}><span class="hc-main"><b>${esc(fmtDate(x.date))}</b> ${x.slot==="lunch"?"昼":"夜"}・${esc(x.venue||"")}<br>${esc(x.name||"")}</span><span class="hc-change">${cur==null?"未入力":cur+"名"} → ${newCount}名${same?"<br>変更なし":""}</span></label>`;
+    }).join("");
+    let laterNote="";
+    if(analysis.later.length){
+      const md=ds=>{const[,m,d]=ds.split("-").map(Number);return `${m}月${d}日`};
+      laterNote=`<p class="hc-msg">${md(analysis.later[0].date)}にも同名がありますが、連日が途切れているため一覧には入れていません。</p>`;
+    }
+    const panel=hcShowPanel(
+      `<h4>翌日以降の増減（${esc(base.name)}）</h4>`+
+      `<p class="hc-msg">この予約（${esc(fmtDate(base.date))}）の人数 ${newCount}名 を、チェックした日に反映します。\n変えたくない日はチェックを外してください。前日以前は変更しません。\n反映すると、この予約も現在の入力内容で保存します。</p>`+
+      `<div class="hc-tools"><button type="button" data-hc-all="1">すべて選択</button><button type="button" data-hc-none="1">すべて解除</button><button type="button" class="hc-close" data-hc-close="1">閉じる</button></div>`+
+      rows+laterNote+
+      `<button type="button" class="hc-apply" data-hc-apply="1">反映</button><p class="hc-result" data-hc-result></p>`);
+    panel.querySelector("[data-hc-close]").addEventListener("click",()=>panel.classList.add("hidden"));
+    panel.querySelector("[data-hc-all]").addEventListener("click",()=>{
+      panel.querySelectorAll("input[data-hc-target]:not(:disabled)").forEach(b=>b.checked=true);hcUpdateApplyBtn();
+    });
+    panel.querySelector("[data-hc-none]").addEventListener("click",()=>{
+      panel.querySelectorAll("input[data-hc-target]:not(:disabled)").forEach(b=>b.checked=false);hcUpdateApplyBtn();
+    });
+    panel.querySelectorAll("input[data-hc-target]").forEach(b=>b.addEventListener("change",hcUpdateApplyBtn));
+    panel.querySelector("[data-hc-apply]").addEventListener("click",ev2=>{ev2.preventDefault();ev2.stopPropagation();applyHeadcountChecked();});
+    hcUpdateApplyBtn();
+  }catch(e){
+    console.error(e);
+    hcPanelMessage("翌日以降の増減","開けませんでした："+(e.message||e));
+  }
+}
+async function applyHeadcountChecked(){
+  const panel=$("headcountPanel");
+  const resultEl=panel.querySelector("[data-hc-result]");
+  const applyBtn=panel.querySelector("[data-hc-apply]");
+  try{
+    if(!hcPanelState)throw new Error("一覧を開き直してください。");
+    const base=reservations.find(x=>x.id===hcPanelState.baseId);
+    if(!base)throw new Error("元の予約が見つかりません。一覧を開き直してください。");
+    const newCount=hcPanelState.newCount;
+    const checkedIds=new Set([...panel.querySelectorAll("input[data-hc-target]:checked:not(:disabled)")].map(b=>b.dataset.hcTarget));
+    if(!checkedIds.size){resultEl.textContent="反映する日が選ばれていません。チェックを入れてください。";return}
+    /* 実行直前に再判定し、前日以前・連日外・取消済みが混ざらないようにする */
+    const analysis=headcountApplyAnalysis(base,newCount);
+    const targets=analysis.targets.filter(x=>checkedIds.has(x.id));
+    if(!targets.length){resultEl.textContent="反映できる対象がありませんでした。最新の内容で一覧を開き直してください。";return}
+    let rec;
+    try{ rec=collectForm(); }catch(e){ resultEl.textContent=e.message||String(e); return; }
+    if(cascadeCountValue(rec.headcount)!==newCount){
+      resultEl.textContent="人数が一覧を開いたときと変わっています。もう一度「翌日以降の増減」を押して開き直してください。";
+      return;
+    }
     const flag=flagFor(rec.date,rec.slot);
     if(flag&&rec.slot!==base.slot){
       const label=flag.type==="stop"?"予約STOP":"貸切";
       updateFlagNote();
-      throw new Error(`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「${label}」のため登録できません。昼／夜を変えてください。`);
+      resultEl.textContent=`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「${label}」のため登録できません。昼／夜を変えてください。`;
+      return;
     }
-    busy=btnBusy(btn,"合わせ中…");
-    /* この予約自身の受書人数系も新しい人数に合わせる */
+    if(applyBtn){applyBtn.disabled=true;applyBtn.textContent="反映中…";}
     adjustLinkedHeadcountFields(rec,cascadeCountValue(base.headcount),newCount,true);
     const ok=await persist(rec,false,parseInt($("f_version").value||"0",10),"予約変更");
     if(!ok){
-      busy.fail();
-      showToast("合わせられませんでした：他の人が先に変更しています",true);
+      resultEl.textContent="反映できませんでした：他の人が先に変更しています。最新の内容を確認してください。";
+      if(applyBtn)hcUpdateApplyBtn();
       return;
     }
     const result=await applyHeadcountToTargets(targets,newCount);
     if(result.updated.length){
       const udates=result.updated.map(x=>shortDate(x.date)).join("・");
-      await addHistory("人数増減",`人数増減：${base.name} 翌日以降${udates}の人数を${newCount}名に合わせました（${fmtDate(base.date)}の「翌日以降の増減」ボタン操作。前日以前は変更なし）`,base.id);
+      await addHistory("人数増減",`人数増減：${base.name} 翌日以降${udates}の人数を${newCount}名に合わせました（${fmtDate(base.date)}の「翌日以降の増減」でチェックした日のみ。前日以前は変更なし）`,base.id);
     }
     await loadAll();
-    /* フォームを保存後の状態に合わせる（このまま「保存」を押しても戻らないように） */
     const savedBase=reservations.find(x=>x.id===base.id);
     if(savedBase){
       $("f_version").value=savedBase.version;
@@ -3117,15 +3211,16 @@ async function onHeadcountApply(){
       const u=savedBase.ukesho||{};
       for(const[key,,type]of U_FIELDS){const el=$("u_"+key); if(!el)continue; if(type==="ari")el.checked=u[key]==="あり"; else el.value=u[key]??""}
     }
-    let msg=result.updated.length?`翌日以降${result.updated.length}件を${newCount}名に合わせました`:"翌日以降は合わせられませんでした";
-    if(result.failed)msg+=`。${result.failed}件は他の変更と競合したため合わせられませんでした`;
-    busy.ok("合わせました！");
-    showToast(msg,result.failed>0&&result.updated.length===0);
-    if(result.failed)alert(msg+"\n最新の内容を確認して、必要ならもう一度押してください。");
+    let msg=result.updated.length?`チェックした${result.updated.length}件を${newCount}名に反映しました。`:"反映できませんでした。";
+    if(result.failed)msg+=`\n${result.failed}件は他の変更と競合したため反映できませんでした。最新の内容を確認して、必要ならもう一度開いてください。`;
+    resultEl.textContent=msg;
+    panel.querySelectorAll("input[data-hc-target]").forEach(b=>b.disabled=true);
+    if(applyBtn){applyBtn.disabled=true;applyBtn.textContent="反映済み";}
+    showToast(msg.split("\n")[0],result.failed>0&&result.updated.length===0);
   }catch(e){
-    if(busy)busy.fail();
-    $("resErr").textContent=e.message||String(e);
-    showToast("合わせられませんでした："+(e.message||e),true);
+    console.error(e);
+    if(resultEl)resultEl.textContent="反映できませんでした："+(e.message||e);
+    if(applyBtn)hcUpdateApplyBtn();
   }
 }
 async function persist(rec,isNew,expectedVersion,actionLabel){
@@ -5150,7 +5245,11 @@ async function init(){
   document.querySelectorAll("button.tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
   $("addBtn").addEventListener("click",()=>openRes(null));
     $("resSave").addEventListener("click",onResSave);
-  $("headcountApplyBtn").addEventListener("click",onHeadcountApply);
+  /* 翌日以降の増減：イベント委譲（キャプチャ）で受ける。初期化順序や要素の差し替えで無反応にならないようにする */
+  document.addEventListener("click",e=>{
+    const b=e.target&&e.target.closest?e.target.closest("#headcountApplyBtn"):null;
+    if(b)onHeadcountApply(e);
+  },true);
   ["f_booker","f_contact","f_received_date","f_final_received_date","f_receiver"].forEach(id=>$(id).addEventListener("input",()=>{if($(id).value.trim())markFieldErr(id,false)}));
   $("f_date").addEventListener("change",updateFlagNote);
   $("f_end_date").addEventListener("change",updateFlagNote);
