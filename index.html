@@ -198,11 +198,12 @@ legend{font-weight:700;font-size:16px;padding:0 8px}
 #headcountPanel .hc-msg{margin:4px 0;font-size:14px;font-weight:700;line-height:1.6;white-space:pre-line}
 #headcountPanel .hc-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 #headcountPanel .hc-tools button,#headcountPanel .hc-close{min-height:44px;padding:8px 14px;font-size:14px;font-weight:800;border-radius:9px;border:1.5px solid #8a6d1a;background:#fff;color:#5a4300}
-#headcountPanel .hc-row{display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid #e5d9ae;font-size:15px;cursor:pointer}
-#headcountPanel .hc-row input[type=checkbox]{width:28px;height:28px;flex:none;accent-color:#b8860b}
-#headcountPanel .hc-row .hc-main{flex:1;line-height:1.45}
-#headcountPanel .hc-row .hc-change{font-weight:900;white-space:nowrap}
-#headcountPanel .hc-row.hc-same{opacity:.55;cursor:default}
+#headcountPanel .hc-row{display:flex;align-items:center;gap:8px;padding:7px 6px;border-top:1px solid #e5d9ae;font-size:14px;cursor:pointer;min-height:44px;box-sizing:border-box}
+#headcountPanel .hc-row input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:#b8860b;margin:0}
+#headcountPanel .hc-row .hc-main{flex:1;min-width:0;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#headcountPanel .hc-row .hc-change{font-weight:900;white-space:nowrap;text-align:right;line-height:1.25}
+#headcountPanel .hc-row .hc-change small{display:block;font-size:11px;font-weight:700;color:#7a6a35}
+#headcountPanel .hc-row.hc-same .hc-change{color:#7a6a35}
 #headcountPanel .hc-apply{display:block;width:100%;min-height:52px;margin-top:10px;padding:12px;font-size:16px;font-weight:900;border-radius:10px;border:2px solid #8a6d1a;background:#ffecb3;color:#5a4300}
 #headcountPanel .hc-apply:disabled{opacity:.45}
 #headcountPanel .hc-result{margin-top:10px;font-size:14px;font-weight:800;line-height:1.6;white-space:pre-line}
@@ -221,6 +222,14 @@ details.ukesho-details>summary .step{display:inline-flex;align-items:center;just
 .err{color:#b00020;font-weight:800}.warn{color:#8a5a00;font-weight:800}.ok{color:#075e07;font-weight:800}
 .hidden{display:none!important}
 .note{font-size:12.5px;font-weight:700}
+/* 自動バックアップ一覧 */
+.snapshot-box{border:2px solid #1f3a5f;border-radius:14px;padding:14px 16px;margin:18px 0;background:#fbfcfe}
+.snapshot-box h3{margin:0 0 6px;font-size:17px;color:#1f3a5f}
+.snapshot-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid #d7dee8;border-radius:10px;background:#fff;padding:9px 11px;margin:7px 0}
+.snapshot-row .snap-main{flex:1;min-width:200px;line-height:1.45}
+.snapshot-row .snap-when{font-weight:900;font-size:15px}
+.snapshot-row button{min-height:44px;padding:8px 14px;font-weight:800}
+.snapshot-restore{border:2px solid #b00020;color:#b00020;background:#fff5f5;border-radius:9px}
 /* 今日・明日／検索／集計／未記入／バックアップ／使い方 */
 .today-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:900px){.today-grid{grid-template-columns:1fr}}
@@ -1596,7 +1605,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <div id="cancelStampFx" aria-hidden="true"><div class="fx-dodon">ドドンッ！</div><div class="fx-stamp"><span class="fx-main">キャンセル</span><span class="fx-sub"></span></div></div>
 <header><div class="aikana-logo" role="img" aria-label="愛かな"></div>
 <div class="brand-text"><h1>レストラン予約台帳</h1>
-<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/26 03:17</span></div></div>
+<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/26 03:35</span></div></div>
 <div class="top-sadies noprint" aria-hidden="true"><span class="top-sady orange"></span><span class="top-sady pink"></span></div><span style="flex:1"></span><button id="logoutBtn" class="small hidden">ログアウト</button></header>
 <div id="sadyFight" class="noprint" aria-hidden="true"><span class="fight-char fight-orange"></span><span class="fight-char fight-nika"></span><span class="fight-char fight-pink"></span><span class="fight-impact">✦</span><span class="fight-impact second">✦</span><span class="fight-rhythm">ドンドットット♪</span></div>
 
@@ -1674,6 +1683,13 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 </div>
 <p class="note" id="backupStatus"></p>
 <p class="err hidden" id="backupError" role="alert"></p>
+<div class="snapshot-box">
+<h3>自動バックアップ一覧</h3>
+<p class="note">ログインして台帳を開いた日ごとに、予約と予約STOP／貸切の帯を自動で1件保存します（直近30件まで）。「この時点に戻す」は現在の台帳を置き換えるので、戻す直前の状態も自動で保存してから復元します。</p>
+<div class="toolbar"><button id="snapshotRefreshBtn">自動バックアップ一覧を更新</button></div>
+<p class="note" id="snapshotStatus" role="status"></p>
+<div id="snapshotList"><p class="note">まだ読み込んでいません。</p></div>
+</div>
 <div id="csvPreview"></div>
 </section>
 
@@ -1852,7 +1868,7 @@ let currentMonth=todayStr().slice(0,7), currentDay=todayStr(), currentUkeshoId=n
 
 /* ---------- データ層（デモ=localStorage / 本番=Supabase） ---------- */
 const LS_KEY="restaurant-ledger-demo-v1";
-function demoLoad(){try{return JSON.parse(localStorage.getItem(LS_KEY))||{reservations:[],dayFlags:[],history:[]}}catch(e){return{reservations:[],dayFlags:[],history:[]}}}
+function demoLoad(){try{const d=JSON.parse(localStorage.getItem(LS_KEY))||{};return{reservations:d.reservations||[],dayFlags:d.dayFlags||[],history:d.history||[],snapshots:d.snapshots||[]}}catch(e){return{reservations:[],dayFlags:[],history:[],snapshots:[]}}}
 function demoSave(d){localStorage.setItem(LS_KEY,JSON.stringify(d))}
 async function loadAll(){
   const cutoff=new Date(Date.now()-3*24*3600*1000).toISOString();
@@ -1870,6 +1886,8 @@ async function loadAll(){
     reservations=r.data; dayFlags=f.data; historyItems=h.data;
   }
   renderAll();
+  /* 自動バックアップ：その日の分がなければ作る。失敗しても通常業務は止めない */
+  maybeAutoSnapshot().catch(e=>console.warn("自動バックアップ",e));
 }
 async function addHistory(action,summary,reservationId){
   const item={id:uid(),created_at:new Date().toISOString(),action,summary,reservation_id:reservationId||null};
@@ -3088,12 +3106,20 @@ function hcPanelMessage(title,msg){
   const panel=hcShowPanel(`<h4>${esc(title)}</h4><p class="hc-msg">${esc(msg)}</p><div class="hc-tools"><button type="button" class="hc-close" data-hc-close="1">閉じる</button></div>`);
   panel.querySelector("[data-hc-close]").addEventListener("click",()=>panel.classList.add("hidden"));
 }
+function hcShortDate(ds){if(!ds)return"";const[y,m,d]=ds.split("-").map(Number);const w="日月火水木金土"[new Date(y,m-1,d).getDay()];return `${m}/${d}(${w})`}
 function hcUpdateApplyBtn(){
   const panel=$("headcountPanel");
   const boxes=[...panel.querySelectorAll("input[data-hc-target]:not(:disabled)")];
-  const n=boxes.filter(b=>b.checked).length;
+  const checked=boxes.filter(b=>b.checked);
+  const changing=checked.filter(b=>b.dataset.hcSame!=="1").length;
+  const same=checked.length-changing;
   const btn=panel.querySelector("[data-hc-apply]");
-  if(btn){btn.disabled=n===0;btn.textContent=n?`チェックした${n}件に反映`:"反映する日を選んでください";}
+  if(btn){
+    btn.disabled=checked.length===0;
+    btn.textContent=!checked.length?"反映する日を選んでください"
+      :changing?`チェックした${changing}件に反映`+(same?`（同じ人数${same}件は変更なし）`:"")
+      :`チェックした${same}件に反映（変更なし）`;
+  }
 }
 function onHeadcountApply(ev){
   if(ev){ev.preventDefault();ev.stopPropagation();}
@@ -3134,7 +3160,7 @@ function onHeadcountApply(ev){
     const rows=analysis.consecutive.map(x=>{
       const cur=cascadeCountValue(x.headcount);
       const same=cur===newCount;
-      return `<label class="hc-row${same?" hc-same":""}"><input type="checkbox" data-hc-target="${esc(x.id)}" ${same?"disabled":"checked"}><span class="hc-main"><b>${esc(fmtDate(x.date))}</b> ${x.slot==="lunch"?"昼":"夜"}・${esc(x.venue||"")}<br>${esc(x.name||"")}</span><span class="hc-change">${cur==null?"未入力":cur+"名"} → ${newCount}名${same?"<br>変更なし":""}</span></label>`;
+      return `<label class="hc-row${same?" hc-same":""}"><input type="checkbox" data-hc-target="${esc(x.id)}" data-hc-same="${same?"1":"0"}" checked><span class="hc-main"><b>${esc(hcShortDate(x.date))}</b> ${x.slot==="lunch"?"昼":"夜"}・${esc(x.venue||"")} ${esc(x.name||"")}</span><span class="hc-change">${cur==null?"未入力":cur+"名"}→${newCount}名${same?"<small>すでに同じ人数</small>":""}</span></label>`;
     }).join("");
     let laterNote="";
     if(analysis.later.length){
@@ -3149,10 +3175,10 @@ function onHeadcountApply(ev){
       `<button type="button" class="hc-apply" data-hc-apply="1">反映</button><p class="hc-result" data-hc-result></p>`);
     panel.querySelector("[data-hc-close]").addEventListener("click",()=>panel.classList.add("hidden"));
     panel.querySelector("[data-hc-all]").addEventListener("click",()=>{
-      panel.querySelectorAll("input[data-hc-target]:not(:disabled)").forEach(b=>b.checked=true);hcUpdateApplyBtn();
+      panel.querySelectorAll("input[data-hc-target]").forEach(b=>b.checked=true);hcUpdateApplyBtn();
     });
     panel.querySelector("[data-hc-none]").addEventListener("click",()=>{
-      panel.querySelectorAll("input[data-hc-target]:not(:disabled)").forEach(b=>b.checked=false);hcUpdateApplyBtn();
+      panel.querySelectorAll("input[data-hc-target]").forEach(b=>b.checked=false);hcUpdateApplyBtn();
     });
     panel.querySelectorAll("input[data-hc-target]").forEach(b=>b.addEventListener("change",hcUpdateApplyBtn));
     panel.querySelector("[data-hc-apply]").addEventListener("click",ev2=>{ev2.preventDefault();ev2.stopPropagation();applyHeadcountChecked();});
@@ -3171,12 +3197,14 @@ async function applyHeadcountChecked(){
     const base=reservations.find(x=>x.id===hcPanelState.baseId);
     if(!base)throw new Error("元の予約が見つかりません。一覧を開き直してください。");
     const newCount=hcPanelState.newCount;
-    const checkedIds=new Set([...panel.querySelectorAll("input[data-hc-target]:checked:not(:disabled)")].map(b=>b.dataset.hcTarget));
+    const checkedIds=new Set([...panel.querySelectorAll("input[data-hc-target]:checked")].map(b=>b.dataset.hcTarget));
     if(!checkedIds.size){resultEl.textContent="反映する日が選ばれていません。チェックを入れてください。";return}
-    /* 実行直前に再判定し、前日以前・連日外・取消済みが混ざらないようにする */
+    /* 実行直前に再判定し、前日以前・連日外・取消済みが混ざらないようにする。
+       すでに同じ人数の行は更新せず、履歴にも入れない */
     const analysis=headcountApplyAnalysis(base,newCount);
     const targets=analysis.targets.filter(x=>checkedIds.has(x.id));
-    if(!targets.length){resultEl.textContent="反映できる対象がありませんでした。最新の内容で一覧を開き直してください。";return}
+    const sameChecked=analysis.consecutive.filter(x=>checkedIds.has(x.id)&&cascadeCountValue(x.headcount)===newCount).length;
+    if(!targets.length&&!sameChecked){resultEl.textContent="反映できる対象がありませんでした。最新の内容で一覧を開き直してください。";return}
     let rec;
     try{ rec=collectForm(); }catch(e){ resultEl.textContent=e.message||String(e); return; }
     if(cascadeCountValue(rec.headcount)!==newCount){
@@ -3211,7 +3239,9 @@ async function applyHeadcountChecked(){
       const u=savedBase.ukesho||{};
       for(const[key,,type]of U_FIELDS){const el=$("u_"+key); if(!el)continue; if(type==="ari")el.checked=u[key]==="あり"; else el.value=u[key]??""}
     }
-    let msg=result.updated.length?`チェックした${result.updated.length}件を${newCount}名に反映しました。`:"反映できませんでした。";
+    let msg=result.updated.length?`${result.updated.length}件を${newCount}名に合わせました`+(sameChecked?`（同じ人数の${sameChecked}件は変更なし）`:"")+"。"
+      :result.failed?"反映できませんでした。"
+      :`変更はありませんでした（同じ人数の${sameChecked}件はそのままです）。`;
     if(result.failed)msg+=`\n${result.failed}件は他の変更と競合したため反映できませんでした。最新の内容を確認して、必要ならもう一度開いてください。`;
     resultEl.textContent=msg;
     panel.querySelectorAll("input[data-hc-target]").forEach(b=>b.disabled=true);
@@ -4982,12 +5012,12 @@ function sampleCsv(){
   download("予約台帳_サンプル.csv",head+"\n"+sample1+"\n"+sample2+"\n");
   }catch(e){showBackupError("サンプルCSVを書き出せませんでした："+(e&&e.message||e))}
 }
-function buildBackupData(){
+function buildBackupData(resArg,flagArg){
   /* 台帳の形に近い列順。受書用項目は、値のある列だけ後ろに「受書：項目名」で付ける。
      帯は会場「帯」・予約名称「予約STOP／貸切」の行として含め、そのまま取り込み直せる。
      日付は「2026/12/19」形式の文字列（Excelで#######にならない）。連絡先も文字列のまま */
-  const resList=Array.isArray(reservations)?reservations:[];
-  const flagList=Array.isArray(dayFlags)?dayFlags:[];
+  const resList=Array.isArray(resArg)?resArg:(Array.isArray(reservations)?reservations:[]);
+  const flagList=Array.isArray(flagArg)?flagArg:(Array.isArray(dayFlags)?dayFlags:[]);
   const usedU=U_FIELDS.filter(([k,,type])=>k!=="ukesho_has"&&resList.some(r=>{const v=((r&&r.ukesho)||{})[k]??"";return v!==""&&!(type==="ari"&&v==="なし")}));
   const hasSeat=resList.some(r=>sanitizeSeatPlan(((r&&r.ukesho)||{})._seat_plan));
   const hasInvoice=resList.some(r=>sanitizeInvoice(((r&&r.ukesho)||{})._invoice));
@@ -5132,13 +5162,14 @@ function loadExcelJs(){
   });
   return excelJsPromise;
 }
-async function exportXlsx(){
+async function exportXlsx(resArg,flagArg,fileName,btnArg){
   showBackupError("");
-  const btn=$("exportXlsxBtn");
+  const btn=btnArg||$("exportXlsxBtn");
   const busy=btnBusy(btn,"書き出し中…");
+  const isSnapshot=Array.isArray(resArg);
   try{
     const ExcelJS=await loadExcelJs();
-    const{head,rows,usedU,hasSeat,hasInvoice}=buildBackupData();
+    const{head,rows,usedU,hasSeat,hasInvoice}=buildBackupData(resArg,flagArg);
     const wb=new ExcelJS.Workbook();
     wb.creator="ホテルサンデイズ奄美 レストラン愛かな";
     wb.title="レストラン予約台帳 バックアップ";
@@ -5201,20 +5232,277 @@ async function exportXlsx(){
       ws.printTitlesRow="1:1";
     }catch(e){/* 印刷設定は任意。Excel書き出しを優先する */}
     const buf=await wb.xlsx.writeBuffer();
-    downloadBlob("予約台帳_バックアップ_"+todayStr()+".xlsx",
+    downloadBlob(fileName||("予約台帳_バックアップ_"+todayStr()+".xlsx"),
       new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
     busy.ok("書き出しました ✓");
-    markBackupDone("Excelバックアップを書き出しました ✓");
+    if(isSnapshot)showToast("自動バックアップをExcelで書き出しました ✓");
+    else markBackupDone("Excelバックアップを書き出しました ✓");
   }catch(e){
     /* Excelで出せなくても、バックアップ自体はCSVで必ず出す */
     busy.fail();
     try{
-      exportCsvFile();
-      markBackupDone("CSVで書き出しました ✓");
+      if(isSnapshot){
+        const d=buildBackupData(resArg,flagArg);
+        download((fileName||"予約台帳_自動バックアップ").replace(/\.xlsx$/,".csv"),
+          [d.head.map(csvEscape).join(","),...d.rows.map(r=>r.values.map(csvEscape).join(","))].join("\r\n"));
+        showToast("Excelで出せなかったためCSVで書き出しました");
+      }else{
+        exportCsvFile();
+        markBackupDone("CSVで書き出しました ✓");
+      }
       showBackupError("Excelでは書き出せなかったため、CSVで書き出しました。理由："+(e&&e.message||e));
     }catch(e2){
       showBackupError("バックアップを書き出せませんでした。Excel："+(e&&e.message||e)+"／CSV："+(e2&&e2.message||e2));
     }
+  }
+}
+
+
+/* ---------- 自動バックアップ（スナップショット） ----------
+   ログイン後・読み込み後に、その日の分がなければ reservations＋day_flags 全件を
+   snapshots テーブルへ1件保存する（1日1回）。直近30件だけ残す。
+   失敗しても通常業務は止めず、バックアップ画面に小さく知らせる。 */
+const SNAPSHOT_KEEP=30;
+let snapshotBusy=false, snapshotCheckedDate="", snapshotListCache=[];
+function snapshotLabelForToday(){return "自動 "+todayStr()}
+function snapshotDataNow(){
+  return {
+    reservations:JSON.parse(JSON.stringify(reservations||[])),
+    day_flags:JSON.parse(JSON.stringify(dayFlags||[])),
+    reservation_count:(reservations||[]).length,
+    flag_count:(dayFlags||[]).length,
+    saved_at:new Date().toISOString()
+  };
+}
+function setSnapshotStatus(msg){
+  const el=$("snapshotStatus");
+  if(el)el.textContent=msg||"";
+}
+function snapshotErrorText(e){
+  const m=String((e&&e.message)||e||"");
+  if(/snapshots|relation|does not exist|schema cache/i.test(m))
+    return "自動バックアップ用テーブル（snapshots）がまだ用意されていません。管理者に schema.sql の適用を依頼してください。";
+  return "自動バックアップに失敗しました："+m;
+}
+async function insertSnapshot(label,data){
+  const row={id:uid(),created_at:new Date().toISOString(),label,data:data||snapshotDataNow()};
+  if(demoMode){
+    const d=demoLoad(); d.snapshots=d.snapshots||[]; d.snapshots.push(row); demoSave(d);
+    return row;
+  }
+  const{data:ins,error}=await sb.from("snapshots").insert({label:row.label,data:row.data}).select("id,created_at,label").single();
+  if(error)throw error;
+  return ins;
+}
+async function pruneSnapshots(){
+  /* 直近30件だけ残す */
+  if(demoMode){
+    const d=demoLoad(); d.snapshots=(d.snapshots||[]).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,SNAPSHOT_KEEP);
+    demoSave(d); return;
+  }
+  const{data,error}=await sb.from("snapshots").select("id").order("created_at",{ascending:false});
+  if(error)throw error;
+  const old=(data||[]).slice(SNAPSHOT_KEEP).map(x=>x.id);
+  if(old.length){
+    const{error:de}=await sb.from("snapshots").delete().in("id",old);
+    if(de)throw de;
+  }
+}
+async function maybeAutoSnapshot(){
+  if(snapshotBusy)return;
+  const today=todayStr();
+  if(snapshotCheckedDate===today)return; /* 同じ日に何度も確認・作成しない */
+  snapshotBusy=true;
+  try{
+    const label=snapshotLabelForToday();
+    let exists=false;
+    if(demoMode){
+      exists=(demoLoad().snapshots||[]).some(x=>x.label===label);
+    }else{
+      const{data,error}=await sb.from("snapshots").select("id").eq("label",label).limit(1);
+      if(error)throw error;
+      exists=!!(data&&data.length);
+    }
+    if(!exists){
+      try{
+        await insertSnapshot(label);
+        setSnapshotStatus("本日の自動バックアップを保存しました（"+fmtDate(today)+"）。");
+      }catch(e){
+        /* 同時ログインで先に作られていた場合は正常扱い */
+        if(!/duplicate|unique/i.test(String((e&&e.message)||e)))throw e;
+      }
+      await pruneSnapshots();
+      const csvView=$("view-csv"); if(csvView&&!csvView.classList.contains("hidden"))loadSnapshotList().catch(()=>{});
+    }
+    snapshotCheckedDate=today;
+  }catch(e){
+    console.warn("自動バックアップ",e);
+    setSnapshotStatus(snapshotErrorText(e));
+    snapshotCheckedDate=today; /* 30秒ごとの再読み込みで繰り返し失敗表示しない（再読み込みで再試行） */
+  }finally{
+    snapshotBusy=false;
+  }
+}
+function fmtSnapshotWhen(iso){
+  const d=new Date(iso);
+  if(isNaN(d))return String(iso||"");
+  const w="日月火水木金土"[d.getDay()];
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${w}） ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+}
+async function fetchSnapshotList(){
+  if(demoMode){
+    return (demoLoad().snapshots||[]).slice()
+      .sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))
+      .map(x=>({id:x.id,created_at:x.created_at,label:x.label,
+        reservation_count:(x.data||{}).reservation_count,flag_count:(x.data||{}).flag_count}));
+  }
+  const{data,error}=await sb.from("snapshots")
+    .select("id,created_at,label,reservation_count:data->>reservation_count,flag_count:data->>flag_count")
+    .order("created_at",{ascending:false}).limit(SNAPSHOT_KEEP);
+  if(error)throw error;
+  return data||[];
+}
+async function loadSnapshotList(manual){
+  const box=$("snapshotList");
+  if(!box)return;
+  try{
+    if(manual)setSnapshotStatus("自動バックアップ一覧を読み込んでいます…");
+    snapshotListCache=await fetchSnapshotList();
+    if(!snapshotListCache.length){
+      box.innerHTML='<p class="note">自動バックアップはまだありません。台帳を開いた日に自動で保存されます。</p>';
+      if(manual)setSnapshotStatus("");
+      return;
+    }
+    box.innerHTML=snapshotListCache.map(x=>{
+      const rc=x.reservation_count==null?"—":x.reservation_count;
+      const fc=x.flag_count==null?"—":x.flag_count;
+      return `<div class="snapshot-row">
+        <div class="snap-main"><span class="snap-when">${esc(fmtSnapshotWhen(x.created_at))}</span><br>
+        <span class="note">${esc(x.label||"")}／予約 ${esc(rc)}件・帯 ${esc(fc)}件</span></div>
+        <button type="button" data-snap-download="${esc(x.id)}">Excelでダウンロード</button>
+        <button type="button" class="snapshot-restore" data-snap-restore="${esc(x.id)}">この時点に戻す</button>
+      </div>`;
+    }).join("");
+    box.querySelectorAll("[data-snap-download]").forEach(b=>b.addEventListener("click",()=>downloadSnapshot(b.dataset.snapDownload,b)));
+    box.querySelectorAll("[data-snap-restore]").forEach(b=>b.addEventListener("click",()=>restoreSnapshot(b.dataset.snapRestore,b)));
+    if(manual)setSnapshotStatus("自動バックアップ "+snapshotListCache.length+"件を表示しています。");
+  }catch(e){
+    console.warn(e);
+    box.innerHTML='<p class="note">'+esc(snapshotErrorText(e))+'</p>';
+    setSnapshotStatus(snapshotErrorText(e));
+  }
+}
+async function fetchSnapshot(id){
+  if(demoMode){
+    const x=(demoLoad().snapshots||[]).find(v=>v.id===id);
+    if(!x)throw new Error("自動バックアップが見つかりませんでした");
+    return x;
+  }
+  const{data,error}=await sb.from("snapshots").select("*").eq("id",id).single();
+  if(error)throw error;
+  return data;
+}
+function snapshotFileStamp(iso){
+  const d=new Date(iso);
+  if(isNaN(d))return todayStr().replace(/-/g,"");
+  return d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")
+    +"_"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
+}
+async function downloadSnapshot(id,btn){
+  try{
+    const snap=await fetchSnapshot(id);
+    const d=snap.data||{};
+    await exportXlsx(Array.isArray(d.reservations)?d.reservations:[],
+      Array.isArray(d.day_flags)?d.day_flags:[],
+      "予約台帳_自動バックアップ_"+snapshotFileStamp(snap.created_at)+".xlsx",btn);
+  }catch(e){
+    showBackupError("自動バックアップを書き出せませんでした："+snapshotErrorText(e));
+  }
+}
+const RES_COLS=["id","date","slot","venue","time","name","headcount","content","received_date","booker","contact","receiver","status","ukesho","version","created_at","updated_at"];
+const FLAG_COLS=["id","date","slot","type","version","created_at"];
+function pickCols(row,cols){
+  const out={};
+  for(const k of cols)if(row&&row[k]!==undefined)out[k]=row[k];
+  return out;
+}
+function validateSnapshotData(d){
+  if(!d||!Array.isArray(d.reservations)||!Array.isArray(d.day_flags))
+    throw new Error("自動バックアップの内容が壊れているため、復元を中止しました");
+  for(const r of d.reservations){
+    if(!r||!r.id||!r.date||!r.slot||!r.venue||!r.name)
+      throw new Error("自動バックアップ内に不完全な予約があるため、復元を中止しました");
+  }
+  for(const f of d.day_flags){
+    if(!f||!f.date||!f.slot||!f.type)
+      throw new Error("自動バックアップ内に不完全な帯があるため、復元を中止しました");
+  }
+  return {
+    reservations:d.reservations.map(r=>pickCols(r,RES_COLS)),
+    day_flags:d.day_flags.map(f=>pickCols(f,FLAG_COLS))
+  };
+}
+async function replaceAllData(next){
+  /* reservations／day_flags をスナップショット内容に置き換える。
+     途中で失敗したら例外で止める（呼び出し側で理由表示。復元前スナップショットからやり直せる） */
+  if(demoMode){
+    const d=demoLoad();
+    d.reservations=JSON.parse(JSON.stringify(next.reservations));
+    d.dayFlags=JSON.parse(JSON.stringify(next.day_flags));
+    demoSave(d); return;
+  }
+  const CH=200;
+  let r=await sb.from("day_flags").delete().not("id","is",null);
+  if(r.error)throw new Error("帯の置き換え（削除）に失敗しました："+r.error.message);
+  r=await sb.from("reservations").delete().not("id","is",null);
+  if(r.error)throw new Error("予約の置き換え（削除）に失敗しました："+r.error.message);
+  for(let i=0;i<next.reservations.length;i+=CH){
+    const{error}=await sb.from("reservations").insert(next.reservations.slice(i,i+CH));
+    if(error)throw new Error("予約の復元に失敗しました（"+i+"件目付近）："+error.message);
+  }
+  for(let i=0;i<next.day_flags.length;i+=CH){
+    const{error}=await sb.from("day_flags").insert(next.day_flags.slice(i,i+CH));
+    if(error)throw new Error("帯の復元に失敗しました（"+i+"件目付近）："+error.message);
+  }
+}
+let snapshotRestoring=false;
+async function restoreSnapshot(id,btn){
+  if(snapshotRestoring)return;
+  let snap;
+  try{ snap=await fetchSnapshot(id); }
+  catch(e){ showBackupError(snapshotErrorText(e)); return; }
+  const when=fmtSnapshotWhen(snap.created_at);
+  const rc=(snap.data||{}).reservation_count??((snap.data||{}).reservations||[]).length;
+  if(!confirm(`自動バックアップ（${when}／予約${rc}件）の時点に戻しますか？\n現在の予約と帯はすべて置き換わります。`))return;
+  if(!confirm("本当に戻しますか？\n戻す直前の現在の状態も自動バックアップとして保存しますが、復元後は現在の内容が台帳から消えます。"))return;
+  snapshotRestoring=true;
+  const busy=btnBusy(btn,"復元中…");
+  try{
+    const next=validateSnapshotData(snap.data);
+    /* 戻す直前の現在の状態を保存してから復元する */
+    const now=new Date();
+    const preLabel="復元前 "+now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0")
+      +" "+String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0")+":"+String(now.getSeconds()).padStart(2,"0");
+    await insertSnapshot(preLabel,snapshotDataNow());
+    await replaceAllData(next);
+    await addHistory("自動バックアップ復元",`自動バックアップ（${when}）の時点に戻しました（予約${next.reservations.length}件・帯${next.day_flags.length}件）。復元前の状態も保存済みです。`,null);
+    await pruneSnapshots().catch(e=>console.warn(e));
+    snapshotCheckedDate=todayStr(); /* 復元直後に本日分を上書き作成しない */
+    await loadAll();
+    await loadSnapshotList();
+    busy.ok("戻しました ✓");
+    showToast("自動バックアップの時点に戻しました ✓");
+    setSnapshotStatus("自動バックアップ（"+when+"）の時点に戻しました。復元前の状態も一覧に保存されています。");
+  }catch(e){
+    console.warn(e);
+    busy.fail();
+    const msg="復元を途中で止めました："+((e&&e.message)||e)+"　台帳が中途半端な状態の可能性があります。一覧の「復元前」バックアップから戻すか、管理者に連絡してください。";
+    showBackupError(msg);
+    setSnapshotStatus(msg);
+    await loadAll().catch(()=>{});
+    await loadSnapshotList().catch(()=>{});
+  }finally{
+    snapshotRestoring=false;
   }
 }
 
@@ -5227,6 +5515,7 @@ function switchTab(tab){
   document.querySelectorAll("button.tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
   if(tab==="day")maybeFireworks(currentDay,"day");
   if(tab==="today"){maybeFireworks(todayStr(),"today");maybeFireworks(addDays(todayStr(),1),"today")}
+  if(tab==="csv")loadSnapshotList().catch(e=>console.warn(e));
   if(tab==="history"){
     renderHistory();
     localStorage.setItem("ledger-history-seen-at",new Date().toISOString());
@@ -5270,7 +5559,8 @@ async function init(){
   $("searchClearBtn").addEventListener("click",()=>{$("searchInput").value="";renderSearch();$("searchInput").focus()});
   $("sampleCsvBtn").addEventListener("click",sampleCsv);
   $("exportCsvBtn").addEventListener("click",exportCsv);
-  $("exportXlsxBtn").addEventListener("click",exportXlsx);
+  $("exportXlsxBtn").addEventListener("click",()=>exportXlsx());
+  const snapBtn=$("snapshotRefreshBtn"); if(snapBtn)snapBtn.addEventListener("click",()=>loadSnapshotList(true));
   $("copySheetBtn").addEventListener("click",copySheetTsv);
   $("downloadTsvBtn").addEventListener("click",downloadSheetTsv);
   $("importPasteBtn").addEventListener("click",importSheetPaste);
