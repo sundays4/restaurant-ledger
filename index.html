@@ -1606,7 +1606,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <div id="cancelStampFx" aria-hidden="true"><div class="fx-dodon">ドドンッ！</div><div class="fx-stamp"><span class="fx-main">キャンセル</span><span class="fx-sub"></span></div></div>
 <header><div class="aikana-logo" role="img" aria-label="愛かな"></div>
 <div class="brand-text"><h1>レストラン予約台帳</h1>
-<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/27 05:25</span></div></div>
+<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/27 05:40</span></div></div>
 <div class="top-sadies noprint" aria-hidden="true"><span class="top-sady orange"></span><span class="top-sady pink"></span></div><span style="flex:1"></span><button id="logoutBtn" class="small hidden">ログアウト</button></header>
 <div id="sadyFight" class="noprint" aria-hidden="true"><span class="fight-char fight-orange"></span><span class="fight-char fight-nika"></span><span class="fight-char fight-pink"></span><span class="fight-impact">✦</span><span class="fight-impact second">✦</span><span class="fight-rhythm">ドンドットット♪</span></div>
 
@@ -1871,7 +1871,24 @@ let currentMonth=todayStr().slice(0,7), currentDay=todayStr(), currentUkeshoId=n
 const LS_KEY="restaurant-ledger-demo-v1";
 function demoLoad(){try{const d=JSON.parse(localStorage.getItem(LS_KEY))||{};return{reservations:d.reservations||[],dayFlags:d.dayFlags||[],history:d.history||[],snapshots:d.snapshots||[]}}catch(e){return{reservations:[],dayFlags:[],history:[],snapshots:[]}}}
 function demoSave(d){localStorage.setItem(LS_KEY,JSON.stringify(d))}
+let loadSeq=0;
+async function fetchAllRows(table,orderCols,filterFn){
+  /* Supabase/PostgRESTは既定で最大1000件しか返さないため、必ずページングして全件取る。
+     件数が増えたときに古い予約が静かに消えて見える／自動バックアップが欠けるのを防ぐ */
+  const PAGE=1000, rows=[];
+  for(let from=0;;from+=PAGE){
+    let q=sb.from(table).select("*");
+    if(filterFn)q=filterFn(q);
+    for(const [col,asc] of orderCols)q=q.order(col,{ascending:asc});
+    const {data,error}=await q.range(from,from+PAGE-1);
+    if(error)throw error;
+    rows.push(...(data||[]));
+    if(!data||data.length<PAGE)break;
+  }
+  return rows;
+}
 async function loadAll(){
+  const seq=++loadSeq;
   const cutoff=new Date(Date.now()-3*24*3600*1000).toISOString();
   if(demoMode){
     const d=demoLoad();
@@ -1879,12 +1896,12 @@ async function loadAll(){
     reservations=d.reservations; dayFlags=d.dayFlags; historyItems=d.history.sort((a,b)=>b.created_at.localeCompare(a.created_at));
   }else{
     const [r,f,h]=await Promise.all([
-      sb.from("reservations").select("*").order("date").order("time"),
-      sb.from("day_flags").select("*"),
-      sb.from("history").select("*").gte("created_at",cutoff).order("created_at",{ascending:false})
+      fetchAllRows("reservations",[["date",true],["time",true],["id",true]]),
+      fetchAllRows("day_flags",[["date",true],["slot",true],["id",true]]),
+      fetchAllRows("history",[["created_at",false],["id",false]],q=>q.gte("created_at",cutoff))
     ]);
-    if(r.error)throw r.error; if(f.error)throw f.error; if(h.error)throw h.error;
-    reservations=r.data; dayFlags=f.data; historyItems=h.data;
+    if(seq!==loadSeq)return; /* 後から始まった読み込みが先に終わっていたら古い結果で上書きしない */
+    reservations=r; dayFlags=f; historyItems=h;
   }
   renderAll();
   /* 自動バックアップ：その日の分がなければ作る。失敗しても通常業務は止めない */
@@ -1935,7 +1952,8 @@ async function saveFlag(date,slot,type){ /* type=nullで解除 */
     if(type)d.dayFlags.push({id:uid(),date,slot,type,version:1});
     demoSave(d);
   }else{
-    await sb.from("day_flags").delete().eq("date",date).eq("slot",slot);
+    const{error:de}=await sb.from("day_flags").delete().eq("date",date).eq("slot",slot);
+    if(de)throw de;
     if(type){const{error}=await sb.from("day_flags").insert({date,slot,type});if(error)throw error}
   }
 }
@@ -2431,7 +2449,9 @@ function renderMonth(){
   html+='<th class="total">件数</th><th class="total">人数合計</th></tr>';
   for(const[slot,slotLabel]of SLOTS){
     let slotCnt=0,slotPeople=0;
-    MONTH_VENUES.forEach(([venueLabel,venues],vi)=>{
+    const legacyVenues=[...new Set(activeRes().filter(r=>r.date.startsWith(currentMonth)&&r.slot===slot&&!VENUES.includes(r.venue)).map(r=>r.venue))];
+    const monthVenues=legacyVenues.length?[...MONTH_VENUES,["その他会場（旧）",legacyVenues]]:MONTH_VENUES;
+    monthVenues.forEach(([venueLabel,venues],vi)=>{
       let cnt=0,people=0,cells="";
       for(let d=1;d<=days;d++){
         const ds=`${currentMonth}-${String(d).padStart(2,"0")}`;
@@ -2445,7 +2465,7 @@ function renderMonth(){
         cells+=`<td class="${flag?"blocked-cell":""}" onclick="if(event.target===this)goDay('${ds}')">${cell}</td>`;
       }
       slotCnt+=cnt; slotPeople+=people;
-      const slotCell=vi===0?`<td class="slotcell" rowspan="${MONTH_VENUES.length+1}"><span class="slotbadge ${slot}" style="padding:3px 12px;font-size:15px">${slotLabel}</span></td>`:"";
+      const slotCell=vi===0?`<td class="slotcell" rowspan="${monthVenues.length+1}"><span class="slotbadge ${slot}" style="padding:3px 12px;font-size:15px">${slotLabel}</span></td>`:"";
       html+=`<tr>${slotCell}<td class="venuecell">${venueLabel}</td>${cells}<td class="total"><b>${cnt}</b></td><td class="total"><b>${people}</b></td></tr>`;
     });
     let totalCells="";
@@ -2570,7 +2590,8 @@ function renderDay(){
     html+='<div class="day-table-wrap"><table class="day"><colgroup><col class="c-venue"><col class="c-time"><col class="c-name"><col class="c-count"><col class="c-content"><col class="c-ukesho"><col class="c-received"><col class="c-booker"><col class="c-contact"><col class="c-receiver"><col style="width:96px"></colgroup>'
       +'<tr><th>会場</th><th>時間</th><th>予約名称</th><th>人数</th><th>内容</th><th>受書</th><th>受付日</th><th>予約者</th><th>連絡先</th><th>受付</th><th class="noprint">操作</th></tr>';
     let cards="";
-    for(const v of VENUES){
+    const dayVenues=[...VENUES,...new Set(reservations.filter(r=>r.date===currentDay&&r.slot===slot&&!VENUES.includes(r.venue)).map(r=>r.venue))];
+    for(const v of dayVenues){
       const list=reservations.filter(r=>r.date===currentDay&&r.slot===slot&&r.venue===v)
         .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
       const flagLabel=flag?(flag.type==="stop"?"予約STOP":"貸切"):"";
@@ -2917,7 +2938,18 @@ function openRes(id,slot,venue){
   $("f_final_received_date").value=r?finalReceivedDate(r):($("f_received_date").value||todayStr());
   $("f_booker").value=r?r.booker||"":""; $("f_contact").value=r?r.contact||"":""; $("f_receiver").value=r?r.receiver||"":"";
   const u=(r&&r.ukesho)||{};
-  for(const[key,,type]of U_FIELDS){const el=$("u_"+key); if(!el)continue; if(type==="ari")el.checked=u[key]==="あり"; else el.value=u[key]??""}
+  for(const[key,,type]of U_FIELDS){const el=$("u_"+key); if(!el)continue;
+    if(type==="ari")el.checked=u[key]==="あり";
+    else{
+      if(el.tagName==="SELECT"){
+        [...el.options].forEach(o=>{if(o.dataset.legacyOpt)o.remove()});
+        const want=u[key]??"";
+        if(want&&![...el.options].some(o=>o.value===String(want))){
+          const o=document.createElement("option");o.value=want;o.textContent=want+"（現在の値）";o.dataset.legacyOpt="1";el.appendChild(o);
+        }
+      }
+      el.value=u[key]??"";
+    }}
   if(r){const adultDefault=u.banquet_count??(r.headcount??"");
     if(!$("u_food_count").value)$("u_food_count").value=adultDefault;
     if(!$("u_drink_count").value)$("u_drink_count").value=adultDefault;}
@@ -2960,10 +2992,12 @@ function collectForm(){
   const hcRaw=$("f_headcount").value.trim();
   if(/[+＋]/.test(hcRaw))throw new Error("人数は「○＋○」ではなく合計1つの数字で入力してください。");
   if(hcRaw&&!/^\d+$/.test(hcRaw))throw new Error("人数は数字のみで入力してください。");
+  if(hcRaw&&parseInt(hcRaw,10)<=0)throw new Error("人数は1名以上で入力してください。");
   const ukesho={};
   const existingForUkesho=reservations.find(x=>x.id===$("f_id").value);
   if(existingForUkesho&&existingForUkesho.ukesho){
-    for(const[k,v]of Object.entries(existingForUkesho.ukesho))if(k.startsWith("_"))ukesho[k]=v;
+    const known=new Set(U_FIELDS.map(f=>f[0]));
+    for(const[k,v]of Object.entries(existingForUkesho.ukesho))if(k.startsWith("_")||!known.has(k))ukesho[k]=v;
   }
   for(const[key,,type]of U_FIELDS){const el=$("u_"+key); const v=type==="ari"?(el.checked?"あり":""):el.value.trim(); if(v!=="")ukesho[key]=v}
   const finalReceived=$("f_final_received_date").value;
@@ -3417,7 +3451,8 @@ async function onResStatus(status){
 <script>
 /* ---------- 受書 ---------- */
 function choiceHtml(key,opts,val){
-  return opts.map(o=>`<button type="button" class="choice ${val===o?"sel":""}" data-choice="${key}" data-value="${esc(o)}">${esc(o)}</button>`).join("");
+  const all=(val&&!opts.includes(val))?[...opts,val]:opts; /* 選択肢にない旧値を保存時に消さない */
+  return all.map(o=>`<button type="button" class="choice ${val===o?"sel":""}" data-choice="${key}" data-value="${esc(o)}">${esc(o)}</button>`).join("");
 }
 function uInput(key,val,type){return `<input data-u="${key}" type="${type||"text"}" value="${esc(val??"")}">`}
 function ariChoiceHtml(key,val){
@@ -4462,6 +4497,13 @@ async function saveUkesho(){
       else rec[k]=v;
     });
     if(!rec.date||!rec.name)throw new Error("ご予約日と催名は必須です。");
+    {const hcEl=$("ukeshoView").querySelector('[data-basic="headcount"]');
+     if(hcEl&&hcEl.value.trim()&&(!/^\d+$/.test(hcEl.value.trim())||parseInt(hcEl.value,10)<=0))
+       throw new Error("人数は1名以上の数字で入力してください。");}
+    for(const el of $("ukeshoView").querySelectorAll('[data-u]')){
+      if(el.type==="number"&&el.value.trim()!==""&&Number(el.value)<0)
+        throw new Error("人数・金額にマイナスは入力できません。");
+    }
     $("ukeshoView").querySelectorAll("[data-u]").forEach(el=>{
       const v=el.value.trim(); if(v==="")delete rec.ukesho[el.dataset.u]; else rec.ukesho[el.dataset.u]=v;
     });
@@ -4625,9 +4667,14 @@ function importFormatError(fileName,detail){
   <p>1行目に列名「日付・昼夜・会場・時間・予約名称・人数・内容・受付日・予約者・連絡先・受付」がある表（CSVまたはExcel .xlsx）か、サンプルCSVの形式にしてください。予約台帳Excelの日別シート形式（「1日」〜「31日」シート）も取り込めます。</p>
   <div class="toolbar"><button onclick="sampleCsv()">サンプルCSVをダウンロード</button></div>`;
 }
+function isRealYmd(v){
+  const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m)return false;
+  const d=new Date(+m[1],+m[2]-1,+m[3]);
+  return d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3];
+}
 function validateImportRec(rec,opts){
   opts=opts||{};
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(rec.date))rec.errors.push("日付が読み取れません（例：2026-12-17、2026/12/17、12月17日）");
+  if(!isRealYmd(rec.date))rec.errors.push("日付が読み取れません（例：2026-12-17、2026/12/17、12月17日）");
   if(!rec.name)rec.errors.push("予約名称が空");
   if(rec.venue==="その他")rec.errors.push("会場「その他」はアプリにないため取り込めません");
   else if(!VENUES.includes(rec.venue))rec.errors.push("会場が不正（会議室/A①〜A⑤/B/弁当/ケータリング）");
@@ -4640,13 +4687,14 @@ function validateImportRec(rec,opts){
     else{rec.errors.push("人数は数字のみ");rec.headcount=null}
   }else{
     rec.headcount=hc?parseInt(hc,10):null;
+    if(rec.headcount!==null&&rec.headcount<=0){rec.errors.push("人数は1名以上");rec.headcount=null}
     if(rec.headcount===null&&opts.headcountAsWarning)rec.warnings.push("人数が空欄です（人数なしで取り込みます）");
   }
   delete rec.headcountRaw;
-  if(rec.time&&!/^\d{2}:\d{2}$/.test(rec.time)){
+  if(rec.time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(rec.time)){
     rec.warnings.push(`時間「${rec.time}」が読み取れないため、時間を空欄にして取り込みます`);rec.time=null;
   }
-  if(rec.received_date&&!/^\d{4}-\d{2}-\d{2}$/.test(rec.received_date)){
+  if(rec.received_date&&!isRealYmd(rec.received_date)){
     rec.warnings.push(`受付日「${rec.received_date}」が読み取れないため、受付日を空欄にして取り込みます`);rec.received_date=null;
   }
   if(reservations.some(r=>r.date===rec.date&&r.slot===rec.slot&&r.venue===rec.venue&&r.name===rec.name&&r.status!=="cancelled"))
@@ -5320,7 +5368,7 @@ async function pruneSnapshots(){
     const d=demoLoad(); d.snapshots=(d.snapshots||[]).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,SNAPSHOT_KEEP);
     demoSave(d); return;
   }
-  const{data,error}=await sb.from("snapshots").select("id").order("created_at",{ascending:false});
+  const{data,error}=await sb.from("snapshots").select("id").order("created_at",{ascending:false}).range(0,999);
   if(error)throw error;
   const old=(data||[]).slice(SNAPSHOT_KEEP).map(x=>x.id);
   if(old.length){
@@ -5608,7 +5656,12 @@ async function init(){
     });
     $("logoutBtn").addEventListener("click",async()=>{await sb.auth.signOut();location.reload()});
   }
-  setInterval(()=>{if(!$("appView").classList.contains("hidden"))loadAll().catch(()=>{})},30000);
+  let loadErrShown=false;
+  setInterval(()=>{if(!$("appView").classList.contains("hidden"))
+    loadAll().then(()=>{loadErrShown=false}).catch(e=>{
+      if(!loadErrShown){loadErrShown=true;showToast("最新の内容を読み込めませんでした。通信を確認してください（表示は前回のままです）",true)}
+      console.warn(e);
+    })},30000);
 }
 async function showApp(email){
   $("loginView").classList.add("hidden");
