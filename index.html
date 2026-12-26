@@ -685,7 +685,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  header,nav,.toolbar,.noprint,.print-bar,#printNotice,#toast,button,details.howto,#ukeshoErr{display:none!important}
  main{padding:0;max-width:none;border-top:none;min-height:0;margin:0}
  section.view{display:none!important}
- body[data-print="month"] #view-month,body[data-print="day"] #view-day,body[data-print="ukesho"] #view-ukesho,body[data-print="seat"] #view-ukesho,body[data-print="invoice"] #view-ukesho{display:block!important}
+ body[data-print="month"] #view-month,body[data-print="day"] #view-day,body[data-print="ukesho"] #view-ukesho,body[data-print="seat"] #view-ukesho,body[data-print="invoice"] #view-ukesho,body[data-print="today"] #view-today,body[data-print="search"] #view-search,body[data-print="csv"] #view-csv,body[data-print="history"] #view-history{display:block!important}
  h2.sheet-title{font-size:15px;margin:0 0 2px}
  .updated{font-size:10px;margin:0 0 3px}
  .scroll{overflow:visible!important;border:none;border-radius:0}
@@ -1606,7 +1606,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <div id="cancelStampFx" aria-hidden="true"><div class="fx-dodon">ドドンッ！</div><div class="fx-stamp"><span class="fx-main">キャンセル</span><span class="fx-sub"></span></div></div>
 <header><div class="aikana-logo" role="img" aria-label="愛かな"></div>
 <div class="brand-text"><h1>レストラン予約台帳</h1>
-<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/27 05:40</span></div></div>
+<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/27 05:45</span></div></div>
 <div class="top-sadies noprint" aria-hidden="true"><span class="top-sady orange"></span><span class="top-sady pink"></span></div><span style="flex:1"></span><button id="logoutBtn" class="small hidden">ログアウト</button></header>
 <div id="sadyFight" class="noprint" aria-hidden="true"><span class="fight-char fight-orange"></span><span class="fight-char fight-nika"></span><span class="fight-char fight-pink"></span><span class="fight-impact">✦</span><span class="fight-impact second">✦</span><span class="fight-rhythm">ドンドットット♪</span></div>
 
@@ -1937,11 +1937,13 @@ async function saveReservation(rec,isNew,expectedVersion){
 async function saveReservationsBulk(recs){
   /* 期間予約用：一括insert（事前チェック済みの全日程をまとめて保存） */
   if(demoMode){
-    const d=demoLoad(); d.reservations.push(...recs); demoSave(d); return{ok:true};
+    const d=demoLoad(); const have=new Set(d.reservations.map(x=>x.id));
+    d.reservations.push(...recs.filter(r=>!have.has(r.id))); demoSave(d); return{ok:true};
   }
   const CH=200;
   for(let i=0;i<recs.length;i+=CH){
-    const{error}=await sb.from("reservations").insert(recs.slice(i,i+CH));
+    /* 途中失敗後の再実行で重複しないよう、同じIDは無視する */
+    const{error}=await sb.from("reservations").upsert(recs.slice(i,i+CH),{onConflict:"id",ignoreDuplicates:true});
     if(error)throw error;
   }
   return{ok:true};
@@ -1961,7 +1963,7 @@ async function bulkImport(recs,flags,onProgress){
   /* 取り込み専用：一括insertで高速化。recs=新規予約、flags=設定する帯 */
   const now=new Date().toISOString();
   recs.forEach(r=>{r.version=1;r.created_at=now;r.updated_at=now;if(!r.id)r.id=uid()});
-  const hist=recs.map(r=>({id:uid(),created_at:now,action:"取り込み",
+  const hist=recs.map(r=>({id:r.id,created_at:now,action:"取り込み",
     summary:`取り込み：${fmtDate(r.date)} ${r.slot==="lunch"?"昼":"夜"} ${r.venue} ${r.name}${r.headcount?" "+r.headcount+"名":""}`,
     reservation_id:r.id}));
   if(flags.length)hist.push({id:uid(),created_at:now,action:"帯取り込み",
@@ -1970,26 +1972,30 @@ async function bulkImport(recs,flags,onProgress){
   const tick=n=>{done+=n; if(onProgress)onProgress(done,total)};
   if(demoMode){
     const d=demoLoad();
-    d.reservations.push(...recs); tick(recs.length);
+    const have=new Set(d.reservations.map(x=>x.id));
+    d.reservations.push(...recs.filter(r=>!have.has(r.id))); tick(recs.length);
     for(const f of flags){
       d.dayFlags=d.dayFlags.filter(x=>!(x.date===f.date&&x.slot===f.slot));
       d.dayFlags.push({id:uid(),date:f.date,slot:f.slot,type:f.type,version:1});
     }
     tick(flags.length);
-    d.history.push(...hist); demoSave(d);
+    const haveH=new Set(d.history.map(x=>x.id));
+    d.history.push(...hist.filter(h=>!haveH.has(h.id))); demoSave(d);
   }else{
     const CH=200;
     for(let i=0;i<recs.length;i+=CH){
       const part=recs.slice(i,i+CH);
-      const{error}=await sb.from("reservations").insert(part);
+      const{error}=await sb.from("reservations").upsert(part,{onConflict:"id",ignoreDuplicates:true});
       if(error)throw error;
       tick(part.length);
     }
     if(flags.length){
       /* 既存の帯を消してから一括insert（unique date,slot） */
-      const orExpr=flags.map(f=>`and(date.eq.${f.date},slot.eq.${f.slot})`).join(",");
-      const{error:de}=await sb.from("day_flags").delete().or(orExpr);
-      if(de)throw de;
+      for(let i=0;i<flags.length;i+=100){
+        const orExpr=flags.slice(i,i+100).map(f=>`and(date.eq.${f.date},slot.eq.${f.slot})`).join(",");
+        const{error:de}=await sb.from("day_flags").delete().or(orExpr);
+        if(de)throw de;
+      }
       for(let i=0;i<flags.length;i+=CH){
         const part=flags.slice(i,i+CH).map(f=>({date:f.date,slot:f.slot,type:f.type}));
         const{error}=await sb.from("day_flags").insert(part);
@@ -1998,7 +2004,7 @@ async function bulkImport(recs,flags,onProgress){
       }
     }
     for(let i=0;i<hist.length;i+=CH){
-      const{error}=await sb.from("history").insert(hist.slice(i,i+CH));
+      const{error}=await sb.from("history").upsert(hist.slice(i,i+CH),{onConflict:"id",ignoreDuplicates:true});
       if(error)console.warn(error);
     }
   }
@@ -2743,8 +2749,8 @@ function cleanupPrintMirrors(root){
   });
 }
 if(!window.__printMirrorHook){window.__printMirrorHook=true;
-  window.addEventListener("beforeprint",()=>{try{preparePrintMirrors(document)}catch(e){}});
-  window.addEventListener("afterprint",()=>{try{cleanupPrintMirrors(document)}catch(e){}});
+  window.addEventListener("beforeprint",()=>{try{if(!window._printKindOverride&&typeof syncPrintKindFromTab==="function")syncPrintKindFromTab();preparePrintMirrors(document)}catch(e){}});
+  window.addEventListener("afterprint",()=>{try{window._printKindOverride=false;if(typeof syncPrintKindFromTab==="function")syncPrintKindFromTab();cleanupPrintMirrors(document)}catch(e){}});
 }
 function buildPrintHtml(kind){
   const titles={month:"月間表",day:"日別表",ukesho:"受書",seat:"席配置",invoice:"請求書"};
@@ -2819,8 +2825,13 @@ function showPrintNotice(html,kind){
   $("printNoticeClose").onclick=()=>box.remove();
   $("printNoticeDl").onclick=()=>downloadPrintHtml(html,kind);
 }
+function syncPrintKindFromTab(){
+  const tab=document.querySelector("button.tab.active")?.dataset.tab||"day";
+  document.body.dataset.print=tab;
+}
 function printView(kind){
   document.body.dataset.print=kind;
+  window._printKindOverride=true;
   let inFrame=false;
   try{inFrame=(window.self!==window.top)}catch(e){inFrame=true}
   if(!inFrame){window.print();return}
@@ -2986,6 +2997,7 @@ function openRes(id,slot,venue){
       :"取消になった場合に使う欄です。取消担当（初期値：受付担当）・取消日時（初期値：今日）・取消時間（初期値：現在時刻）・○○様・取消理由を入力できます。";
   }
   updateFlagNote();
+  window._resFormInitial=resFormSnapshot();
   $("resDialog").showModal();
 }
 function collectForm(){
@@ -3360,14 +3372,19 @@ async function onResSave(){
         throw new Error("期間内に登録できない日があるため、1件も保存していません："+problems.join("／"));
       }
       busy=btnBusy(saveBtn,"保存中…");
-      const group=uid(), now=new Date().toISOString();
+      /* 途中失敗後の再保存で重複しないよう、同じ内容ならID・グループを使い回す */
+      const attemptKey=JSON.stringify([rec,endDate]);
+      if(!window._periodAttempt||window._periodAttempt.key!==attemptKey)
+        window._periodAttempt={key:attemptKey,group:uid(),ids:dates.map((_,i)=>i===0?rec.id:uid())};
+      const group=window._periodAttempt.group, now=new Date().toISOString();
       const recs=dates.map((ds,i)=>{
         const x=JSON.parse(JSON.stringify(rec));
-        x.id=i===0?rec.id:uid(); x.date=ds; x.version=1; x.created_at=now; x.updated_at=now;
+        x.id=window._periodAttempt.ids[i]; x.date=ds; x.version=1; x.created_at=now; x.updated_at=now;
         x.ukesho={...rec.ukesho,_period_start:rec.date,_period_end:endDate,_period_group:group};
         return x;
       });
       await saveReservationsBulk(recs);
+      window._periodAttempt=null;
       const who=rec.receiver||"";
       await addHistory("予約追加",`予約追加（期間）：${fmtDate(rec.date)}〜${fmtDate(endDate)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}${rec.headcount?" "+rec.headcount+"名":""}（${dates.length}日間）${who?"（受付："+who+"）":""}`,rec.id);
       await loadAll();
@@ -3403,8 +3420,16 @@ async function onResSave(){
     showToast("保存できませんでした："+(e.message||e),true);
   }
 }
+function resFormSnapshot(){
+  return [...document.querySelectorAll("#resDialog input,#resDialog select,#resDialog textarea")]
+    .filter(el=>el.id&&!el.id.startsWith("f_cancel_")&&!el.closest("#headcountPanel"))
+    .map(el=>el.id+"="+(el.type==="checkbox"||el.type==="radio"?el.checked:el.value)).join("\n");
+}
 async function onResStatus(status){
   const id=$("f_id").value; const cur=reservations.find(x=>x.id===id); if(!cur)return;
+  if(window._resFormInitial!=null&&resFormSnapshot()!==window._resFormInitial){
+    if(!confirm("未保存の変更があります。\n保存せずに"+(status==="cancelled"?"取消":"復活")+"すると、変更は破棄されます。続けますか？"))return;
+  }
   /* 取消の取消（復活）は元の予約を戻すだけなので、予約STOP／貸切の枠でも行える。
      以前は帯がある枠で小さなエラー文だけ出して止めていたため「反応しない」ように見えた。 */
   const btn=status==="cancelled"?$("resCancelBtn"):$("resRestoreBtn");
@@ -4743,7 +4768,9 @@ function renderCsvPreview(sourceLabel,note,sheetRows){
   </table></div>
   <div class="toolbar"><button class="primary" id="csvImportBtn"></button></div>`;
   const updateBtn=()=>{
-    const n=document.querySelectorAll(".import-check:checked").length;
+    /* 画面表示は先頭300件だけだが、取り込み対象は全件。件数は実際に取り込む数で表示する */
+    const checkMap=new Map([...document.querySelectorAll(".import-check")].map(c=>[Number(c.dataset.i),c.checked]));
+    const n=csvRows.filter((r,i)=>!r.errors.length&&(checkMap.has(i)?checkMap.get(i):!r.flagBlocked)).length;
     const f=$("importFlagsCheck");
     $("csvImportBtn").textContent=`チェックした ${n} 件を取り込む`+(f&&f.checked?`（帯 ${csvFlags.length} 件も）`:"");
     $("csvImportBtn").disabled=n===0&&!(f&&f.checked&&csvFlags.length);
@@ -5033,7 +5060,7 @@ async function importCsv(){
   const busy=btnBusy(importBtn,`取り込み中… 0/${total}件`);
   document.querySelectorAll(".import-check,#importFlagsCheck,#importSheetSel").forEach(el=>el.disabled=true);
   try{
-    const recs=targets.map(r=>{const{line,errors,warnings,flagBlocked,...rec}=r;return rec});
+    const recs=targets.map(r=>{if(!r._stableId)r._stableId=r.id||uid();const{line,errors,warnings,flagBlocked,_stableId,...rec}=r;rec.id=_stableId;return rec});
     await bulkImport(recs,flagsToImport,(done,tot)=>{
       importBtn.textContent=`取り込み中… ${done}/${tot}件`;
     });
@@ -5045,7 +5072,7 @@ async function importCsv(){
   }catch(e){
     busy.fail();
     document.querySelectorAll(".import-check,#importFlagsCheck,#importSheetSel").forEach(el=>el.disabled=false);
-    showToast("保存できませんでした："+(e.message||e),true);
+    showToast("取り込みを途中で止めました："+(e.message||e)+"　もう一度同じボタンを押すと、入った分は飛ばして続きだけ取り込みます（重複しません）",true);
   }
 }
 function downloadBlob(name,blob){
@@ -5505,6 +5532,8 @@ function validateSnapshotData(d){
     if(!f||!f.date||!f.slot||!f.type)
       throw new Error("自動バックアップ内に不完全な帯があるため、復元を中止しました");
   }
+  if(new Set(d.reservations.map(r=>r.id)).size!==d.reservations.length)
+    throw new Error("自動バックアップ内に同じIDの予約が重複しているため、復元を中止しました");
   return {
     reservations:d.reservations.map(r=>pickCols(r,RES_COLS)),
     day_flags:d.day_flags.map(f=>pickCols(f,FLAG_COLS))
@@ -5524,14 +5553,18 @@ async function replaceAllData(next){
   if(r.error)throw new Error("帯の置き換え（削除）に失敗しました："+r.error.message);
   r=await sb.from("reservations").delete().not("id","is",null);
   if(r.error)throw new Error("予約の置き換え（削除）に失敗しました："+r.error.message);
-  for(let i=0;i<next.reservations.length;i+=CH){
-    const{error}=await sb.from("reservations").insert(next.reservations.slice(i,i+CH));
-    if(error)throw new Error("予約の復元に失敗しました（"+i+"件目付近）："+error.message);
-  }
-  for(let i=0;i<next.day_flags.length;i+=CH){
-    const{error}=await sb.from("day_flags").insert(next.day_flags.slice(i,i+CH));
-    if(error)throw new Error("帯の復元に失敗しました（"+i+"件目付近）："+error.message);
-  }
+  const insertChunks=async(table,rows,label)=>{
+    for(let i=0;i<rows.length;i+=CH){
+      let{error}=await sb.from(table).upsert(rows.slice(i,i+CH),{onConflict:"id",ignoreDuplicates:true});
+      if(error){ /* 通信の一時失敗に備え1回だけ再試行（同じIDは無視されるので重複しない） */
+        await new Promise(r=>setTimeout(r,800));
+        ({error}=await sb.from(table).upsert(rows.slice(i,i+CH),{onConflict:"id",ignoreDuplicates:true}));
+      }
+      if(error)throw new Error(label+"の復元に失敗しました（"+i+"件目付近）："+error.message);
+    }
+  };
+  await insertChunks("reservations",next.reservations,"予約");
+  await insertChunks("day_flags",next.day_flags,"帯");
 }
 let snapshotRestoring=false;
 async function restoreSnapshot(id,btn){
@@ -5564,7 +5597,7 @@ async function restoreSnapshot(id,btn){
   }catch(e){
     console.warn(e);
     busy.fail();
-    const msg="復元を途中で止めました："+((e&&e.message)||e)+"　台帳が中途半端な状態の可能性があります。一覧の「復元前」バックアップから戻すか、管理者に連絡してください。";
+    const msg="復元を途中で止めました："+((e&&e.message)||e)+"　台帳が中途半端な状態の可能性があります。同じバックアップでもう一度「この時点に戻す」を押せばやり直せます。直らない場合は一覧の「復元前」バックアップから戻すか、管理者に連絡してください。";
     showBackupError(msg);
     setSnapshotStatus(msg);
     await loadAll().catch(()=>{});
@@ -5581,6 +5614,7 @@ function switchTab(tab){
   document.querySelectorAll("section.view").forEach(s=>s.classList.add("hidden"));
   $("view-"+tab).classList.remove("hidden");
   document.querySelectorAll("button.tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  document.body.dataset.print=tab; /* Ctrl+Pでも今開いている画面を印刷する */
   if(tab==="day")maybeFireworks(currentDay,"day");
   if(tab==="today"){maybeFireworks(todayStr(),"today");maybeFireworks(addDays(todayStr(),1),"today")}
   if(tab==="csv")loadSnapshotList().catch(e=>console.warn(e));
