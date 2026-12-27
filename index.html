@@ -74,6 +74,8 @@ table{border-collapse:collapse;background:#fff;width:100%}
 th,td{border:1px solid #d7dee8;padding:7px 9px;vertical-align:middle;word-break:break-word;overflow-wrap:anywhere}
 th{background:#e8edf3;font-weight:600;text-align:center;color:#41536a}
 .scroll{overflow-x:auto;border:1px solid #d7dee8;border-radius:10px}
+.month-topscroll{overflow-x:auto;overflow-y:hidden;height:16px;margin:0 0 4px}
+.month-topscroll>div{height:1px}
 .scroll table{border:none}
 /* 月間表：日付列は横書きで読める幅にし、表内横スクロール＋左2列固定 */
 .month{font-size:12px;table-layout:fixed;width:max-content;min-width:100%}
@@ -566,6 +568,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
 @media(max-width:768px){
  button.tab[data-tab="csv"],button.tab[data-tab="history"]{display:none!important}
  #monthTable{display:none!important}
+ #monthTopScroll{display:none!important}
  #monthMobile{display:block}
  #monthPrintBtn{display:none!important}
 }
@@ -690,6 +693,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .updated{font-size:10px;margin:0 0 3px}
  .scroll{overflow:visible!important;border:none;border-radius:0}
  #monthMobile{display:none!important}
+ #monthTopScroll{display:none!important}
  #monthTable{display:block!important}
  /* 月間表：A3横1枚フル利用（印刷可能 410×287mm）に31日＋会場＋合計を収める */
  #view-month{page:month}
@@ -1606,7 +1610,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <div id="cancelStampFx" aria-hidden="true"><div class="fx-dodon">ドドンッ！</div><div class="fx-stamp"><span class="fx-main">キャンセル</span><span class="fx-sub"></span></div></div>
 <header><div class="aikana-logo" role="img" aria-label="愛かな"></div>
 <div class="brand-text"><h1>レストラン予約台帳</h1>
-<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/27 05:45</span></div></div>
+<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/27 12:25</span></div></div>
 <div class="top-sadies noprint" aria-hidden="true"><span class="top-sady orange"></span><span class="top-sady pink"></span></div><span style="flex:1"></span><button id="logoutBtn" class="small hidden">ログアウト</button></header>
 <div id="sadyFight" class="noprint" aria-hidden="true"><span class="fight-char fight-orange"></span><span class="fight-char fight-nika"></span><span class="fight-char fight-pink"></span><span class="fight-impact">✦</span><span class="fight-impact second">✦</span><span class="fight-rhythm">ドンドットット♪</span></div>
 
@@ -1652,7 +1656,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <section class="view" id="view-month">
 <div class="toolbar noprint"><button id="prevMonth">← 前月</button><input type="month" id="monthInput"><button id="nextMonth">翌月 →</button>
 <button id="monthPrintBtn" onclick="printView('month')">月間表を印刷（A3横）</button></div>
-<h2 class="sheet-title" id="monthTitle"></h2><p class="updated" id="monthUpdated"></p><div class="scroll" id="monthTable"></div><div id="monthMobile"></div>
+<h2 class="sheet-title" id="monthTitle"></h2><p class="updated" id="monthUpdated"></p><div class="month-topscroll noprint" id="monthTopScroll"><div id="monthTopScrollInner"></div></div><div class="scroll" id="monthTable"></div><div id="monthMobile"></div>
 </section>
 
 <section class="view hidden" id="view-day">
@@ -1754,7 +1758,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <p class="group-note">何の集まりで、何名か</p>
 <div class="grid">
 <label>予約名称（催名）<span class="req">必須</span><input id="f_name" required placeholder="例：○○会 懇親会"></label>
-<div class="headcount-field"><label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label><button type="button" id="headcountApplyBtn">翌日以降の増減</button><span class="hint">押すと翌日以降の連日・同名予約の一覧が開き、反映する日を選べます（前日以前は変更しません）</span><div id="headcountPanel" class="hidden" aria-live="polite"></div></div>
+<div class="headcount-field"><label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label><button type="button" id="headcountApplyBtn">翌日以降の増減</button><span class="hint">押すと翌日以降の連日・同名・同会場予約の一覧が開き、反映する日を選べます（前日以前・別会場は変更しません）</span><div id="headcountPanel" class="hidden" aria-live="polite"></div></div>
 <label>内容<input id="f_content" placeholder="例：郷土料理コース"><span class="hint">コース名など、ひとことで</span></label>
 </div>
 </section>
@@ -1958,6 +1962,18 @@ async function saveFlag(date,slot,type){ /* type=nullで解除 */
     if(de)throw de;
     if(type){const{error}=await sb.from("day_flags").insert({date,slot,type});if(error)throw error}
   }
+}
+async function releaseStopBandsOnSave(stops,rec){
+  /* 保存時に確認して予約STOPだけを解除する。stops=[{date,slot}]。
+     貸切はここでは扱わない（従来どおり保存不可）。
+     解除できたら true、キャンセルなら false（保存しない）。 */
+  if(!stops||!stops.length)return true;
+  const slotLabel=s=>s==="lunch"?"昼":"夜";
+  const list=stops.map(f=>`${fmtDate(f.date)} ${slotLabel(f.slot)}`).join("、");
+  if(!confirm(`${list}は「予約STOP」です。\n予約STOPを解除して保存しますか？\n（キャンセルすると保存しません）`))return false;
+  for(const f of stops)await saveFlag(f.date,f.slot,null);
+  await addHistory("帯",`${list} 予約STOPを解除（予約保存時：${rec?rec.name:""}）`,rec?rec.id:null);
+  return true;
 }
 async function bulkImport(recs,flags,onProgress){
   /* 取り込み専用：一括insertで高速化。recs=新規予約、flags=設定する帯 */
@@ -2235,6 +2251,19 @@ function periodProblems(dates,slot,venue,excludeId){
   }
   return problems;
 }
+function periodSaveCheck(dates,slot,venue,excludeId){
+  /* 期間保存用：貸切・同一会場の重なりは保存不可（hard）。
+     予約STOPは保存時に確認してまとめて解除できるよう分けて返す。 */
+  const hard=[],stops=[];
+  for(const ds of dates){
+    const flag=flagFor(ds,slot);
+    if(flag&&flag.type==="stop")stops.push({date:ds,slot});
+    else if(flag)hard.push(`${fmtDate(ds)}は「貸切」`);
+    const clash=reservations.find(x=>x.id!==excludeId&&x.status!=="cancelled"&&x.date===ds&&x.slot===slot&&x.venue===venue);
+    if(clash)hard.push(`${fmtDate(ds)}は${venue}に既存予約「${clash.name}」`);
+  }
+  return{hard,stops};
+}
 /* ---------- リピート判定 ----------
    予約名称・予約者・連絡先（電話番号は数字のみ）の完全一致で、
    その予約より前の予約（取消済みを除く）を数える。自分自身は数えない。 */
@@ -2482,12 +2511,25 @@ function renderMonth(){
     html+=`<tr class="slot-total"><td class="venuecell">${slotLabel} 合計</td>${totalCells}<td class="total">${slotCnt}</td><td class="total">${slotPeople}</td></tr>`;
   }
   $("monthTable").innerHTML=html+"</table>";
+  syncMonthTopScroll();
   renderMonthMobile(y,m,days,today);
   if(window._monthScrolledFor!==currentMonth){
     window._monthScrolledFor=currentMonth;
     const wrap=$("monthTable"),th=wrap.querySelector("th.today");
     if(th)requestAnimationFrame(()=>{wrap.scrollLeft=Math.max(0,th.offsetLeft-54-110-6)});
   }
+}
+/* 月間表の上部横スクロールバー（下部と双方向同期） */
+function syncMonthTopScroll(){
+  const wrap=$("monthTable"),top=$("monthTopScroll"),inner=$("monthTopScrollInner");
+  if(!wrap||!top||!inner)return;
+  inner.style.width=wrap.scrollWidth+"px";
+  if(top.dataset.bound)return;
+  top.dataset.bound="1";
+  let lock=false;
+  top.addEventListener("scroll",()=>{if(lock)return;lock=true;wrap.scrollLeft=top.scrollLeft;requestAnimationFrame(()=>lock=false)});
+  wrap.addEventListener("scroll",()=>{if(lock)return;lock=true;top.scrollLeft=wrap.scrollLeft;requestAnimationFrame(()=>lock=false)});
+  window.addEventListener("resize",()=>{inner.style.width=wrap.scrollWidth+"px"});
 }
 /* スマホ用月間表示：日付ごとに昼・夜の空き状況だけを出す */
 function slotAvailability(ds,slot){
@@ -2915,10 +2957,16 @@ function updateFlagNote(){
   const existing=reservations.find(x=>x.id===$("f_id").value);
   const sameSlot=existing&&existing.date===date&&existing.slot===slot;
   if(flag&&!sameSlot){
-    const label=flag.type==="stop"?"予約STOP":"貸切";
-    note.textContent=`${fmtDate(date)} ${slot==="lunch"?"昼":"夜"}は「${label}」のため、新しい予約は登録できません。日付か昼／夜を変えてください。`;
-    note.classList.remove("hidden");
-    $("resSave").disabled=true;
+    if(flag.type==="stop"){
+      /* 予約STOPは保存時に確認して解除できるので、保存ボタンは有効のままにする */
+      note.textContent=`${fmtDate(date)} ${slot==="lunch"?"昼":"夜"}は「予約STOP」です。保存すると、予約STOPを解除してよいか確認します。`;
+      note.classList.remove("hidden");
+      $("resSave").disabled=false;
+    }else{
+      note.textContent=`${fmtDate(date)} ${slot==="lunch"?"昼":"夜"}は「貸切」のため、新しい予約は登録できません。日付か昼／夜を変えてください。`;
+      note.classList.remove("hidden");
+      $("resSave").disabled=true;
+    }
   }else{
     note.textContent=""; note.classList.add("hidden");
     $("resSave").disabled=false;
@@ -3044,8 +3092,8 @@ function collectForm(){
 /* ---------- 連日・同名予約の人数増減（ボタン操作） ----------
    人数を保存しただけでは翌日以降は変わらない。
    「翌日以降の増減」ボタンを押したときだけ、現在の人数（増減どちらでも）を
-   翌日以降に連日で続く同名予約にも同じ人数で反映する。
-   前日以前は絶対に変更しない。 */
+   翌日以降に連日で続く同名・同会場予約にも同じ人数で反映する。
+   前日以前と別会場は絶対に変更しない。 */
 function cascadeCountValue(v){
   if(v==null||String(v).trim()==="")return null;
   const n=Number(v);
@@ -3084,33 +3132,50 @@ function isSameHeadcountGroup(base,x){
 }
 function headcountApplyAnalysis(base,newCount){
   /* 翌日から1日ずつ、連日で続く同名・取消でない予約を集める。
+     反映対象はそのうち「同じ会場」の予約だけ。別会場の連日・同名は
+     excludedVenue に残して理由表示する（対象リストには出さない）。
      連日が途切れたら、それより先の同名には反映しない（理由表示用に later へ残す）。
      前日以前は対象にしない。すでに同じ人数の日は変更不要なので targets から除く。 */
-  const empty={targets:[],consecutive:[],later:[]};
+  const empty={targets:[],consecutive:[],later:[],excludedVenue:[]};
   if(!base||base.status==="cancelled"||newCount==null)return empty;
   const future=reservations.filter(x=>x.id!==base.id&&x.status!=="cancelled"&&x.date>base.date&&isSameHeadcountGroup(base,x))
     .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-  const consecutive=[],targets=[];
+  const chain=[],targets=[];
   let expected=addDays(base.date,1);
   for(const x of future){
-    if(x.date===expected){consecutive.push(x);expected=addDays(x.date,1);}
-    else if(x.date<expected){consecutive.push(x);} /* 同じ日に複数件ある場合 */
+    if(x.date===expected){chain.push(x);expected=addDays(x.date,1);}
+    else if(x.date<expected){chain.push(x);} /* 同じ日に複数件ある場合 */
     else break;
   }
-  const consecIds=new Set(consecutive.map(x=>x.id));
+  const consecutive=chain.filter(x=>x.venue===base.venue);
+  const excludedVenue=chain.filter(x=>x.venue!==base.venue);
+  const chainIds=new Set(chain.map(x=>x.id));
   for(const x of consecutive){
     if(cascadeCountValue(x.headcount)!==newCount)targets.push(x);
   }
-  return{targets,consecutive,later:future.filter(x=>!consecIds.has(x.id))};
+  return{targets,consecutive,later:future.filter(x=>!chainIds.has(x.id)),excludedVenue};
+}
+function headcountExcludedVenueNote(base,analysis){
+  if(!analysis.excludedVenue||!analysis.excludedVenue.length)return"";
+  const md=ds=>{const[,m,d]=ds.split("-").map(Number);return `${m}月${d}日`};
+  const list=analysis.excludedVenue.map(x=>`${md(x.date)}（${x.venue||"会場未入力"}）`).join("・");
+  return `別会場のため対象外：${list}（この予約は${base.venue}のため、同会場だけに反映します）`;
 }
 function headcountApplyTargets(base,newCount){
   return headcountApplyAnalysis(base,newCount).targets;
 }
 function headcountNoTargetMessage(base,newCount,analysis){
   const md=ds=>{const[,m,d]=ds.split("-").map(Number);return `${m}月${d}日`};
+  const venueNote=headcountExcludedVenueNote(base,analysis);
   if(analysis.consecutive.length){
     const dates=[...new Set(analysis.consecutive.map(x=>md(x.date)))].join("・");
-    let msg=`翌日以降の連日・同名${analysis.consecutive.length}件（${dates}）は、すでに${newCount}名のため変更はありませんでした。`;
+    let msg=`翌日以降の連日・同名・同会場${analysis.consecutive.length}件（${dates}）は、すでに${newCount}名のため変更はありませんでした。`;
+    if(venueNote)msg+=`\n${venueNote}`;
+    if(analysis.later.length)msg+=`\n${md(analysis.later[0].date)}にも同名がありますが、連日が途切れているため対象外です。`;
+    return msg;
+  }
+  if(venueNote){
+    let msg=`翌日以降の連日・同名はありますが、同会場（${base.venue}）の予約がないため反映先はありませんでした。\n${venueNote}`;
     if(analysis.later.length)msg+=`\n${md(analysis.later[0].date)}にも同名がありますが、連日が途切れているため対象外です。`;
     return msg;
   }
@@ -3226,13 +3291,15 @@ function onHeadcountApply(ev){
       return `<label class="hc-row${same?" hc-same":""}"><input type="checkbox" data-hc-target="${esc(x.id)}" data-hc-same="${same?"1":"0"}" checked><span class="hc-main"><b>${esc(hcShortDate(x.date))}</b> ${x.slot==="lunch"?"昼":"夜"}・${esc(x.venue||"")} ${esc(x.name||"")}</span><span class="hc-change">${cur==null?"未入力":cur+"名"}→${newCount}名${same?"<small>すでに同じ人数</small>":""}</span></label>`;
     }).join("");
     let laterNote="";
+    const venueNote=headcountExcludedVenueNote(base,analysis);
+    if(venueNote)laterNote+=`<p class="hc-msg">${esc(venueNote)}</p>`;
     if(analysis.later.length){
       const md=ds=>{const[,m,d]=ds.split("-").map(Number);return `${m}月${d}日`};
-      laterNote=`<p class="hc-msg">${md(analysis.later[0].date)}にも同名がありますが、連日が途切れているため一覧には入れていません。</p>`;
+      laterNote+=`<p class="hc-msg">${md(analysis.later[0].date)}にも同名がありますが、連日が途切れているため一覧には入れていません。</p>`;
     }
     const panel=hcShowPanel(
       `<h4>翌日以降の増減（${esc(base.name)}）</h4>`+
-      `<p class="hc-msg">この予約（${esc(fmtDate(base.date))}）の人数 ${newCount}名 を、チェックした日に反映します。\n変えたくない日はチェックを外してください。前日以前は変更しません。\n反映すると、この予約も現在の入力内容で保存します。</p>`+
+      `<p class="hc-msg">この予約（${esc(fmtDate(base.date))}・${esc(base.venue)}）の人数 ${newCount}名 を、チェックした日に反映します。\n同会場の予約だけが対象です。変えたくない日はチェックを外してください。前日以前・別会場は変更しません。\n反映すると、この予約も現在の入力内容で保存します。</p>`+
       `<div class="hc-tools"><button type="button" data-hc-all="1">すべて選択</button><button type="button" data-hc-none="1">すべて解除</button><button type="button" class="hc-close" data-hc-close="1">閉じる</button></div>`+
       rows+laterNote+
       `<button type="button" class="hc-apply" data-hc-apply="1">反映</button><p class="hc-result" data-hc-result></p>`);
@@ -3294,7 +3361,7 @@ async function applyHeadcountChecked(){
     const result=await applyHeadcountToTargets(targets,newCount);
     if(result.updated.length){
       const udates=result.updated.map(x=>shortDate(x.date)).join("・");
-      await addHistory("人数増減",`人数増減：${base.name} 翌日以降${udates}の人数を${newCount}名に合わせました（${fmtDate(base.date)}の「翌日以降の増減」でチェックした日のみ。前日以前は変更なし）`,base.id);
+      await addHistory("人数増減",`人数増減：${base.name} 翌日以降${udates}の人数を${newCount}名に合わせました（${fmtDate(base.date)}の「翌日以降の増減」でチェックした同会場（${base.venue}）の日のみ。前日以前・別会場は変更なし）`,base.id);
     }
     await loadAll();
     const savedBase=reservations.find(x=>x.id===base.id);
@@ -3367,9 +3434,19 @@ async function onResSave(){
     }
     if(isPeriod){
       const dates=periodDates(rec.date,endDate);
-      const problems=periodProblems(dates,rec.slot,rec.venue,rec.id);
-      if(problems.length){
-        throw new Error("期間内に登録できない日があるため、1件も保存していません："+problems.join("／"));
+      const check=periodSaveCheck(dates,rec.slot,rec.venue,rec.id);
+      if(check.hard.length){
+        throw new Error("期間内に登録できない日があるため、1件も保存していません："+check.hard.join("／"));
+      }
+      if(check.stops.length){
+        /* 予約STOPは確認してまとめて解除してから保存する。キャンセルなら保存しない */
+        const released=await releaseStopBandsOnSave(check.stops,rec);
+        if(!released){
+          $("resErr").textContent="予約STOPを解除しなかったため、保存していません。";
+          showToast("保存していません（予約STOPはそのままです）",true);
+          return;
+        }
+        updateFlagNote();
       }
       busy=btnBusy(saveBtn,"保存中…");
       /* 途中失敗後の再保存で重複しないよう、同じ内容ならID・グループを使い回す */
@@ -3398,9 +3475,20 @@ async function onResSave(){
       const existing=reservations.find(x=>x.id===rec.id);
       const slotChanged=!existing||existing.date!==rec.date||existing.slot!==rec.slot;
       if(flag&&slotChanged&&rec.status!=="cancelled"){
-        const label=flag.type==="stop"?"予約STOP":"貸切";
-        updateFlagNote();
-        throw new Error(`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「${label}」のため登録できません。日付か昼／夜を変えてください。`);
+        if(flag.type==="stop"){
+          /* 予約STOPは保存時に確認して解除できる。キャンセルなら保存しない */
+          const released=await releaseStopBandsOnSave([{date:rec.date,slot:rec.slot}],rec);
+          if(!released){
+            $("resErr").textContent="予約STOPを解除しなかったため、保存していません。";
+            showToast("保存していません（予約STOPはそのままです）",true);
+            return;
+          }
+          updateFlagNote();
+        }else{
+          /* 貸切は従来どおり保存不可 */
+          updateFlagNote();
+          throw new Error(`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「貸切」のため登録できません。日付か昼／夜を変えてください。`);
+        }
       }
     }
     busy=btnBusy(saveBtn,"保存中…");
