@@ -43,7 +43,6 @@ header h1{font-size:21px;margin:0;letter-spacing:.08em;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.login-logo,.login-catch{transform:none}}
 header .mode{font-size:12px;color:#555;font-weight:700}
 header .app-version{font-size:11px;color:#8a94a3;font-weight:600}
-header #userLabel{font-size:12px}
 nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:6px 16px 0;background:#fff}
 button{font:inherit;padding:7px 16px;border:1px solid #c3ccd8;background:#fff;border-radius:8px;cursor:pointer;font-weight:600;color:#2b3440}
 button:hover{background:#f2f5f9}
@@ -460,8 +459,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  body{font-size:15px;-webkit-text-size-adjust:100%}
  header{padding:10px 12px 2px;gap:6px}
  header h1{font-size:18px}
- header .mode,header #userLabel{font-size:12px}
- #logoutBtn{min-height:44px;padding:8px 14px}
+ header .mode, #logoutBtn{min-height:44px;padding:8px 14px}
  /* タブ：横スクロールで1行、指で押しやすい高さ */
  nav{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:6px 8px 0;gap:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
  nav::-webkit-scrollbar{display:none}
@@ -579,7 +577,6 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .aikana-logo{width:118px;height:62px}
  header h1{font-size:16px;white-space:nowrap}
  header .mode{font-size:11px;white-space:nowrap}
- header #userLabel{display:none}
  #logoutBtn{min-height:36px;padding:4px 10px;font-size:13px;white-space:nowrap}
  nav{position:sticky;top:0;z-index:55;background:#fff;padding:4px 6px 0;gap:4px;border-bottom:1px solid #d7dee8}
  button.tab{min-height:40px;padding:6px 12px;font-size:14.5px;border-radius:10px 10px 0 0}
@@ -1542,7 +1539,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <div id="toast" role="status" aria-live="polite"></div>
 <header><div class="aikana-logo" role="img" aria-label="愛かな"></div>
 <div class="brand-text"><h1>レストラン予約台帳</h1>
-<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/27 16:10</span></div></div>
+<div class="brand-sub"><span class="mode hidden" id="modeLabel"></span><span class="app-version" id="appVersion">バージョン v2026.12.28-1</span></div></div>
 <div class="top-sadies noprint" aria-hidden="true"><span class="top-sady orange"></span><span class="top-sady pink"></span></div><span style="flex:1"></span><button id="logoutBtn" class="small hidden">ログアウト</button></header>
 <div id="sadyFight" class="noprint" aria-hidden="true"><span class="fight-char fight-orange"></span><span class="fight-char fight-nika"></span><span class="fight-char fight-pink"></span><span class="fight-impact">✦</span><span class="fight-impact second">✦</span><span class="fight-rhythm">ドンドットット♪</span></div>
 
@@ -1755,6 +1752,8 @@ const CONFIG = {
 </script>
 <script>
 "use strict";
+/* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
+const APP_VERSION="v2026.12.28-1";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -5776,6 +5775,7 @@ function shiftMonth(n){const[y,m]=currentMonth.split("-").map(Number);const d=ne
 function shiftDay(n){const[y,m,d]=currentDay.split("-").map(Number);const dt=new Date(y,m-1,d+n);
   currentDay=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");renderDay()}
 async function init(){
+  $("appVersion").textContent="バージョン "+APP_VERSION;
   buildFormFields();
   switchTab(mqMobile.matches?"today":"month"); // 初期表示：スマホは今日・明日、デスクトップは月間表
   const onMqChange=e=>{const cur=document.querySelector("button.tab.active")?.dataset.tab;if(e.matches&&(cur==="csv"||cur==="history"))switchTab("today")};
@@ -5823,12 +5823,11 @@ async function init(){
     switchTab("day");
   });
     if(demoMode){
-    $("modeLabel").textContent="デモモード（未共有）";
+    $("modeLabel").textContent="デモモード（未共有）";$("modeLabel").classList.remove("hidden");
     $("appView").classList.remove("hidden");
     await loadAll();
   }else{
     sb=window.supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_PUBLISHABLE_KEY);
-    $("modeLabel").textContent="共有モード";
     const{data:{session}}=await sb.auth.getSession();
     if(session){showApp(session.user.email)}else{$("loginView").classList.remove("hidden")}
     $("loginBtn").addEventListener("click",async()=>{
@@ -5850,7 +5849,6 @@ async function showApp(email){
   $("loginView").classList.add("hidden");
   $("appView").classList.remove("hidden");
   $("logoutBtn").classList.remove("hidden");
-  $("userLabel").textContent=email;
   await loadAll();
 }
 document.addEventListener("DOMContentLoaded",()=>init().catch(e=>alert(e.message||String(e))));
