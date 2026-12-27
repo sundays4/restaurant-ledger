@@ -1269,71 +1269,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .cancel-stamp .cs-main{font-size:13px}
  .cancel-stamp .cs-sub{font-size:10px}
 }
-/* 取消直後の「ドドンッ」演出（印刷には出ない） */
-#cancelStampFx{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;
- pointer-events:none;opacity:0;visibility:hidden}
-#cancelStampFx.show{opacity:1;visibility:visible}
-#cancelStampFx .fx-dodon{font-size:clamp(30px,7vw,54px);font-weight:900;letter-spacing:.06em;color:#111;
- text-shadow:3px 3px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,0 6px 18px rgba(0,0,0,.35);
- transform:rotate(-4deg);margin-bottom:10px}
-#cancelStampFx .fx-stamp{border:.09em solid #c62828;border-radius:.14em;color:#c62828;
- background:rgba(255,253,246,.9);box-shadow:inset 0 0 0 .035em rgba(198,40,40,.6),0 18px 44px rgba(90,10,10,.35);
- padding:.18em .5em .24em;text-align:center;line-height:1.12;font-size:clamp(42px,11vw,98px);font-weight:900;max-width:94vw}
-#cancelStampFx .fx-main{display:block;letter-spacing:.12em;text-indent:.12em}
-#cancelStampFx .fx-sub{display:block;font-size:.3em;font-weight:900;letter-spacing:.05em;margin-top:.12em;overflow-wrap:anywhere}
-#cancelStampFx.show .fx-stamp{animation:cancelStampIn 1.7s cubic-bezier(.16,1.2,.3,1) forwards}
-#cancelStampFx.show .fx-dodon{animation:cancelDodonIn 1.7s cubic-bezier(.16,1.2,.3,1) forwards}
-@keyframes cancelStampIn{
- 0%{opacity:0;transform:rotate(-16deg) scale(3.2)}
- 22%{opacity:1;transform:rotate(-9deg) scale(.94)}
- 32%{transform:rotate(-10deg) scale(1.04)}
- 42%{transform:rotate(-10deg) scale(1)}
- 82%{opacity:1;transform:rotate(-10deg) scale(1)}
- 100%{opacity:0;transform:rotate(-10deg) scale(1.02)}}
-@keyframes cancelDodonIn{
- 0%{opacity:0;transform:rotate(-4deg) scale(.4) translateY(14px)}
- 24%{opacity:1;transform:rotate(-4deg) scale(1.15) translateY(0)}
- 36%{transform:rotate(-4deg) scale(1)}
- 82%{opacity:1}
- 100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){
- #cancelStampFx.show .fx-stamp,#cancelStampFx.show .fx-dodon{animation:none;opacity:1}
- #cancelStampFx .fx-stamp{transform:rotate(-10deg)}}
-
-/* 予約追加・変更・復活のジョジョ風演出（集中線＋斜め文字・印刷には出ない） */
-#saveFx{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
- pointer-events:none;opacity:0;visibility:hidden;overflow:hidden}
-#saveFx.show{opacity:1;visibility:visible}
-#saveFx::before{content:"";position:absolute;inset:-40%;
- background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(17,17,17,.14) 0deg 1.2deg,transparent 1.2deg 5deg);
- -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 0 18%,#000 42%,transparent 72%);
- mask-image:radial-gradient(circle at 50% 50%,transparent 0 18%,#000 42%,transparent 72%)}
-#saveFx.show::before{animation:saveFxLines 1.5s ease-out forwards}
-#saveFx .save-fx-text{position:relative;font-size:clamp(40px,11vw,118px);max-width:96vw;font-weight:900;letter-spacing:.04em;
- color:#111;white-space:nowrap;transform:rotate(-5deg);
- text-shadow:4px 4px 0 #fff,-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,0 8px 22px rgba(0,0,0,.35)}
-#saveFx .save-fx-text .bang{color:#c62828}
-#saveFx.is-change .save-fx-text .bang{color:#e65100}
-#saveFx.is-restore .save-fx-text .bang{color:#1e7d32}
-#saveFx.show .save-fx-text{animation:saveFxIn 1.5s cubic-bezier(.16,1.2,.3,1) forwards}
-@keyframes saveFxIn{
- 0%{opacity:0;transform:rotate(-12deg) scale(3.4)}
- 20%{opacity:1;transform:rotate(-5deg) scale(.92)}
- 30%{transform:rotate(-6deg) scale(1.06)}
- 40%{transform:rotate(-5deg) scale(1)}
- 55%{transform:rotate(-5.6deg) scale(1.015)}
- 70%{transform:rotate(-4.6deg) scale(1)}
- 84%{opacity:1;transform:rotate(-5deg) scale(1)}
- 100%{opacity:0;transform:rotate(-5deg) scale(1.03)}}
-@keyframes saveFxLines{
- 0%{opacity:0;transform:scale(.7) rotate(0deg)}
- 22%{opacity:1}
- 84%{opacity:.85}
- 100%{opacity:0;transform:scale(1.08) rotate(2deg)}}
-@media(prefers-reduced-motion:reduce){
- #saveFx.show .save-fx-text,#saveFx.show::before{animation:none;opacity:1}
- #saveFx .save-fx-text{transform:rotate(-5deg)}}
-@media print{#saveFx,.gogogo,.login-lines,.login-gogogo{display:none!important}
+@media print{.gogogo,.login-lines,.login-gogogo{display:none!important}
  .band-stop::after,.band-charter::after{content:none!important}}
 
 /* スマホ：ジョジョ風表示を同じく出しつつ、縦スクロールを増やしすぎない */
@@ -1348,8 +1284,6 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  #loginView label{margin:10px 0}
  #loginView input{font-size:16px;min-height:52px}
  #loginBtn{min-height:54px}
- #saveFx .save-fx-text{font-size:clamp(36px,10.5vw,64px);letter-spacing:.01em}
- #cancelStampFx .fx-dodon{font-size:clamp(28px,8vw,42px)}
  .ukesho-alert-count{font-size:10.5px;padding:1px 7px;margin-left:4px;max-width:100%;white-space:normal;line-height:1.35}
  .today-res .repeat-badge,.res-card .repeat-badge{font-size:10px;padding:0 6px;margin-left:0;flex:none}
  .res-card .rc-head{flex-wrap:wrap}
@@ -1366,7 +1300,6 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .today-total b{font-size:22px}
 }
 @media print{
- #cancelStampFx{display:none!important}
  .cancel-stamp{border-color:#c62828!important;color:#c62828!important;background:rgba(255,255,255,.85)!important;
   box-shadow:inset 0 0 0 1.5px rgba(198,40,40,.55)!important;transform:rotate(-5deg);
   -webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1606,11 +1539,9 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 </head>
 <body data-print="day">
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="saveFx" aria-hidden="true"><div class="save-fx-text"></div></div>
-<div id="cancelStampFx" aria-hidden="true"><div class="fx-dodon">ドドンッ！</div><div class="fx-stamp"><span class="fx-main">キャンセル</span><span class="fx-sub"></span></div></div>
 <header><div class="aikana-logo" role="img" aria-label="愛かな"></div>
 <div class="brand-text"><h1>レストラン予約台帳</h1>
-<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/27 12:25</span></div></div>
+<div class="brand-sub"><span class="mode" id="modeLabel">確認中</span><span id="userLabel"></span><span class="app-version">更新 2026/12/27 12:40</span></div></div>
 <div class="top-sadies noprint" aria-hidden="true"><span class="top-sady orange"></span><span class="top-sady pink"></span></div><span style="flex:1"></span><button id="logoutBtn" class="small hidden">ログアウト</button></header>
 <div id="sadyFight" class="noprint" aria-hidden="true"><span class="fight-char fight-orange"></span><span class="fight-char fight-nika"></span><span class="fight-char fight-pink"></span><span class="fight-impact">✦</span><span class="fight-impact second">✦</span><span class="fight-rhythm">ドンドットット♪</span></div>
 
@@ -2171,34 +2102,6 @@ function cancelStamp(r){
   const info=cancelInfo(r);
   const sub=[[cancelDateLabel(info.date),info.time].filter(Boolean).join(" "),info.by?`担当：${info.by}`:"",info.who?(info.who.endsWith("様")?info.who:info.who+"様"):"",info.reason?`理由：${info.reason}`:""].filter(Boolean).join("・");
   return `<span class="cancel-stamp" title="キャンセル${sub?"（"+esc(sub)+"）":""}"><span class="cs-main">キャンセル</span>${sub?`<span class="cs-sub">${esc(sub)}</span>`:""}</span>`;
-}
-let cancelFxTimer=null;
-function showCancelStampFx(r){
-  const fx=$("cancelStampFx"); if(!fx)return;
-  const info=cancelInfo(r);
-  const sub=[[cancelDateLabel(info.date),info.time].filter(Boolean).join(" "),info.by?`担当：${info.by}`:"",info.who?(info.who.endsWith("様")?info.who:info.who+"様"):"",info.reason?`理由：${info.reason}`:""].filter(Boolean).join("・");
-  fx.querySelector(".fx-sub").textContent=sub;
-  fx.classList.remove("show"); void fx.offsetWidth; /* アニメーションを最初から */
-  fx.classList.add("show");
-  clearTimeout(cancelFxTimer);
-  cancelFxTimer=setTimeout(()=>fx.classList.remove("show"),1750);
-}
-
-let saveFxTimer=null;
-function showSaveFx(kind){
-  const fx=$("saveFx"); if(!fx)return;
-  const isNew=kind===true||kind==="new";
-  const isRestore=kind==="restore";
-  const text=isRestore?"戻ってきたッ！":isNew?"決まったッ！":"書き換えたッ！！";
-  const bang=text.endsWith("！！")?"！！":"！";
-  fx.querySelector(".save-fx-text").innerHTML=esc(text.slice(0,-bang.length))+'<span class="bang">'+bang+'</span>';
-  fx.classList.toggle("is-change",!isNew&&!isRestore);
-  fx.classList.toggle("is-restore",isRestore);
-  fx.classList.remove("show"); void fx.offsetWidth; /* アニメーションを最初から */
-  fx.classList.add("show");
-  clearTimeout(saveFxTimer);
-  saveFxTimer=setTimeout(()=>fx.classList.remove("show"),1550);
-  return text;
 }
 /* ---------- 期間予約・最終受付日（既存JSON項目 ukesho 内に保持し、DB列は増やさない） ---------- */
 function periodInfo(r){
@@ -3467,7 +3370,7 @@ async function onResSave(){
       await loadAll();
       busy.ok("保存したッ！");
       showToast(`${dates.length}日分の予約を保存したッ！`);
-      setTimeout(()=>{$("resDialog").close();showSaveFx(true)},450);
+      setTimeout(()=>{$("resDialog").close()},450);
       return;
     }
     {
@@ -3496,8 +3399,7 @@ async function onResSave(){
     if(ok){
       busy.ok("保存したッ！");
       showToast("保存したッ！");
-      /* 演出はダイアログを閉じてから出す（最前面レイヤーに隠れないように） */
-      setTimeout(()=>{$("resDialog").close();showSaveFx(isNew)},450);
+      setTimeout(()=>{$("resDialog").close()},450);
     }else{
       busy.fail();
       showToast("保存できませんでした：他の人が先に変更しています",true);
@@ -3546,9 +3448,8 @@ async function onResStatus(status){
       showToast(status==="cancelled"?"予約を取消しました ✓":"取消を取り消しました ✓");
       if(status==="cancelled"){
         $("resDialog").close();
-        showCancelStampFx(rec);
       }else{
-        setTimeout(()=>{$("resDialog").close();showSaveFx("restore")},450);
+        setTimeout(()=>{$("resDialog").close()},450);
       }
     }else{
       busy.fail();
