@@ -1732,6 +1732,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <span class="spacer"></span>
 <button type="button" id="resCancelBtn" class="danger hidden">この予約を取消</button>
 <button type="button" id="resRestoreBtn" class="hidden">取消を取り消す</button>
+<button type="button" id="resPrintBtn" class="hidden">受書を印刷</button>
 <button type="button" class="primary" id="resSave">保存</button>
 </div>
 </form>
@@ -1760,7 +1761,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-2";
+const APP_VERSION="v2026.12.30-3";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -2977,10 +2978,11 @@ function openRes(id,slot,venue){
     const tot=eff?eff.plan.tables.reduce((a,t)=>a+(t.n||0)+(t.nc||0),0):null;
     sn.innerHTML=r?`席配置：${!eff.saved?"未編集（受書画面で宴会人数から自動配置されます）":"合計"+tot+"名"+(eff.corrected?"（人数に合わせて自動修正）":"（保存済み）")}　<button type="button" class="small" onclick="openSeatFromForm()">受書の席配置を開く</button>`
       :"席配置は、予約を保存した後に受書画面で編集できます。";}}
+  $("resPrintBtn").classList.toggle("hidden",!r); /* 新規は保存前なので出さない */
   $("resCancelBtn").classList.toggle("hidden",!r||r.status==="cancelled");
   $("resRestoreBtn").classList.toggle("hidden",!r||r.status!=="cancelled");
   /* 前回の保存演出（btnBusy）でボタンが無効・表示変更のまま残ると押しても反応しないため、開くたびに戻す */
-  for(const[bid,label]of[["resSave","保存"],["resCancelBtn","この予約を取消"],["resRestoreBtn","取消を取り消す"],["headcountApplyBtn","翌日以降の増減"]]){
+  for(const[bid,label]of[["resSave","保存"],["resPrintBtn","受書を印刷"],["resCancelBtn","この予約を取消"],["resRestoreBtn","取消を取り消す"],["headcountApplyBtn","翌日以降の増減"]]){
     const b=$(bid); b.disabled=false; b.classList.remove("saving","saved-ok"); b.textContent=label;
   }
   {const hp=$("headcountPanel"); if(hp){hp.classList.add("hidden");hp.innerHTML=""} try{hcPanelState=null}catch(e){}}
@@ -3466,6 +3468,20 @@ function resFormSnapshot(){
   return [...document.querySelectorAll("#resDialog input,#resDialog select,#resDialog textarea")]
     .filter(el=>el.id&&!el.id.startsWith("f_cancel_")&&!el.closest("#headcountPanel"))
     .map(el=>el.id+"="+(el.type==="checkbox"||el.type==="radio"?el.checked:el.value)).join("\n");
+}
+function onResPrint(){
+  const id=$("f_id").value;
+  const cur=id?reservations.find(x=>x.id===id):null;
+  if(!cur)return; /* 新規予約（保存前）は印刷しない */
+  if(window._resFormInitial!=null&&resFormSnapshot()!==window._resFormInitial){
+    /* 勝手に保存せず、保存済み内容と食い違う印刷もしない。先に保存してもらう */
+    $("resErr").textContent="未保存の変更があります。先に「保存」し、保存後にこの予約を開き直して「受書を印刷」を押してください。";
+    showToast("未保存の変更があります。先に保存してください",true);
+    return;
+  }
+  $("resDialog").close();
+  openUkesho(id);
+  printView("ukesho"); /* 既存の受書印刷（A4縦・印刷日時入り） */
 }
 async function onResStatus(status){
   const id=$("f_id").value; const cur=reservations.find(x=>x.id===id); if(!cur)return;
@@ -5849,6 +5865,7 @@ async function init(){
   $("f_slot").addEventListener("change",updateFlagNote);
   $("f_venue").addEventListener("change",updateFlagNote);
   $("resClose").addEventListener("click",()=>$("resDialog").close());
+  $("resPrintBtn").addEventListener("click",onResPrint);
   $("resCancelBtn").addEventListener("click",()=>onResStatus("cancelled"));
   $("resRestoreBtn").addEventListener("click",()=>onResStatus("active"));
   $("prevMonth").addEventListener("click",()=>shiftMonth(-1));
