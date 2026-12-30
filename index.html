@@ -1768,7 +1768,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-8";
+const APP_VERSION="v2026.12.30-9";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -2901,7 +2901,14 @@ function updatePeriodNote(){
   const existing=reservations.find(x=>x.id===$("f_id").value);
   let text="";
   if(existing&&periodInfo(existing)){
-    text=`期間予約（${periodLabel(existing)}）です。ここでの変更・取消は ${fmtDate(existing.date)} の分だけに反映されます。`;
+    const pe=periodInfo(existing).end;
+    text=end&&end>pe?`終了日を ${fmtDate(pe)} から ${fmtDate(end)} へ延ばすと、不足する日の予約を追加作成します。`
+      :end&&end<pe?`終了日を短くしても作成済みの予約は消えません。不要な日は各日ごとに取消してください。`
+      :`期間予約（${periodLabel(existing)}）です。ここでの変更・取消は ${fmtDate(existing.date)} の分だけに反映されます。終了日を延ばすと不足日を追加作成します。`;
+  }else if(existing&&start&&end&&end>start){
+    const days=dateDiffDays(start,end)+1;
+    text=days>31?`期間は最大31日までです（現在${days}日）。終了日を変えてください。`
+      :`終了日まで期間を延ばし、${fmtDate(addDays(start,1))}〜${fmtDate(end)} の各日に同じ予約を追加作成します。`;
   }else if(!existing&&start&&end&&end>start){
     const days=dateDiffDays(start,end)+1;
     text=days>31?`期間は最大31日までです（現在${days}日）。終了日を変えてください。`
@@ -2941,7 +2948,7 @@ function openRes(id,slot,venue){
   $("resErr").textContent="";
   $("f_id").value=r?r.id:""; $("f_version").value=r?r.version:"";
   $("f_date").value=r?r.date:currentDay;
-  $("f_end_date").value=""; /* 既存予約の変更はその日だけ。期間作成は新規時のみ */
+  $("f_end_date").value=(r&&periodInfo(r))?periodInfo(r).end:""; /* 既存の期間予約は終了日を表示。延ばすと不足日を追加作成 */
   $("f_slot").value=r?r.slot:(slot||"lunch");
   { /* 保存済み会場が選択肢にない値（旧データの「A」「ホールA」「サンプラザ」等）だと
        selectの値が空になり、保存時に別ホールへ変わってしまう。元の値を選択肢として残して保持する */
@@ -3499,7 +3506,7 @@ async function onResSaveInner(){
     catch(e){ markFieldErr("f_headcount",true); $("f_headcount").focus(); throw e; }
     const endDate=$("f_end_date").value;
     const isPeriod=isNew&&endDate&&endDate!==rec.date;
-    if(isNew&&endDate){
+    if(endDate){
       if(endDate<rec.date){markFieldErr("f_end_date",true);$("f_end_date").focus();
         throw new Error("終了日が開始日より前です。終了日を変えてください。");}
       const days=dateDiffDays(rec.date,endDate)+1;
@@ -3544,6 +3551,54 @@ async function onResSaveInner(){
       showToast(`${dates.length}日分の予約を保存したッ！`);
       setTimeout(()=>{$("resDialog").close()},450);
       return;
+    }
+    if(!isNew&&endDate){
+      const existing0=reservations.find(x=>x.id===rec.id);
+      const pinfo=existing0?periodInfo(existing0):null;
+      const origEnd=pinfo?pinfo.end:rec.date;
+      const periodStart=pinfo?pinfo.start:rec.date;
+      if(endDate<origEnd)throw new Error("終了日を短くしても作成済みの予約は消えません。不要な日は各日ごとに取消してください（保存していません）。");
+      if(dateDiffDays(periodStart,endDate)+1>31){markFieldErr("f_end_date",true);$("f_end_date").focus();throw new Error("期間は最大31日までです。終了日を変えてください。");}
+      if(endDate>origEnd){
+        if(rec.status==="cancelled")throw new Error("取消済みの予約は期間を延ばせません（保存していません）。");
+        const group0=(pinfo&&pinfo.group)||"";
+        const addDates=periodDates(addDays(origEnd,1),endDate).filter(ds=>!(group0&&reservations.some(x=>periodGroupOf(x)===group0&&x.date===ds&&x.slot===rec.slot)));
+        const check=periodSaveCheck(addDates,rec.slot,rec.venue,rec.id);
+        if(check.hard.length)throw new Error("期間内に登録できない日があるため、1件も保存していません："+check.hard.join("／"));
+        if(check.stops.length){
+          const released=await releaseStopBandsOnSave(check.stops,rec);
+          if(!released){$("resErr").textContent="予約STOPを解除しなかったため、保存していません。";showToast("保存していません（予約STOPはそのままです）",true);return;}
+          updateFlagNote();
+        }
+        busy=btnBusy(saveBtn,"保存中…");
+        const group=(pinfo&&pinfo.group)||uid(), now=new Date().toISOString();
+        rec.ukesho={...rec.ukesho,_period_start:periodStart,_period_end:endDate,_period_group:group};
+        const attemptKey=JSON.stringify([rec.id,origEnd,endDate,rec.name,rec.venue,rec.slot]);
+        if(!window._periodExtAttempt||window._periodExtAttempt.key!==attemptKey)
+          window._periodExtAttempt={key:attemptKey,ids:addDates.map(()=>uid())};
+        const recs=addDates.map((ds,i)=>{
+          const x=JSON.parse(JSON.stringify(rec));
+          x.id=window._periodExtAttempt.ids[i]; x.date=ds; x.version=1; x.created_at=now; x.updated_at=now;
+          return x;
+        });
+        await saveReservationsBulk(recs);
+        window._periodExtAttempt=null;
+        const ok=await persist(rec,false,parseInt($("f_version").value||"0",10),"予約変更");
+        if(!ok){busy.fail();showToast("追加分は保存しましたが、この予約は他の人が先に変更しています。開き直して確認してください",true);await loadAll();return;}
+        /* 同じ期間グループの既存分も終了日表示を合わせる（失敗しても追加分は有効） */
+        await loadAll();
+        for(const m of reservations.filter(x=>x.id!==rec.id&&periodGroupOf(x)===group&&(periodInfo(x)||{}).end!==endDate)){
+          const y=JSON.parse(JSON.stringify(m)); y.ukesho={...y.ukesho,_period_start:periodStart,_period_end:endDate,_period_group:group};
+          y.version=m.version+1; y.updated_at=new Date().toISOString();
+          try{await saveReservation(y,false,m.version)}catch(e){console.warn(e)}
+        }
+        await addHistory("予約変更",`期間延長：${fmtDate(periodStart)}〜${fmtDate(endDate)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}（${addDates.length}日分を追加）`,rec.id);
+        await loadAll();
+        busy.ok("保存したッ！");
+        showToast(`${addDates.length}日分の予約を追加したッ！`);
+        setTimeout(()=>{$("resDialog").close()},450);
+        return;
+      }
     }
     {
       const flag=flagFor(rec.date,rec.slot);
