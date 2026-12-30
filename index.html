@@ -190,6 +190,7 @@ legend{font-weight:700;font-size:16px;padding:0 8px}
 .form-group>h3{font-size:15px;margin:10px 0 2px;color:#1f3a5f;display:flex;align-items:center;gap:8px}
 .form-group>h3 .step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1f3a5f;color:#fff;font-size:13px;flex:none}
 .form-group .group-note{margin:0 0 4px;font-size:12.5px;color:#5a6a7d}
+.form-subhead{font-size:14px;margin:14px 0 2px;color:#1f3a5f;border-top:1px dashed #c9d4e2;padding-top:10px}
 .req{display:inline-block;background:#c00;color:#fff;border-radius:4px;font-size:11px;font-weight:700;padding:0 6px;margin-left:6px;vertical-align:2px}
 .hint{display:block;font-size:12px;font-weight:400;color:#5a6a7d;margin-top:2px}
 .unit-wrap{display:flex;align-items:center;gap:6px;margin-top:3px}
@@ -1673,7 +1674,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 
 <dialog id="resDialog">
 <h2 id="resDialogTitle">予約</h2>
-<p class="form-lead">①〜③を入れて「保存」すれば登録できます。④受書用項目は後からでも大丈夫です（受書画面で直接記入もできます）。<span class="req">必須</span> は必ず入れてください。</p>
+<p class="form-lead">「基本」を入れて「保存」すれば登録できます。受書用項目は後からでも大丈夫です（受書画面で直接記入もできます）。<span class="req">必須</span> は必ず入れてください。</p>
 <form id="resForm" method="dialog">
 <input type="hidden" id="f_id"><input type="hidden" id="f_version">
 <section class="form-group">
@@ -1688,18 +1689,21 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 </div>
 <p class="note hidden" id="f_periodNote"></p>
 <p class="err hidden" id="f_flagNote"></p>
-</section>
-<section class="form-group">
-<h3><span class="step">2</span>予約内容</h3>
+<h4 class="form-subhead">予約内容</h4>
 <p class="group-note">何の集まりで、何名か</p>
 <div class="grid">
 <label>予約名称（催名）<span class="req">必須</span><input id="f_name" required placeholder="例：○○会 懇親会"></label>
 <div class="headcount-field"><label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label><button type="button" id="headcountApplyBtn">翌日以降の増減</button><span class="hint">押すと翌日以降の連日・同名・同会場予約の一覧が開き、反映する日を選べます（前日以前・別会場は変更しません）</span><div id="headcountPanel" class="hidden" aria-live="polite"></div></div>
 <label>内容<input id="f_content" placeholder="例：郷土料理コース"><span class="hint">コース名など、ひとことで</span></label>
 </div>
-</section>
-<section class="form-group">
-<h3><span class="step">3</span>受付情報</h3>
+<h4 class="form-subhead">②変更情報</h4>
+<p class="group-note">何を何へ変更したか（任意）</p>
+<div class="grid">
+<label>変更項目<input id="f_change_item" placeholder="例：人数"><span class="hint">何を変更したか（任意）</span></label>
+<label>変更前<input id="f_change_from" placeholder="例：20名"></label>
+<label>変更後<input id="f_change_to" placeholder="例：25名"><span class="hint">例：人数 20名→25名</span></label>
+</div>
+<h4 class="form-subhead">③受付情報</h4>
 <p class="group-note">誰から受けた予約か</p>
 <div class="grid">
 <label>予約者<span class="req">必須</span><input id="f_booker" required placeholder="例：幹事の方のお名前"></label>
@@ -1721,7 +1725,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 </div>
 </section>
 <details class="ukesho-details" id="ukeshoDetails">
-<summary><span class="step">4</span><span id="ukeshoSummaryText">受書用項目を開く（任意）</span></summary>
+<summary><span id="ukeshoSummaryText">受書用項目を開く（任意）</span></summary>
 <p class="group-note">受書に載せる詳しい内容です。ここで入れなくても、保存後に日別表の「受書」ボタンから受書画面で直接記入できます。</p>
 <p class="note" id="seatFormNote"></p>
 <div id="ukeshoFormFields"></div>
@@ -1761,7 +1765,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-3";
+const APP_VERSION="v2026.12.30-4";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -2953,6 +2957,7 @@ function openRes(id,slot,venue){
   $("f_final_received_date").value=r?finalReceivedDate(r):($("f_received_date").value||todayStr());
   $("f_booker").value=r?r.booker||"":""; $("f_contact").value=r?r.contact||"":""; $("f_receiver").value=r?r.receiver||"":"";
   const u=(r&&r.ukesho)||{};
+  $("f_change_item").value=u._change_item||""; $("f_change_from").value=u._change_from||""; $("f_change_to").value=u._change_to||"";
   for(const[key,,type]of U_FIELDS){const el=$("u_"+key); if(!el)continue;
     if(type==="ari")el.checked=u[key]==="あり";
     else{
@@ -3019,6 +3024,9 @@ function collectForm(){
   for(const[key,,type]of U_FIELDS){const el=$("u_"+key); const v=type==="ari"?(el.checked?"あり":""):el.value.trim(); if(v!=="")ukesho[key]=v}
   const finalReceived=$("f_final_received_date").value;
   if(finalReceived)ukesho._final_received_date=finalReceived; else delete ukesho._final_received_date;
+  for(const[k,id]of[["_change_item","f_change_item"],["_change_from","f_change_from"],["_change_to","f_change_to"]]){
+    const v=$(id).value.trim(); if(v)ukesho[k]=v; else delete ukesho[k];
+  }
   const curStatus=existingForUkesho?existingForUkesho.status:"active";
   {
     const creason=$("f_cancel_reason").value.trim();
@@ -4724,6 +4732,7 @@ function headerIndex(head){
   idx.cancel_reason=head.indexOf("取消理由");
   idx.ukesho_col=head.indexOf("受書");
   idx.final_received_date=head.indexOf("最終受付日");
+  idx.change_item=head.indexOf("変更項目"); idx.change_from=head.indexOf("変更前"); idx.change_to=head.indexOf("変更後");
   idx.period_start=head.indexOf("期間開始日"); idx.period_end=head.indexOf("期間終了日");
   idx.period_group=head.indexOf("期間グループID"); if(idx.period_group<0)idx.period_group=head.indexOf("期間グループ");
   idx.seat_plan=head.indexOf("受書：席配置"); if(idx.seat_plan<0)idx.seat_plan=head.indexOf("席配置");
@@ -4905,6 +4914,9 @@ function renderImportPreview(rows,headerRow,sourceLabel){
     if(cr)rec.ukesho._cancel_reason=cr;
     const frd=idx.final_received_date>=0?normalizeImportDate(cols[idx.final_received_date]):"";
     if(/^\d{4}-\d{2}-\d{2}$/.test(frd))rec.ukesho._final_received_date=frd;
+    for(const[k,ik]of[["_change_item","change_item"],["_change_from","change_from"],["_change_to","change_to"]]){
+      const v=idx[ik]>=0?cellText(cols[idx[ik]]):""; if(v)rec.ukesho[k]=v;
+    }
     const ps=idx.period_start>=0?normalizeImportDate(cols[idx.period_start]):"";
     const pe=idx.period_end>=0?normalizeImportDate(cols[idx.period_end]):"";
     if(/^\d{4}-\d{2}-\d{2}$/.test(ps)&&/^\d{4}-\d{2}-\d{2}$/.test(pe)&&ps!==pe){
@@ -5157,13 +5169,13 @@ function showBackupError(msg){
 function csvEscape(v){v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 const EXPORT_COLS=[["日付","date"],["昼夜","slot"],["会場","venue"],["時間","time"],["予約名称","name"],
  ["人数","headcount"],["内容","content"],["受書","ukesho_has"],["受付日","received_date"],["最終受付日","final_received_date"],["予約者","booker"],
- ["連絡先","contact"],["受付","receiver"],["状態","status"],["期間開始日","period_start"],["期間終了日","period_end"],["期間グループID","period_group"],
+ ["連絡先","contact"],["受付","receiver"],["変更項目","change_item"],["変更前","change_from"],["変更後","change_to"],["状態","status"],["期間開始日","period_start"],["期間終了日","period_end"],["期間グループID","period_group"],
  ["取消日","cancel_date"],["取消時間","cancel_time"],["取消担当","cancel_by"],["○○様","cancel_who"],["取消理由","cancel_reason"]];
 function sampleCsv(){
   try{
   const head=EXPORT_COLS.map(c=>c[0]).join(",");
-  const sample1=["2027/01/10","夜","A①","18:30","サンプル団体","25","宴会コース","有","2026/12/17","2026/12/20","予約者名","連絡先","受付担当","通常","","","","","","","",""].join(",");
-  const sample2=["2027/01/11","昼","帯","","予約STOP","","","","","","","","","","","","","","","","",""].join(",");
+  const sample1=["2027/01/10","夜","A①","18:30","サンプル団体","25","宴会コース","有","2026/12/17","2026/12/20","予約者名","連絡先","受付担当","人数","20名","25名","通常","","","","","","","",""].join(",");
+  const sample2=["2027/01/11","昼","帯","","予約STOP","","","","","","","","","","","","","","","","","","","",""].join(",");
   download("予約台帳_サンプル.csv",head+"\n"+sample1+"\n"+sample2+"\n");
   }catch(e){showBackupError("サンプルCSVを書き出せませんでした："+(e&&e.message||e))}
 }
@@ -5191,7 +5203,7 @@ function buildBackupData(resArg,flagArg){
     if(it.kind==="flag"){
       const row={date:slash(it.date),slot:it.slot==="lunch"?"昼":"夜",venue:"帯",time:"",
         name:flagTypeLabel(it.f.type),headcount:"",content:"",ukesho_has:"",
-        received_date:"",final_received_date:"",booker:"",contact:"",receiver:"",status:"",period_start:"",period_end:"",period_group:"",cancel_date:"",cancel_time:"",cancel_by:"",cancel_who:"",cancel_reason:""};
+        received_date:"",final_received_date:"",booker:"",contact:"",receiver:"",change_item:"",change_from:"",change_to:"",status:"",period_start:"",period_end:"",period_group:"",cancel_date:"",cancel_time:"",cancel_by:"",cancel_who:"",cancel_reason:""};
       return{kind:"flag",values:[...EXPORT_COLS.map(([,k])=>row[k]),...usedU.map(()=>""),...(hasSeat?[""]:[]),...(hasInvoice?[""]:[])]};
     }
     const r=it.r;
@@ -5199,7 +5211,7 @@ function buildBackupData(resArg,flagArg){
       time:r.time?r.time.slice(0,5):"",name:r.name,headcount:r.headcount??"",
       content:r.content||"",ukesho_has:(r.ukesho||{}).ukesho_has||"",
       received_date:slash(r.received_date),final_received_date:slash(finalReceivedDate(r)),booker:r.booker||"",contact:r.contact||"",
-      receiver:r.receiver||"",status:r.status==="cancelled"?"取消済":"通常",
+      receiver:r.receiver||"",change_item:(r.ukesho||{})._change_item||"",change_from:(r.ukesho||{})._change_from||"",change_to:(r.ukesho||{})._change_to||"",status:r.status==="cancelled"?"取消済":"通常",
         period_start:periodInfo(r)?slash(periodInfo(r).start):"",period_end:periodInfo(r)?slash(periodInfo(r).end):"",
       period_group:periodInfo(r)?(periodInfo(r).group||""):"",
       cancel_date:r.status==="cancelled"?slash(cancelInfo(r).date):"",
@@ -5330,7 +5342,7 @@ async function exportXlsx(resArg,flagArg,fileName,btnArg){
     wb.title="レストラン予約台帳 バックアップ";
     const ws=wb.addWorksheet("予約台帳");
     const baseWidths={date:12,slot:6,venue:13,time:14,name:28,headcount:8,content:28,
-      ukesho_has:8,received_date:12,final_received_date:13,booker:18,contact:20,receiver:10,status:10,
+      ukesho_has:8,received_date:12,final_received_date:13,booker:18,contact:20,receiver:10,change_item:14,change_from:14,change_to:14,status:10,
       period_start:12,period_end:12,period_group:20,cancel_date:12,cancel_time:10,cancel_by:12,cancel_who:16,cancel_reason:28};
     const widths=[...EXPORT_COLS.map(([,k])=>baseWidths[k]||14),
       ...usedU.map(([k,label],i)=>{
