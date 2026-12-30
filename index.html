@@ -1768,7 +1768,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-11";
+const APP_VERSION="v2026.12.30-12";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -1939,6 +1939,18 @@ async function confirmBandEntry(bands,rec){
   const list=bands.map(f=>`${fmtDate(f.date)} ${slotLabel(f.slot)}「${flagTypeLabel(f.type)}」`).join("、");
   if(!confirm(`${list}です。\n本当に入れますか？\n（OKすると、帯はそのまま残して予約を保存します。キャンセルすると保存しません）`))return false;
   await addHistory("帯",`${list}へ確認のうえ予約を登録（帯はそのまま：${rec?rec.name:""}）`,rec?rec.id:null);
+  return true;
+}
+async function confirmPeriodEntry(check,rec){
+  /* 期間予約・期間延長：予約STOP／貸切／CLOSEと同一会場の既存予約の重なりを
+     まとめて1回「本当に入れますか？」と確認する。キャンセルなら false（保存しない）。 */
+  const bands=(check&&check.bands)||[], clashes=(check&&check.clashes)||[];
+  if(!bands.length&&!clashes.length)return true;
+  const slotLabel=s=>s==="lunch"?"昼":"夜";
+  const lines=bands.map(f=>`${fmtDate(f.date)} ${slotLabel(f.slot)}「${flagTypeLabel(f.type)}」です。`)
+    .concat(clashes.map(c=>`${fmtDate(c.date)}は${c.venue}に既存予約「${c.name}」があります。`));
+  if(!confirm(lines.join("\n")+"\n本当に入れますか？\n（OKすると予約を保存します。帯はそのまま残ります。キャンセルすると保存しません）"))return false;
+  await addHistory("確認登録",`${lines.join("／")} 確認のうえ予約を登録（${rec?rec.name:""}）`,rec?rec.id:null);
   return true;
 }
 async function bulkImport(recs,flags,onProgress){
@@ -2196,16 +2208,17 @@ function periodProblems(dates,slot,venue,excludeId){
   return problems;
 }
 function periodSaveCheck(dates,slot,venue,excludeId){
-  /* 期間保存用：予約STOP／貸切／CLOSEは保存時にまとめて確認して入れられるよう
-     bands に分けて返す。同一会場の重なりだけ hard（保存不可）。 */
-  const hard=[],bands=[];
+  /* 期間保存用：予約STOP／貸切／CLOSE（bands）と同一会場の既存予約の重なり
+     （clashes）は、どちらも保存時にまとめて「本当に入れますか？」と確認して
+     入れられるよう分けて返す（保存を止めない）。 */
+  const clashes=[],bands=[];
   for(const ds of dates){
     const flag=flagFor(ds,slot);
     if(flag)bands.push({date:ds,slot,type:flag.type});
-    const clash=reservations.find(x=>x.id!==excludeId&&x.status!=="cancelled"&&x.date===ds&&x.slot===slot&&x.venue===venue);
-    if(clash)hard.push(`${fmtDate(ds)}は${venue}に既存予約「${clash.name}」`);
+    for(const clash of reservations.filter(x=>x.id!==excludeId&&x.status!=="cancelled"&&x.date===ds&&x.slot===slot&&x.venue===venue))
+      clashes.push({date:ds,slot,venue,name:clash.name});
   }
-  return{hard,bands};
+  return{clashes,bands};
 }
 /* ---------- リピート判定 ----------
    予約名称・予約者・連絡先（電話番号は数字のみ）の完全一致で、
@@ -3500,12 +3513,9 @@ async function onResSaveInner(){
     if(isPeriod){
       const dates=periodDates(rec.date,endDate);
       const check=periodSaveCheck(dates,rec.slot,rec.venue,rec.id);
-      if(check.hard.length){
-        throw new Error("期間内に登録できない日があるため、1件も保存していません："+check.hard.join("／"));
-      }
-      if(check.bands.length){
-        /* 予約STOP／貸切／CLOSEの日はまとめて「本当に入れますか？」と確認する。キャンセルなら保存しない */
-        const okBand=await confirmBandEntry(check.bands,rec);
+      if(check.bands.length||check.clashes.length){
+        /* 帯・同一会場の既存予約と重なる日はまとめて「本当に入れますか？」と確認する。キャンセルなら保存しない */
+        const okBand=await confirmPeriodEntry(check,rec);
         if(!okBand){
           $("resErr").textContent="確認でキャンセルしたため、保存していません。";
           showToast("保存していません（帯はそのままです）",true);
@@ -3547,9 +3557,8 @@ async function onResSaveInner(){
         const group0=(pinfo&&pinfo.group)||"";
         const addDates=periodDates(addDays(origEnd,1),endDate).filter(ds=>!(group0&&reservations.some(x=>periodGroupOf(x)===group0&&x.date===ds&&x.slot===rec.slot)));
         const check=periodSaveCheck(addDates,rec.slot,rec.venue,rec.id);
-        if(check.hard.length)throw new Error("期間内に登録できない日があるため、1件も保存していません："+check.hard.join("／"));
-        if(check.bands.length){
-          const okBand=await confirmBandEntry(check.bands,rec);
+        if(check.bands.length||check.clashes.length){
+          const okBand=await confirmPeriodEntry(check,rec);
           if(!okBand){$("resErr").textContent="確認でキャンセルしたため、保存していません。";showToast("保存していません（帯はそのままです）",true);return;}
           updateFlagNote();
         }
