@@ -210,6 +210,11 @@ legend{font-weight:700;font-size:16px;padding:0 8px}
 #headcountPanel .hc-row .hc-change{font-weight:900;white-space:nowrap;text-align:right;line-height:1.25}
 #headcountPanel .hc-row .hc-change small{display:block;font-size:11px;font-weight:700;color:#7a6a35}
 #headcountPanel .hc-row.hc-same .hc-change{color:#7a6a35}
+#headcountPanel .hc-period{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0;padding:8px 0;border-top:1px solid #e5d9ae;border-bottom:1px solid #e5d9ae}
+#headcountPanel .hc-period .hc-period-title{font-weight:900;font-size:14px;width:100%}
+#headcountPanel .hc-period label{font-size:13px;font-weight:800;display:flex;flex-direction:column;gap:4px}
+#headcountPanel .hc-period input[type=date]{min-height:44px;font-size:15px;padding:6px 8px;border:1.5px solid #8a6d1a;border-radius:9px;background:#fff;color:#333}
+#headcountPanel .hc-period button{min-height:44px;padding:8px 14px;font-size:14px;font-weight:800;border-radius:9px;border:1.5px solid #8a6d1a;background:#fff;color:#5a4300}
 #headcountPanel .hc-apply{display:block;width:100%;min-height:52px;margin-top:10px;padding:12px;font-size:16px;font-weight:900;border-radius:10px;border:2px solid #8a6d1a;background:#ffecb3;color:#5a4300}
 #headcountPanel .hc-apply:disabled{opacity:.45}
 #headcountPanel .hc-result{margin-top:10px;font-size:14px;font-weight:800;line-height:1.6;white-space:pre-line}
@@ -1763,7 +1768,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-7";
+const APP_VERSION="v2026.12.30-8";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -3147,8 +3152,42 @@ function headcountNoTargetMessage(base,newCount,analysis){
   }
   return `翌日以降に同名（${base.name}）の予約はありませんでした。\n（取消済みの予約は対象外です）`;
 }
-async function applyHeadcountToTargets(targets,newCount){
-  const updated=[];
+/* 保存・人数反映の同時実行防止。反映中に下部の「保存」を押す等で
+   自分の保存が競合判定されるのを防ぐ（画面側でもボタンを無効化する） */
+let resSaveInFlight=false;
+function canonicalForCompare(v){
+  if(v==null||v==="")return null;
+  if(Array.isArray(v))return v.map(canonicalForCompare);
+  if(typeof v==="object"){
+    const out={};
+    for(const k of Object.keys(v).sort()){
+      const cv=canonicalForCompare(v[k]);
+      if(cv!==null)out[k]=cv;
+    }
+    return out;
+  }
+  return v;
+}
+function reservationContentEqual(a,b){
+  if(!a||!b)return false;
+  const norm=r=>canonicalForCompare({
+    date:r.date||null,slot:r.slot||null,venue:r.venue||null,
+    time:r.time?String(r.time).slice(0,5):null,name:r.name||null,
+    headcount:cascadeCountValue(r.headcount),content:r.content||null,
+    received_date:r.received_date||null,booker:r.booker||null,
+    contact:r.contact||null,receiver:r.receiver||null,
+    status:r.status||null,ukesho:r.ukesho||{}
+  });
+  return JSON.stringify(norm(a))===JSON.stringify(norm(b));
+}
+function isOwnDuplicateSave(rec,latest,expectedVersion){
+  /* 自分の保存が先に通っていて、同じ内容でもう一度保存しようとした場合だけ
+     競合にしない。内容が違う／さらに先へ進んでいる場合は真の競合として止める */
+  return !!latest&&Number(latest.version)===Number(expectedVersion)+1
+    &&reservationContentEqual(rec,latest);
+}
+async function applyHeadcountToTargets(targets,newCount,onProgress){
+  const updated=[],failedTargets=[];
   let failed=0;
   for(const target of targets){
     try{
@@ -3161,14 +3200,22 @@ async function applyHeadcountToTargets(targets,newCount){
       next.version=(target.version||0)+1;
       next.updated_at=new Date().toISOString();
       const res=await saveReservation(next,false,target.version);
-      if(res.conflict)failed++;
+      if(res.conflict){
+        const latest=res.latest;
+        if(latest&&cascadeCountValue(latest.headcount)===newCount
+          &&latest.date===target.date&&latest.slot===target.slot&&latest.venue===target.venue){
+          /* 自分（または他者）の保存で既に同じ人数になっている。上書きせず反映済み扱い */
+          updated.push(latest);
+        }else{failed++;failedTargets.push(target);}
+      }
       else updated.push(next);
     }catch(e){
       console.warn(e);
-      failed++;
+      failed++;failedTargets.push(target);
     }
+    if(onProgress)onProgress(updated.length,failed,targets.length);
   }
-  return{updated,failed};
+  return{updated,failed,failedTargets};
 }
 function checkResRequired(){
   const required=[["f_date","日付"],["f_slot","昼／夜"],["f_venue","会場"],["f_name","予約名称（催名）"],["f_headcount","人数（合計のみ）"],["f_booker","予約者"],["f_contact","連絡先"],["f_received_date","受付日"],["f_final_received_date","最終受付日"],["f_receiver","受付（担当）"]];
@@ -3208,8 +3255,24 @@ function hcUpdateApplyBtn(){
       :`チェックした${same}件に反映（変更なし）`;
   }
 }
+function hcApplyPeriod(panel,checked){
+  const from=panel.querySelector("[data-hc-from]").value;
+  const to=panel.querySelector("[data-hc-to]").value;
+  const resultEl=panel.querySelector("[data-hc-result]");
+  if(!from||!to){if(resultEl)resultEl.textContent="開始日と終了日を選んでください。";return}
+  if(from>to){if(resultEl)resultEl.textContent="開始日が終了日より後です。期間を直してください。";return}
+  let n=0;
+  panel.querySelectorAll("input[data-hc-target]").forEach(b=>{
+    const d=b.dataset.hcDate||"";
+    if(!b.disabled&&d>=from&&d<=to){b.checked=checked;n++;}
+  });
+  if(resultEl)resultEl.textContent=n?`${hcShortDate(from)}〜${hcShortDate(to)} の${n}件を${checked?"チェック":"解除"}しました。個別のチェックもそのまま変えられます。`
+    :`${hcShortDate(from)}〜${hcShortDate(to)} に対象はありませんでした。`;
+  hcUpdateApplyBtn();
+}
 function onHeadcountApply(ev){
   if(ev){ev.preventDefault();ev.stopPropagation();}
+  if(resSaveInFlight){hcPanelMessage("翌日以降の増減","保存・反映中です。終わってからもう一度押してください。");return}
   const btn=$("headcountApplyBtn");
   if(btn)btn.disabled=false; /* disabled残りで無反応にしない */
   $("resErr").textContent="";
@@ -3251,7 +3314,7 @@ function onHeadcountApply(ev){
     const rows=analysis.consecutive.map(x=>{
       const cur=cascadeCountValue(x.headcount);
       const same=cur===newCount;
-      return `<label class="hc-row${same?" hc-same":""}"><input type="checkbox" data-hc-target="${esc(x.id)}" data-hc-same="${same?"1":"0"}" checked><span class="hc-main"><b>${esc(hcShortDate(x.date))}</b> ${x.slot==="lunch"?"昼":"夜"}・${esc(x.venue||"")} ${esc(x.name||"")}</span><span class="hc-change">${cur==null?"未入力":cur+"名"}→${newCount}名${same?"<small>すでに同じ人数</small>":""}</span></label>`;
+      return `<label class="hc-row${same?" hc-same":""}"><input type="checkbox" data-hc-target="${esc(x.id)}" data-hc-date="${esc(x.date)}" data-hc-same="${same?"1":"0"}" checked><span class="hc-main"><b>${esc(hcShortDate(x.date))}</b> ${x.slot==="lunch"?"昼":"夜"}・${esc(x.venue||"")} ${esc(x.name||"")}</span><span class="hc-change">${cur==null?"未入力":cur+"名"}→${newCount}名${same?"<small>すでに同じ人数</small>":""}</span></label>`;
     }).join("");
     let laterNote="";
     const venueNote=headcountExcludedVenueNote(base,analysis);
@@ -3264,6 +3327,10 @@ function onHeadcountApply(ev){
       `<h4>翌日以降の増減（${esc(base.name)}）</h4>`+
       `<p class="hc-msg">この予約（${esc(fmtDate(base.date))}・${esc(base.venue)}）の人数 ${newCount}名 を、チェックした日に反映します。\n同会場の予約だけが対象です。変えたくない日はチェックを外してください。前日以前・別会場は変更しません。\n反映すると、この予約も現在の入力内容で保存します。</p>`+
       `<div class="hc-tools"><button type="button" data-hc-all="1">すべて選択</button><button type="button" data-hc-none="1">すべて解除</button><button type="button" class="hc-close" data-hc-close="1">閉じる</button></div>`+
+      `<div class="hc-period"><span class="hc-period-title">期間で選ぶ（開始日〜終了日の対象をまとめてチェック／解除）</span>`+
+      `<label>開始日<input type="date" data-hc-from value="${esc(analysis.consecutive[0].date)}" min="${esc(analysis.consecutive[0].date)}" max="${esc(analysis.consecutive[analysis.consecutive.length-1].date)}"></label>`+
+      `<label>終了日<input type="date" data-hc-to value="${esc(analysis.consecutive[analysis.consecutive.length-1].date)}" min="${esc(analysis.consecutive[0].date)}" max="${esc(analysis.consecutive[analysis.consecutive.length-1].date)}"></label>`+
+      `<button type="button" data-hc-period-check="1">期間内をチェック</button><button type="button" data-hc-period-uncheck="1">期間内を解除</button></div>`+
       rows+laterNote+
       `<button type="button" class="hc-apply" data-hc-apply="1">反映</button><p class="hc-result" data-hc-result></p>`);
     panel.querySelector("[data-hc-close]").addEventListener("click",()=>panel.classList.add("hidden"));
@@ -3273,6 +3340,8 @@ function onHeadcountApply(ev){
     panel.querySelector("[data-hc-none]").addEventListener("click",()=>{
       panel.querySelectorAll("input[data-hc-target]").forEach(b=>b.checked=false);hcUpdateApplyBtn();
     });
+    panel.querySelector("[data-hc-period-check]").addEventListener("click",()=>hcApplyPeriod(panel,true));
+    panel.querySelector("[data-hc-period-uncheck]").addEventListener("click",()=>hcApplyPeriod(panel,false));
     panel.querySelectorAll("input[data-hc-target]").forEach(b=>b.addEventListener("change",hcUpdateApplyBtn));
     panel.querySelector("[data-hc-apply]").addEventListener("click",ev2=>{ev2.preventDefault();ev2.stopPropagation();applyHeadcountChecked();});
     hcUpdateApplyBtn();
@@ -3282,9 +3351,17 @@ function onHeadcountApply(ev){
   }
 }
 async function applyHeadcountChecked(){
+  if(resSaveInFlight)return;
+  resSaveInFlight=true;
   const panel=$("headcountPanel");
   const resultEl=panel.querySelector("[data-hc-result]");
   const applyBtn=panel.querySelector("[data-hc-apply]");
+  /* 反映中は保存・取消・印刷・閉じる等を押せなくする（自分の保存との競合防止） */
+  const formBtns=["resSave","resPrintBtn","resCancelBtn","resRestoreBtn","headcountApplyBtn","resClose"]
+    .map(id=>$(id)).filter(Boolean);
+  const panelControls=[...panel.querySelectorAll("input,button")].filter(el=>el!==applyBtn);
+  let progress=null; /* {total,updated,failed,same} 途中停止時の件数表示用 */
+  let completed=false;
   try{
     if(!hcPanelState)throw new Error("一覧を開き直してください。");
     const base=reservations.find(x=>x.id===hcPanelState.baseId);
@@ -3298,6 +3375,7 @@ async function applyHeadcountChecked(){
     const targets=analysis.targets.filter(x=>checkedIds.has(x.id));
     const sameChecked=analysis.consecutive.filter(x=>checkedIds.has(x.id)&&cascadeCountValue(x.headcount)===newCount).length;
     if(!targets.length&&!sameChecked){resultEl.textContent="反映できる対象がありませんでした。最新の内容で一覧を開き直してください。";return}
+    progress={total:targets.length+sameChecked,updated:0,failed:0,same:sameChecked};
     let rec;
     try{ rec=collectForm(); }catch(e){ resultEl.textContent=e.message||String(e); return; }
     if(cascadeCountValue(rec.headcount)!==newCount){
@@ -3312,16 +3390,23 @@ async function applyHeadcountChecked(){
       return;
     }
     if(applyBtn){applyBtn.disabled=true;applyBtn.textContent="反映中…";}
+    formBtns.forEach(b=>b.disabled=true);
+    panelControls.forEach(el=>el.disabled=true);
+    resultEl.textContent=`反映中… 反映済み0件／残り${progress.total}件／未反映0件`;
     /* 人数変更でこの予約の会場・昼夜・日付は絶対に変えない */
     rec.venue=base.venue; rec.slot=base.slot; rec.date=base.date;
     adjustLinkedHeadcountFields(rec,cascadeCountValue(base.headcount),newCount,true);
     const ok=await persist(rec,false,parseInt($("f_version").value||"0",10),"予約変更");
     if(!ok){
-      resultEl.textContent="反映できませんでした：他の人が先に変更しています。最新の内容を確認してください。";
-      if(applyBtn)hcUpdateApplyBtn();
+      progress.failed=progress.total;
+      resultEl.textContent=`反映済み0件／未反映${progress.total}件\n他の人が先に変更しています。最新の内容を確認してから、もう一度開いてください。`;
       return;
     }
-    const result=await applyHeadcountToTargets(targets,newCount);
+    const result=await applyHeadcountToTargets(targets,newCount,(done,failed,total)=>{
+      progress.updated=done; progress.failed=failed;
+      resultEl.textContent=`反映中… 反映済み${done+sameChecked}件／残り${total-done-failed}件／未反映${failed}件`;
+    });
+    progress.updated=result.updated.length; progress.failed=result.failed;
     if(result.updated.length){
       const udates=result.updated.map(x=>shortDate(x.date)).join("・");
       await addHistory("人数増減",`人数増減：${base.name} 翌日以降${udates}の人数を${newCount}名に合わせました（${fmtDate(base.date)}の「翌日以降の増減」でチェックした同会場（${base.venue}）の日のみ。前日以前・別会場は変更なし）`,base.id);
@@ -3334,18 +3419,31 @@ async function applyHeadcountChecked(){
       const u=savedBase.ukesho||{};
       for(const[key,,type]of U_FIELDS){const el=$("u_"+key); if(!el)continue; if(type==="ari")el.checked=u[key]==="あり"; else el.value=u[key]??""}
     }
-    let msg=result.updated.length?`${result.updated.length}件を${newCount}名に合わせました`+(sameChecked?`（同じ人数の${sameChecked}件は変更なし）`:"")+"。"
-      :result.failed?"反映できませんでした。"
-      :`変更はありませんでした（同じ人数の${sameChecked}件はそのままです）。`;
-    if(result.failed)msg+=`\n${result.failed}件は他の変更と競合したため反映できませんでした。最新の内容を確認して、必要ならもう一度開いてください。`;
+    completed=true;
+    const doneCount=result.updated.length+sameChecked;
+    let msg=`反映済み${doneCount}件／未反映${result.failed}件`
+      +(result.updated.length?`（${result.updated.length}件を${newCount}名に合わせました${sameChecked?`、同じ人数の${sameChecked}件は変更なし`:""}）`
+        :sameChecked?`（同じ人数の${sameChecked}件は変更なし）`:"")+"。";
+    if(result.failed){
+      const fdates=(result.failedTargets||[]).map(x=>shortDate(x.date)).join("・");
+      msg+=`\n未反映${result.failed}件${fdates?`（${fdates}）`:""}は他の変更と競合したため反映できませんでした。最新の内容を確認して、必要ならもう一度開いてください。`;
+    }
     resultEl.textContent=msg;
-    panel.querySelectorAll("input[data-hc-target]").forEach(b=>b.disabled=true);
-    if(applyBtn){applyBtn.disabled=true;applyBtn.textContent="反映済み";}
+    if(applyBtn){applyBtn.disabled=true;applyBtn.textContent=result.failed?"一部未反映":"反映済み";}
     showToast(msg.split("\n")[0],result.failed>0&&result.updated.length===0);
   }catch(e){
     console.error(e);
-    if(resultEl)resultEl.textContent="反映できませんでした："+(e.message||e);
-    if(applyBtn)hcUpdateApplyBtn();
+    if(resultEl){
+      resultEl.textContent=progress
+        ?`途中で止まりました：反映済み${progress.updated+progress.same}件／未反映${Math.max(progress.total-progress.updated-progress.same,0)}件\n`+(e.message||e)+"\n最新の内容を確認して、必要ならもう一度開いてください（反映済みの分は再反映しても二重にはなりません）。"
+        :"反映できませんでした："+(e.message||e);
+    }
+  }finally{
+    resSaveInFlight=false;
+    formBtns.forEach(b=>b.disabled=false);
+    /* 完了後はチェックを触れないままにし、途中停止・競合時は選び直せるように戻す */
+    panelControls.forEach(el=>{if(!(completed&&el.matches&&!el.matches("[data-hc-close]")))el.disabled=false});
+    if(!completed&&applyBtn)hcUpdateApplyBtn();
   }
 }
 async function persist(rec,isNew,expectedVersion,actionLabel){
@@ -3360,11 +3458,20 @@ async function persist(rec,isNew,expectedVersion,actionLabel){
   if(isNew)rec.created_at=rec.updated_at;
   const res=await saveReservation(rec,isNew,expectedVersion);
   if(res.conflict){
+    if(!isNew&&isOwnDuplicateSave(rec,res.latest,expectedVersion)){
+      /* 自分の保存が既に通っているだけなので競合にしない（履歴も二重に残さない） */
+      await loadAll();
+      if($("f_id").value===rec.id)$("f_version").value=res.latest.version;
+      return true;
+    }
     await loadAll();
     alert("他の人が先に変更しました。最新の内容を表示します。もう一度確認してから保存してください。");
     if(res.latest)openRes(res.latest.id);
     return false;
   }
+  /* 自分の保存で上がったバージョンをフォームへ即反映し、次の保存・反映で
+     自分自身と競合しないようにする */
+  if($("f_id").value===rec.id)$("f_version").value=rec.version;
   const who=(rec.ukesho&&rec.ukesho.final_checker)||rec.receiver||"";
   const venueChange=prev&&prev.venue!==rec.venue?`（会場：${prev.venue}→${rec.venue}）`:"";
   await addHistory(actionLabel,`${actionLabel}：${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}${rec.headcount?" "+rec.headcount+"名":""}${venueChange}${who?"（受付："+who+"）":""}`,rec.id);
@@ -3375,6 +3482,11 @@ function markFieldErr(id,on){
   const el=$(id); if(el&&el.closest("label"))el.closest("label").classList.toggle("field-err",!!on);
 }
 async function onResSave(){
+  if(resSaveInFlight)return;
+  resSaveInFlight=true;
+  try{await onResSaveInner()}finally{resSaveInFlight=false}
+}
+async function onResSaveInner(){
   const saveBtn=$("resSave");
   if(saveBtn.disabled)return;
   $("resErr").textContent="";
@@ -3472,7 +3584,7 @@ async function onResSave(){
 }
 function resFormSnapshot(){
   return [...document.querySelectorAll("#resDialog input,#resDialog select,#resDialog textarea")]
-    .filter(el=>el.id&&!el.id.startsWith("f_cancel_")&&!el.closest("#headcountPanel"))
+    .filter(el=>el.id&&el.id!=="f_id"&&el.id!=="f_version"&&!el.id.startsWith("f_cancel_")&&!el.closest("#headcountPanel"))
     .map(el=>el.id+"="+(el.type==="checkbox"||el.type==="radio"?el.checked:el.value)).join("\n");
 }
 function onResPrint(){
@@ -3490,6 +3602,11 @@ function onResPrint(){
   printView("ukesho"); /* 既存の受書印刷（A4縦・印刷日時入り） */
 }
 async function onResStatus(status){
+  if(resSaveInFlight)return;
+  resSaveInFlight=true;
+  try{await onResStatusInner(status)}finally{resSaveInFlight=false}
+}
+async function onResStatusInner(status){
   const id=$("f_id").value; const cur=reservations.find(x=>x.id===id); if(!cur)return;
   if(window._resFormInitial!=null&&resFormSnapshot()!==window._resFormInitial){
     if(!confirm("未保存の変更があります。\n保存せずに"+(status==="cancelled"?"取消":"復活")+"すると、変更は破棄されます。続けますか？"))return;
