@@ -99,7 +99,7 @@ th{background:#e8edf3;font-weight:600;text-align:center;color:#41536a}
 .month tr.slot-total td{background:#eef2f7;font-weight:700;text-align:center;height:30px}
 .month .entry .n{display:block;font-weight:800;white-space:nowrap;color:#41536a}
 .month .flag{display:block;font-weight:800;text-align:center;border:1px solid #d7c46a;border-radius:6px;padding:1px 2px;margin-bottom:3px;font-size:11.5px;white-space:nowrap;word-break:keep-all;overflow:hidden}
-.month .flag.stop{background:#f7b500;border-color:#d99a00;color:#1a1a1a}.month .flag.charter{background:#e05252;border-color:#c23b3b;color:#fff}
+.month .flag.stop{background:#f7b500;border-color:#d99a00;color:#1a1a1a}.month .flag.charter{background:#e05252;border-color:#c23b3b;color:#fff}.month .flag.close{background:#37474f;border-color:#263238;color:#fff}
 /* 昼夜バッジ・帯・境目 */
 .slothead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 8px}
 .slothead .spacer{flex:1}
@@ -112,11 +112,13 @@ th{background:#e8edf3;font-weight:600;text-align:center;color:#41536a}
 .band-btns button.on-normal{background:#1f3a5f;color:#fff;border-color:#1f3a5f;position:relative}
 .band-btns button.on-stop{background:#f7b500;border-color:#d99a00;color:#1a1a1a;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .band-btns button.on-charter{background:#e05252;border-color:#c23b3b;color:#fff;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.band-btns button.on-close{background:#37474f;border-color:#263238;color:#fff;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .slotbadge{display:inline-block;padding:6px 34px;border-radius:10px;font-weight:700;font-size:19px;border:2px solid #c9a227;letter-spacing:.35em;text-indent:.35em;line-height:1.3}
 .slotbadge.lunch{background:#f7c948;color:#3a2f00}
 .slotbadge.dinner{background:#1f3a5f;color:#fff;border-color:#1f3a5f}
 .band-stop{background:#f7b500;color:#1a1a1a;border:none;border-radius:6px;padding:10px 14px;font-weight:800;margin:2px 0 10px;font-size:17px;text-align:center;letter-spacing:.55em;text-indent:.55em}
 .band-charter{background:#e05252;color:#fff;border:none;border-radius:6px;padding:10px 14px;font-weight:800;margin:2px 0 10px;font-size:17px;text-align:center;letter-spacing:.55em;text-indent:.55em}
+.band-close{background:#37474f;color:#fff;border:none;border-radius:6px;padding:10px 14px;font-weight:800;margin:2px 0 10px;font-size:17px;text-align:center;letter-spacing:.55em;text-indent:.55em}
 .divider{height:22px;background:#fff;border-top:4px solid #41536a;margin:26px 0 6px}
 /* 日別表 */
 .day{font-size:14px;table-layout:fixed;border-radius:10px;overflow:hidden}
@@ -139,9 +141,9 @@ th{background:#e8edf3;font-weight:600;text-align:center;color:#41536a}
 .gogogo{display:inline-block;margin-left:10px;color:#7d8aa0;font-weight:900;letter-spacing:.18em;opacity:.42;transform:rotate(-3deg);pointer-events:none;user-select:none}
 .day .gogogo{font-size:15px}
 .venue-add.blocked .gogogo{margin-left:auto;font-size:14px}
-.band-stop,.band-charter{position:relative;overflow:hidden}
-.band-stop::after,.band-charter::after{content:"ゴゴゴ…";position:absolute;right:14px;top:50%;transform:translateY(-50%) rotate(-3deg);font-size:15px;font-weight:900;letter-spacing:.18em;opacity:.34;pointer-events:none}
-@media(max-width:768px){.band-stop::after,.band-charter::after{right:8px;font-size:12px}.venue-add.blocked .gogogo{font-size:12px}}
+.band-stop,.band-charter,.band-close{position:relative;overflow:hidden}
+.band-stop::after,.band-charter::after,.band-close::after{content:"ゴゴゴ…";position:absolute;right:14px;top:50%;transform:translateY(-50%) rotate(-3deg);font-size:15px;font-weight:900;letter-spacing:.18em;opacity:.34;pointer-events:none}
+@media(max-width:768px){.band-stop::after,.band-charter::after,.band-close::after{right:8px;font-size:12px}.venue-add.blocked .gogogo{font-size:12px}}
 #f_flagNote{font-weight:700}
 .day tr.cancelled td.venue{text-decoration:none}
 .day .cancel-mark{font-weight:700;color:#b03a3a;text-decoration:none;display:inline-block}
@@ -164,6 +166,8 @@ th{background:#e8edf3;font-weight:600;text-align:center;color:#41536a}
 .day-toolbar .sheet-title{margin:0 0 0 8px}
 .day-cards{display:none}
 .print-short{display:none}
+.print-datetime{display:none}
+@media print{.print-datetime{display:block;text-align:right;font-size:10px;color:#333;margin:0 0 2mm;line-height:1.4}}
 .res-card{border:1px solid #d7dee8;border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff}
 .res-card .rc-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .res-card .rc-venue{background:#f2f5f9;border:1px solid #d7dee8;border-radius:8px;font-weight:700;padding:2px 12px}
@@ -509,7 +513,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .band-btns{flex:1 1 100%}
  .band-btns .band-label{align-self:center}
  .band-btns button{flex:1;min-height:48px;padding:8px 6px;font-size:14px}
- .band-stop,.band-charter{font-size:16px;padding:12px 8px}
+ .band-stop,.band-charter,.band-close{font-size:16px;padding:12px 8px}
  .res-card{padding:14px;margin:10px 0;box-shadow:0 1px 4px rgba(31,58,95,.08)}
  .res-card .rc-name{flex:1 1 100%;font-size:17px;line-height:1.4}
  .res-card dl{grid-template-columns:72px 1fr;gap:4px 8px;font-size:14.5px}
@@ -562,6 +566,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
 .mm-chip.full{background:#eceff1;border-color:#90a4ae;color:#37474f}
 .mm-chip.stop{background:#f7b500;border-color:#d99a00;color:#1a1a1a}
 .mm-chip.charter{background:#e05252;border-color:#c23b3b;color:#fff}
+.mm-chip.close{background:#37474f;border-color:#263238;color:#fff}
 /* スマホ（〜768px）：CSV取り込み・変更履歴タブを出さず、月間表は空き状況リストで表示 */
 @media(max-width:768px){
  button.tab[data-tab="csv"],button.tab[data-tab="history"]{display:none!important}
@@ -597,7 +602,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .today-slot .slotbadge{padding:2px 16px!important;font-size:14px!important;border-radius:8px}
  .today-slot .slot-count{font-size:13px}
  .today-slot>button.small{min-height:34px;padding:3px 10px;font-size:13px;float:right}
- .today-slot .band-stop,.today-slot .band-charter{margin:4px 0!important;padding:3px 8px;font-size:14px;letter-spacing:.35em;text-indent:.35em}
+ .today-slot .band-stop,.today-slot .band-charter,.today-slot .band-close{margin:4px 0!important;padding:3px 8px;font-size:14px;letter-spacing:.35em;text-indent:.35em}
  .today-slot .note{margin:4px 0;font-size:13px}
  /* 今日・明日／検索：1件1〜2行のコンパクト行 */
  .today-res{padding:5px 8px;margin:4px 0;gap:3px 7px;align-items:center;border-radius:9px}
@@ -651,7 +656,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .band-btns{flex:1 1 auto;justify-content:flex-end}
  .band-btns .band-label{display:none}
  .band-btns button{flex:none;min-height:38px;padding:5px 9px;font-size:13px}
- .band-stop,.band-charter{font-size:14px;padding:4px 8px;margin:2px 0 6px;letter-spacing:.4em;text-indent:.4em}
+ .band-stop,.band-charter,.band-close{font-size:14px;padding:4px 8px;margin:2px 0 6px;letter-spacing:.4em;text-indent:.4em}
  .divider{height:8px;border-top-width:3px;margin:12px 0 2px}
  .res-card{padding:7px 10px;margin:5px 0;border-radius:10px}
  .res-card .rc-head{gap:3px 7px;align-items:center;flex-wrap:nowrap}
@@ -719,7 +724,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .slothead{margin:3mm 0 1.5mm;gap:8px}
  .slotbadge{font-size:14px;padding:2px 22px;border-radius:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .slot-count{font-size:11px}
- .band-stop,.band-charter{font-size:13px;padding:3px 8px;margin:0 0 3mm;border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .band-stop,.band-charter,.band-close{font-size:13px;padding:3px 8px;margin:0 0 3mm;border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .divider{height:3mm;border-top-width:3px;margin:3mm 0 1mm}
  .day{font-size:10.5px;width:100%;table-layout:fixed}
  .day col.c-venue{width:18mm}.day col.c-time{width:12mm}.day col.c-name{width:32mm}.day col.c-count{width:11mm}
@@ -1195,8 +1200,10 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  /* STOP＝黄色、貸切＝赤（画面と同じ）。文字でも区別できる */
  .band-stop{background:#f7b500!important;color:#1a1a1a!important;border:2px solid #b87e00}
  .band-charter{background:#e05252!important;color:#fff!important;border:2px solid #b52b2b}
+ .band-close{background:#37474f!important;color:#fff!important;border:2px solid #263238}
  .month .flag.stop{background:#f7b500!important;color:#1a1a1a!important;border:1.5px solid #b87e00!important}
  .month .flag.charter{background:#e05252!important;color:#fff!important;border:1.5px solid #b52b2b!important}
+ .month .flag.close{background:#37474f!important;color:#fff!important;border:1.5px solid #263238!important}
  /* ブロック行は斜線で塗りつぶし */
  .day tr.blocked td{background:repeating-linear-gradient(45deg,#eef2f8 0 4px,#cfdaea 4px 8px)!important;color:#33465e!important}
  .day tr.blocked td.venue{background:#b9c9de!important;color:#10243f!important}
@@ -1268,7 +1275,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .cancel-stamp .cs-sub{font-size:10px}
 }
 @media print{.gogogo,.login-lines,.login-gogogo{display:none!important}
- .band-stop::after,.band-charter::after{content:none!important}}
+ .band-stop::after,.band-charter::after,.band-close::after{content:none!important}}
 
 /* スマホ：ジョジョ風表示を同じく出しつつ、縦スクロールを増やしすぎない */
 @media(max-width:768px){
@@ -1287,8 +1294,8 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .res-card .rc-head{flex-wrap:wrap}
  .venue-add.blocked{position:relative;overflow:hidden}
  .venue-add.blocked .gogogo{position:absolute;right:4px;bottom:1px;margin:0;font-size:11px;letter-spacing:.08em;opacity:.34}
- .mm-chip.stop,.mm-chip.charter{position:relative;overflow:hidden}
- .mm-chip.stop::after,.mm-chip.charter::after{content:"ゴゴゴ…";position:absolute;right:5px;bottom:1px;font-size:10px;font-weight:900;letter-spacing:.08em;opacity:.2;pointer-events:none}
+ .mm-chip.stop,.mm-chip.charter,.mm-chip.close{position:relative;overflow:hidden}
+ .mm-chip.stop::after,.mm-chip.charter::after,.mm-chip.close::after{content:"ゴゴゴ…";position:absolute;right:5px;bottom:1px;font-size:10px;font-weight:900;letter-spacing:.08em;opacity:.2;pointer-events:none}
  #toast{bottom:calc(76px + env(safe-area-inset-bottom));padding:11px 22px;font-size:15px}
 }
 @media(max-width:400px){
@@ -1386,8 +1393,8 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
  .today-total small{font-size:13px}
  .today-total .tc{font-size:12px;margin-left:2px}
  button.ukesho-alert-count{font-size:11px;padding:3px 8px;max-width:100%;white-space:normal;line-height:1.3;text-align:left}
- .today-slot .band-stop,.today-slot .band-charter{font-size:13px;padding:3px 8px;letter-spacing:.28em;text-indent:.28em}
- .today-slot .band-stop::after,.today-slot .band-charter::after{font-size:10px;opacity:.22;right:6px}
+ .today-slot .band-stop,.today-slot .band-charter,.today-slot .band-close{font-size:13px;padding:3px 8px;letter-spacing:.28em;text-indent:.28em}
+ .today-slot .band-stop::after,.today-slot .band-charter::after,.band-close::after{font-size:10px;opacity:.22;right:6px}
  #view-today .today-res{margin:5px 0;border-radius:10px}
  .today-res-main{grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:5px;min-height:48px;padding:5px 7px}
  .today-res-main .rc-venue{padding:1px 6px;font-size:12px}
@@ -1485,7 +1492,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
  body[data-print="day"] .slothead{margin:3mm 0 2mm;align-items:center}
  body[data-print="day"] .slotbadge{font-size:16px;padding:3px 26px}
  body[data-print="day"] .slot-count{font-size:13px;font-weight:700}
- body[data-print="day"] .band-stop,body[data-print="day"] .band-charter{font-size:15px;padding:4px 8px;margin:0 0 2.5mm;text-align:center}
+ body[data-print="day"] .band-stop,body[data-print="day"] .band-charter,body[data-print="day"] .band-close{font-size:15px;padding:4px 8px;margin:0 0 2.5mm;text-align:center}
  body[data-print="day"] .divider{height:2.5mm;margin:3.5mm 0 0}
  body[data-print="day"] .day{font-size:var(--day-font);width:100%;margin:0 auto;table-layout:fixed;border-collapse:collapse}
  body[data-print="day"] .day col.c-venue{width:18mm}
@@ -1753,7 +1760,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.28-1";
+const APP_VERSION="v2026.12.30-1";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -1958,6 +1965,13 @@ async function bulkImport(recs,flags,onProgress){
   await loadAll();
 }
 function flagFor(date,slot){return dayFlags.find(f=>f.date===date&&f.slot===slot)}
+function flagTypeLabel(type){return type==="stop"?"予約STOP":type==="close"?"CLOSE":"貸切"}
+function flagBandHtml(flag,attrs){
+  if(!flag)return"";
+  const cls=flag.type==="stop"?"band-stop":flag.type==="close"?"band-close":"band-charter";
+  const text=flag.type==="stop"?"予 約 S T O P":flag.type==="close"?"C L O S E":"貸 切";
+  return `<div class="${cls}"${attrs||""}>${text}</div>`;
+}
 function activeRes(){return reservations.filter(r=>r.status!=="cancelled")}
 </script>
 <script>
@@ -2077,8 +2091,7 @@ function ukeshoMissing(r){
 function ukeshoMark(r){
   if(r.status==="cancelled")return"";
   const miss=ukeshoMissing(r);
-  return miss.length?`<span class="missing-mark" title="受書の未記入：${esc(miss.join("、"))}">受書未記入：${esc(miss.join("・"))}</span>`
-    :'<span class="ok-mark">受書記入済</span>';
+  return miss.length?"":'<span class="ok-mark">受書記入済</span>';
 }
 
 /* キャンセル印：取消日・担当は ukesho の予約キーに保存（DBの列追加なしで共有できる） */
@@ -2148,7 +2161,7 @@ function periodProblems(dates,slot,venue,excludeId){
   const problems=[];
   for(const ds of dates){
     const flag=flagFor(ds,slot);
-    if(flag)problems.push(`${fmtDate(ds)}は「${flag.type==="stop"?"予約STOP":"貸切"}」`);
+    if(flag)problems.push(`${fmtDate(ds)}は「${flagTypeLabel(flag.type)}」`);
     const clash=reservations.find(x=>x.id!==excludeId&&x.status!=="cancelled"&&x.date===ds&&x.slot===slot&&x.venue===venue);
     if(clash)problems.push(`${fmtDate(ds)}は${venue}に既存予約「${clash.name}」`);
   }
@@ -2161,7 +2174,7 @@ function periodSaveCheck(dates,slot,venue,excludeId){
   for(const ds of dates){
     const flag=flagFor(ds,slot);
     if(flag&&flag.type==="stop")stops.push({date:ds,slot});
-    else if(flag)hard.push(`${fmtDate(ds)}は「貸切」`);
+    else if(flag)hard.push(`${fmtDate(ds)}は「${flagTypeLabel(flag.type)}」`);
     const clash=reservations.find(x=>x.id!==excludeId&&x.status!=="cancelled"&&x.date===ds&&x.slot===slot&&x.venue===venue);
     if(clash)hard.push(`${fmtDate(ds)}は${venue}に既存予約「${clash.name}」`);
   }
@@ -2271,13 +2284,11 @@ function renderToday(){
         .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
       const act=list.filter(r=>r.status!=="cancelled");
       const people=act.reduce((s,r)=>s+(+r.headcount||0),0);
-      const missingCnt=act.filter(r=>ukeshoMissing(r).length).length;
       inner+=`<div class="today-slot"><div class="today-slot-head">
         <span class="slotbadge ${slot}">${slotLabel}</span>
         <span class="today-total"><b>${people}</b><small>名</small><span class="tc">${act.length}件</span></span>
-        ${missingCnt?`<button type="button" class="ukesho-alert-count" aria-expanded="false" onclick="toggleTodayMissing(this)">受書……忘れていないかッ？ ${missingCnt}件</button>`:""}
         </div>`;
-      if(flag)inner+=flag.type==="stop"?'<div class="band-stop" style="margin-top:8px">予 約 S T O P</div>':'<div class="band-charter" style="margin-top:8px">貸 切</div>';
+      if(flag)inner+=flagBandHtml(flag,' style="margin-top:8px"');
       inner+=list.length?list.map(r=>{
         const cancelled=r.status==="cancelled";
         const miss=cancelled?[]:ukeshoMissing(r);
@@ -2287,8 +2298,8 @@ function renderToday(){
         if(r.contact)detailItems.push(`<div class="today-detail-item"><span class="today-detail-label">連絡先</span><span class="today-detail-value">${esc(r.contact)}</span></div>`);
         if(r.received_date||finalReceivedDate(r)||r.receiver)detailItems.push(`<div class="today-detail-item"><span class="today-detail-label">受付</span><span class="today-detail-value">${esc([r.received_date?"受付日："+fmtDate(r.received_date):"",finalReceivedDate(r)?"最終受付日："+fmtDate(finalReceivedDate(r)):"",r.receiver||""].filter(Boolean).join("　"))}</span></div>`);
         if(cancelled)detailItems.push(`<div class="today-detail-item wide">${cancelStamp(r)}</div>`);
-        else detailItems.push(`<div class="today-detail-item wide"><span class="today-detail-label">受書</span><span class="today-detail-value ${miss.length?"today-missing-detail":"today-ok-detail"}">${miss.length?"未記入："+esc(miss.join("・")):"記入済"}</span></div>`);
-        return `<article class="today-res ${cancelled?"cancelled":""}" data-missing="${miss.length?1:0}"
+        else detailItems.push(`<div class="today-detail-item wide"><span class="today-detail-label">受書</span><span class="today-detail-value today-ok-detail">${miss.length?"":"記入済"}</span></div>`);
+        return `<article class="today-res ${cancelled?"cancelled":""}" data-missing="0"
           role="button" tabindex="0" aria-expanded="false" aria-label="${esc(r.name)}の詳細を開く"
           onclick="toggleTodayRes(this,event)" onkeydown="todayResKey(event,this)">
           <div class="today-res-main">
@@ -2398,7 +2409,7 @@ function renderMonth(){
           .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
         cnt+=list.length; people+=list.reduce((sum,r)=>sum+(+r.headcount||0),0);
         let cell="";
-        if(flag&&vi===0)cell+=flag.type==="stop"?'<span class="flag stop" title="予約STOP">STOP</span>':'<span class="flag charter">貸切</span>';
+        if(flag&&vi===0)cell+=flag.type==="stop"?'<span class="flag stop" title="予約STOP">STOP</span>':flag.type==="close"?'<span class="flag close">CLOSE</span>':'<span class="flag charter">貸切</span>';
         cell+=list.map(r=>`<div class="entry" onclick="openRes('${r.id}')" title="${esc(r.name)}${periodInfo(r)?"（期間 "+esc(periodLabel(r))+"）":""}（タップで変更）"><span class="nm">${esc(r.name)}</span>${periodBadge(r)}${r.headcount?`<span class="n">${esc(r.headcount)}名</span>`:""}</div>`).join("");
         cells+=`<td class="${flag?"blocked-cell":""}" onclick="if(event.target===this)goDay('${ds}')">${cell}</td>`;
       }
@@ -2442,6 +2453,7 @@ function slotAvailability(ds,slot){
   const sub=list.length?`${list.length}件・${people}名`:"予約なし";
   if(flag&&flag.type==="stop")return{cls:"stop",state:"STOP",sub};
   if(flag&&flag.type==="charter")return{cls:"charter",state:"貸切",sub};
+  if(flag&&flag.type==="close")return{cls:"close",state:"CLOSE",sub};
   const halls=PHYSICAL_VENUES; /* 弁当・ケータリングは物理会場の空き数に数えない */
   const used=new Set(list.map(r=>r.venue).filter(v=>halls.includes(v))).size;
   const free=halls.length-used;
@@ -2451,7 +2463,7 @@ function slotAvailability(ds,slot){
 }
 function renderMonthMobile(y,m,days,today){
   const box=$("monthMobile"); if(!box)return;
-  let html='<div class="mm-legend"><span>○ 空きあり</span><span>△ 残りわずか</span><span>● 満</span><span>STOP</span><span>貸切</span><span>日付タップで日別表へ</span></div>';
+  let html='<div class="mm-legend"><span>○ 空きあり</span><span>△ 残りわずか</span><span>● 満</span><span>STOP</span><span>貸切</span><span>CLOSE</span><span>日付タップで日別表へ</span></div>';
   for(let d=1;d<=days;d++){
     const ds=`${currentMonth}-${String(d).padStart(2,"0")}`;
     const dow=new Date(y,m-1,d).getDay();
@@ -2536,8 +2548,8 @@ function renderDay(){
     const freeVenueCount=PHYSICAL_VENUES.filter(v=>!slotRes.some(r=>r.venue===v)).length;
     html+=`<div class="slothead">${nikaPeek()}<span class="slotbadge ${slot}">${slotLabel}</span>
       <span class="slot-count">${slotRes.length}件・${people}名${flag?"":`・空き${freeVenueCount}会場`}</span><span class="spacer"></span>
-      <span class="band-btns noprint"><span class="band-label">帯：</span><button class="${!flag?"on-normal":""}" onclick="setFlag('${slot}',null,this)">通常</button><button class="${flag&&flag.type==="stop"?"on-stop":""}" onclick="setFlag('${slot}','stop',this)">予約STOP</button><button class="${flag&&flag.type==="charter"?"on-charter":""}" onclick="setFlag('${slot}','charter',this)">貸切</button></span></div>`;
-    if(flag)html+=flag.type==="stop"?'<div class="band-stop" role="status">予 約 S T O P</div>':'<div class="band-charter" role="status">貸 切</div>';
+      <span class="band-btns noprint"><span class="band-label">帯：</span><button class="${!flag?"on-normal":""}" onclick="setFlag('${slot}',null,this)">通常</button><button class="${flag&&flag.type==="stop"?"on-stop":""}" onclick="setFlag('${slot}','stop',this)">予約STOP</button><button class="${flag&&flag.type==="charter"?"on-charter":""}" onclick="setFlag('${slot}','charter',this)">貸切</button><button class="${flag&&flag.type==="close"?"on-close":""}" onclick="setFlag('${slot}','close',this)">CLOSE</button></span></div>`;
+    if(flag)html+=flagBandHtml(flag,' role="status"');
     html+='<div class="day-table-wrap"><table class="day"><colgroup><col class="c-venue"><col class="c-time"><col class="c-name"><col class="c-count"><col class="c-content"><col class="c-ukesho"><col class="c-received"><col class="c-booker"><col class="c-contact"><col class="c-receiver"><col style="width:96px"></colgroup>'
       +'<tr><th>会場</th><th>時間</th><th>予約名称</th><th>人数</th><th>内容</th><th>受書</th><th>受付日</th><th>予約者</th><th>連絡先</th><th>受付</th><th class="noprint">操作</th></tr>';
     let cards="";
@@ -2545,7 +2557,7 @@ function renderDay(){
     for(const v of dayVenues){
       const list=reservations.filter(r=>r.date===currentDay&&r.slot===slot&&r.venue===v)
         .sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
-      const flagLabel=flag?(flag.type==="stop"?"予約STOP":"貸切"):"";
+      const flagLabel=flag?(flagTypeLabel(flag.type)):"";
       const venueOccupied=list.some(r=>r.status!=="cancelled");
       const venueState=venueOccupied?'<span class="venue-state occupied">● 予約あり</span>':'<span class="venue-state free">○ 空き</span>';
       const venueCls=venueOccupied?"occupied-venue":"free-venue";
@@ -2567,7 +2579,7 @@ function renderDay(){
             <td class="name">${esc(r.name)}${periodBadge(r)}${repeatBadge(r)}${cancelled?cancelStamp(r):""}</td>
             <td class="count">${r.headcount?esc(r.headcount)+"名":""}</td>
             <td>${esc(r.content||"")}</td>
-            <td style="text-align:center">${cancelled?"":(ukeshoMissing(r).length?`<span class="missing-mark" title="受書の未記入：${esc(ukeshoMissing(r).join("、"))}">未記入</span>`:'<span class="ok-mark">済</span>')}</td>
+            <td style="text-align:center">${cancelled?"":(ukeshoMissing(r).length?"":'<span class="ok-mark">済</span>')}</td>
             <td class="received">${receivedCellHtml(r)}</td>
             <td>${esc(r.booker||"")}</td>
             <td>${esc(r.contact||"")}</td>
@@ -2590,7 +2602,7 @@ async function setFlag(slot,type,btn){
   const busy=btnBusy(btn,"保存中…");
   try{
     await saveFlag(currentDay,slot,type);
-    await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${type?(type==="stop"?"予約STOP":"貸切")+"を設定":"通常に戻した"}`);
+    await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${type?(flagTypeLabel(type))+"を設定":"通常に戻した"}`);
     await loadAll();
     showToast("帯を保存したッ！");
   }catch(e){
@@ -2604,7 +2616,7 @@ async function toggleFlag(slot,type,btn){
   const busy=btnBusy(btn,"保存中…");
   try{
     await saveFlag(currentDay,slot,next);
-    await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${next?(type==="stop"?"予約STOP":"貸切")+"を設定":"帯を解除"}`);
+    await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${next?(flagTypeLabel(type))+"を設定":"帯を解除"}`);
     await loadAll();
     showToast("帯を保存したッ！");
   }catch(e){busy.fail();showToast("保存できませんでした："+(e.message||e),true)}
@@ -2656,6 +2668,23 @@ function printFieldText(el){
     return Number(v).toLocaleString("ja-JP");
   return v;
 }
+function printDateTimeText(){
+  const d=new Date(),p2=n=>String(n).padStart(2,"0");
+  return `印刷日時 ${d.getFullYear()}/${p2(d.getMonth()+1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+}
+function stampPrintDateTime(root){
+  if(!root||!root.querySelectorAll)return;
+  const ids=["view-month","view-day","ukeshoView","seatSection","invoiceSection"];
+  const scopes=[];
+  if(root.id&&ids.includes(root.id))scopes.push(root);
+  root.querySelectorAll("#view-month,#view-day,#ukeshoView,#seatSection,#invoiceSection").forEach(el=>scopes.push(el));
+  const text=printDateTimeText();
+  for(const scope of scopes){
+    let el=scope.querySelector(":scope > .print-datetime");
+    if(!el){el=document.createElement("div");el.className="print-datetime";scope.insertBefore(el,scope.firstChild)}
+    el.textContent=text;
+  }
+}
 function preparePrintMirrors(root){
   if(!root||!root.querySelectorAll)return;
   root.querySelectorAll("input,textarea,select").forEach(el=>{
@@ -2694,7 +2723,7 @@ function cleanupPrintMirrors(root){
   });
 }
 if(!window.__printMirrorHook){window.__printMirrorHook=true;
-  window.addEventListener("beforeprint",()=>{try{if(!window._printKindOverride&&typeof syncPrintKindFromTab==="function")syncPrintKindFromTab();preparePrintMirrors(document)}catch(e){}});
+  window.addEventListener("beforeprint",()=>{try{if(!window._printKindOverride&&typeof syncPrintKindFromTab==="function")syncPrintKindFromTab();stampPrintDateTime(document);preparePrintMirrors(document)}catch(e){}});
   window.addEventListener("afterprint",()=>{try{window._printKindOverride=false;if(typeof syncPrintKindFromTab==="function")syncPrintKindFromTab();cleanupPrintMirrors(document)}catch(e){}});
 }
 function buildPrintHtml(kind){
@@ -2720,6 +2749,7 @@ function buildPrintHtml(kind){
   if(kind==="ukesho")clone.querySelectorAll("#seatSection,#invoiceSection,#ukeshoErr").forEach(el=>el.remove());
   if(kind==="seat")clone.querySelectorAll("#ukeshoView,#invoiceSection,#ukeshoErr").forEach(el=>el.remove());
   clone.querySelectorAll(".day-toolbar button,.day-toolbar input").forEach(el=>el.remove());
+  stampPrintDateTime(clone);
   preparePrintMirrors(clone);
   if(typeof applySeatPrintViewBox==="function")applySeatPrintViewBox(clone);
   const css=document.querySelector("style").textContent;
@@ -2775,6 +2805,7 @@ function syncPrintKindFromTab(){
   document.body.dataset.print=tab;
 }
 function printView(kind){
+  stampPrintDateTime(document);
   document.body.dataset.print=kind;
   window._printKindOverride=true;
   let inFrame=false;
@@ -2866,7 +2897,7 @@ function updateFlagNote(){
       note.classList.remove("hidden");
       $("resSave").disabled=false;
     }else{
-      note.textContent=`${fmtDate(date)} ${slot==="lunch"?"昼":"夜"}は「貸切」のため、新しい予約は登録できません。日付か昼／夜を変えてください。`;
+      note.textContent=`${fmtDate(date)} ${slot==="lunch"?"昼":"夜"}は「${flagTypeLabel(flag.type)}」のため、新しい予約は登録できません。日付か昼／夜を変えてください。`;
       note.classList.remove("hidden");
       $("resSave").disabled=true;
     }
@@ -3246,7 +3277,7 @@ async function applyHeadcountChecked(){
     }
     const flag=flagFor(rec.date,rec.slot);
     if(flag&&rec.slot!==base.slot){
-      const label=flag.type==="stop"?"予約STOP":"貸切";
+      const label=flagTypeLabel(flag.type);
       updateFlagNote();
       resultEl.textContent=`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「${label}」のため登録できません。昼／夜を変えてください。`;
       return;
@@ -3390,7 +3421,7 @@ async function onResSave(){
         }else{
           /* 貸切は従来どおり保存不可 */
           updateFlagNote();
-          throw new Error(`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「貸切」のため登録できません。日付か昼／夜を変えてください。`);
+          throw new Error(`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「${flagTypeLabel(flag.type)}」のため登録できません。日付か昼／夜を変えてください。`);
         }
       }
     }
@@ -4715,7 +4746,7 @@ function validateImportRec(rec,opts){
     rec.warnings.push("同じ日付・昼夜・会場・名称の予約が既にあります（重複の可能性）");
   const flag=flagFor(rec.date,rec.slot);
   if(flag&&!opts.skipFlagWarning){
-    rec.warnings.push((flag.type==="stop"?"予約STOP":"貸切")+"の枠です（初期値は取り込みません。取り込む場合はチェックしてください）");
+    rec.warnings.push((flagTypeLabel(flag.type))+"の枠です（初期値は取り込みません。取り込む場合はチェックしてください）");
     rec.flagBlocked=true;
   }
   return rec;
@@ -4735,12 +4766,13 @@ function renderCsvPreview(sourceLabel,note,sheetRows){
   if(csvFlags.length){
     const stopN=csvFlags.filter(f=>f.type==="stop").length;
     const charterN=csvFlags.filter(f=>f.type==="charter").length;
+    const closeN=csvFlags.filter(f=>f.type==="close").length;
     const overwrite=csvFlags.filter(f=>{const cur=flagFor(f.date,f.slot);return cur&&cur.type!==f.type});
     flagHtml=`<div class="toolbar" style="align-items:flex-start">
-      <label><input type="checkbox" id="importFlagsCheck" checked> 帯も取り込む（予約STOP ${stopN}件／貸切 ${charterN}件）</label>
+      <label><input type="checkbox" id="importFlagsCheck" checked> 帯も取り込む（予約STOP ${stopN}件／貸切 ${charterN}件／CLOSE ${closeN}件）</label>
       ${overwrite.length?`<span class="warn">うち${overwrite.length}件は現在の帯と違うため上書きになります</span>`:""}
       </div>
-      <p class="note">${csvFlags.map(f=>`${esc(f.date.slice(5))} ${f.slot==="lunch"?"昼":"夜"}:${f.type==="stop"?"予約STOP":"貸切"}`).join("　")}</p>`;
+      <p class="note">${csvFlags.map(f=>`${esc(f.date.slice(5))} ${f.slot==="lunch"?"昼":"夜"}:${flagTypeLabel(f.type)}`).join("　")}</p>`;
   }
   $("csvPreview").innerHTML=`${sheetPicker}<p>${sourceLabel?esc(sourceLabel)+"　":""}読み込み ${csvRows.length} 件／エラー ${errCount} 件／警告 ${warnCount} 件。エラー行は取り込まれません。警告の行は、左のチェックを外すと取り込まれません。予約STOP／貸切の枠の行は、初期値でチェックが外れています。${csvRows.length>shown.length?`（画面には先頭${shown.length}件だけ表示）`:""}</p>
   ${note?`<p class="note">${esc(note)}</p>`:""}
@@ -4792,8 +4824,9 @@ function renderImportPreview(rows,headerRow,sourceLabel){
     const venueRaw=getT("venue").replace(/[\s\u3000]/g,"");
     const nameRaw=getT("name").replace(/[\s\u3000]/g,"");
     let type=null;
-    if(venueRaw==="帯"||nameRaw==="予約STOP"||nameRaw==="STOP"||nameRaw==="貸切"){
+    if(venueRaw==="帯"||nameRaw==="予約STOP"||nameRaw==="STOP"||nameRaw==="貸切"||nameRaw==="CLOSE"){
       if(nameRaw.includes("貸切")||getT("content").includes("貸切"))type="charter";
+      else if(/CLOSE/i.test(nameRaw)||/CLOSE/i.test(getT("content")))type="close";
       else if(/STOP/i.test(nameRaw)||getT("content").includes("予約STOP"))type="stop";
     }
     if(!type)return;
@@ -4916,6 +4949,7 @@ function parseLedgerSheets(daySheets){
         const flat=bandText.replace(/[\s\u3000]/g,"");
         let type=null;
         if(flat.includes("貸切"))type="charter";
+        else if(/CLOSE/i.test(flat))type="close";
         else if(/STOP/i.test(flat))type="stop";
         if(type&&date)csvFlags.push({date,slot,type});
         continue;
@@ -4948,7 +4982,7 @@ function parseLedgerSheets(daySheets){
       const curFlag=flagFor(date,slot);
       /* 帯そのものも取り込むので、帯内の予約には警告を付けない（既存帯と違う場合は帯欄で上書き警告） */
       if(!impFlag&&curFlag){
-        rec.warnings.push((curFlag.type==="stop"?"予約STOP":"貸切")+"の枠です（初期値は取り込みません。取り込む場合はチェックしてください）");
+        rec.warnings.push((flagTypeLabel(curFlag.type))+"の枠です（初期値は取り込みません。取り込む場合はチェックしてください）");
         rec.flagBlocked=true;
       }
       const dupKey=[rec.date,rec.slot,rec.venue,rec.name].join("|");
@@ -5119,7 +5153,7 @@ function buildBackupData(resArg,flagArg){
   const rows=items.map(it=>{
     if(it.kind==="flag"){
       const row={date:slash(it.date),slot:it.slot==="lunch"?"昼":"夜",venue:"帯",time:"",
-        name:it.f.type==="stop"?"予約STOP":"貸切",headcount:"",content:"",ukesho_has:"",
+        name:flagTypeLabel(it.f.type),headcount:"",content:"",ukesho_has:"",
         received_date:"",final_received_date:"",booker:"",contact:"",receiver:"",status:"",period_start:"",period_end:"",period_group:"",cancel_date:"",cancel_time:"",cancel_by:"",cancel_who:"",cancel_reason:""};
       return{kind:"flag",values:[...EXPORT_COLS.map(([,k])=>row[k]),...usedU.map(()=>""),...(hasSeat?[""]:[]),...(hasInvoice?[""]:[])]};
     }
@@ -5370,7 +5404,7 @@ function buildMonthExportData(){
         cnt+=list.length;
         people+=list.reduce((sum,r)=>sum+(+r.headcount||0),0);
         const lines=[];
-        if(flag&&vi===0)lines.push(flag.type==="stop"?"【予約STOP】":"【貸切】");
+        if(flag&&vi===0)lines.push("【"+flagTypeLabel(flag.type)+"】");
         for(const r of list){
           lines.push(String(r.name||"")+(r.headcount?` ${r.headcount}名`:"")+(venues.length>1?`（${r.venue}）`:""));
         }
@@ -5464,7 +5498,7 @@ async function downloadMonthExcel(){
           const ds=`${currentMonth}-${String(i-2).padStart(2,"0")}`;
           const flag=flagFor(ds,r.slot);
           if(flag)cell.fill={type:"pattern",pattern:"solid",
-            fgColor:{argb:flag.type==="stop"?"FFFFF3B0":"FFF8CBCC"}};
+            fgColor:{argb:flag.type==="stop"?"FFFFF3B0":flag.type==="close"?"FFCFD8DC":"FFF8CBCC"}};
           else if(r.kind==="total")cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF2F6FC"}};
         }else if(r.kind==="total"){
           cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD9E2F3"}};
