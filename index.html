@@ -1713,7 +1713,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <label>最終受付日<span class="req">必須</span><input type="date" id="f_final_received_date"><span class="hint">最後に受付・確認した日</span></label>
 <label>変更項目<input id="f_change_item" placeholder="例：人数"><span class="hint">何を変更したか（任意）</span></label>
 <label>変更前<input id="f_change_from" placeholder="例：20名"></label>
-<label>変更後<input id="f_change_to" placeholder="例：25名"><span class="hint">例：人数 20名→25名</span></label>
+<label>変更後<input id="f_change_to" placeholder="例：25名"><span class="hint">例：人数 20名→25名（人数の変更は保存で人数・日別表・月間表に反映）</span></label>
 <label>担当者<input id="f_change_by" placeholder="例：変更したスタッフ名"><span class="hint">変更した担当者（任意・受付担当とは別）</span></label>
 </div>
 </section>
@@ -1769,7 +1769,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-17";
+const APP_VERSION="v2026.12.31-1";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -3047,6 +3047,44 @@ function openRes(id,slot,venue){
   window._resFormInitial=resFormSnapshot();
   $("resDialog").showModal();
 }
+function parseChangeHeadcount(item,to){
+  /* 変更情報が「人数」の変更で、変更後に数字があれば、その人数を返す。
+     「6」「6名」「６名」等に対応。人数以外・数字なしは null（人数を変えない） */
+  if(!String(item??"").normalize("NFKC").includes("人数"))return null;
+  let t=String(to??"").normalize("NFKC").trim();
+  if(!t)return null;
+  if(t.includes("→"))t=t.split("→").pop();
+  else if(t.includes("->"))t=t.split("->").pop();
+  const m=t.replace(/,/g,"").match(/\d+/);
+  if(!m)return null;
+  const n=parseInt(m[0],10);
+  return n>0?n:null;
+}
+function parseChangeFromCount(from){
+  const m=String(from??"").normalize("NFKC").replace(/,/g,"").match(/\d+/);
+  return m?parseInt(m[0],10):null;
+}
+function effectiveHeadcountFromChange(item,from,to,rawCount,existing){
+  /* 変更後の人数を優先する。ただし保存済みの変更情報のまま人数欄だけを
+     別の数字に直した場合は、その手入力を優先する（古い変更情報で上書きしない）。
+     人数欄が変更前と同じ場合は、未反映の変更として変更後を適用する */
+  const changed=parseChangeHeadcount(item,to);
+  if(changed==null)return rawCount;
+  if(existing){
+    const u=existing.ukesho||{};
+    const sameInfo=String(u._change_item||"")===String(item||"").trim()
+      &&String(u._change_from||"")===String(from||"").trim()
+      &&String(u._change_to||"")===String(to||"").trim();
+    if(sameInfo&&rawCount!=null&&rawCount!==changed&&rawCount!==parseChangeFromCount(from))return rawCount;
+  }
+  return changed;
+}
+function formEffectiveHeadcount(){
+  const raw=$("f_headcount").value.trim();
+  const rawCount=/^\d+$/.test(raw)&&parseInt(raw,10)>0?parseInt(raw,10):null;
+  const existing=reservations.find(x=>x.id===$("f_id").value);
+  return effectiveHeadcountFromChange($("f_change_item").value,$("f_change_from").value,$("f_change_to").value,rawCount,existing);
+}
 function collectForm(){
   const hcRaw=$("f_headcount").value.trim();
   if(/[+＋]/.test(hcRaw))throw new Error("人数は「○＋○」ではなく合計1つの数字で入力してください。");
@@ -3065,6 +3103,11 @@ function collectForm(){
     const v=$(id).value.trim(); if(v)ukesho[k]=v; else delete ukesho[k];
   }
   const curStatus=existingForUkesho?existingForUkesho.status:"active";
+  /* 変更情報が人数の変更なら、変更後の人数を予約人数にする。
+     日別表・月間表（人数合計）はこの headcount を表示するので、そのまま反映される */
+  const effectiveHeadcount=effectiveHeadcountFromChange(
+    ukesho._change_item||"",ukesho._change_from||"",ukesho._change_to||"",
+    hcRaw?parseInt(hcRaw,10):null,existingForUkesho);
   {
     const creason=$("f_cancel_reason").value.trim();
     if(creason)ukesho._cancel_reason=creason; else delete ukesho._cancel_reason;
@@ -3088,7 +3131,7 @@ function collectForm(){
     date:$("f_date").value||(existingForUkesho?existingForUkesho.date:currentDay)||todayStr(),
     slot:$("f_slot").value, venue:$("f_venue").value,
     time:$("f_time").value||null, name:$("f_name").value.trim(),
-    headcount:hcRaw?parseInt(hcRaw,10):null, content:$("f_content").value.trim(),
+    headcount:effectiveHeadcount, content:$("f_content").value.trim(),
     received_date:$("f_received_date").value||null, booker:$("f_booker").value.trim(),
     contact:$("f_contact").value.trim(), receiver:$("f_receiver").value.trim(),
     status:curStatus, ukesho
@@ -3261,9 +3304,8 @@ function hcRefreshPanelCount(){
      「すでに同じ人数」だった行も、人数を変えれば通常行に戻ってチェック・反映できる */
   const panel=$("headcountPanel");
   if(!panel||panel.classList.contains("hidden")||!hcPanelState)return;
-  const raw=$("f_headcount").value.trim();
-  if(!/^\d+$/.test(raw)||parseInt(raw,10)<=0)return;
-  const newCount=parseInt(raw,10);
+  const newCount=formEffectiveHeadcount();
+  if(newCount==null||newCount<=0)return;
   hcPanelState.newCount=newCount;
   panel.querySelectorAll("input[data-hc-target]").forEach(b=>{
     const cur=b.dataset.hcCur===""?null:Number(b.dataset.hcCur);
@@ -3378,7 +3420,7 @@ async function applyHeadcountChecked(){
     const base=reservations.find(x=>x.id===hcPanelState.baseId);
     if(!base)throw new Error("元の予約が見つかりません。一覧を開き直してください。");
     /* 人数は実行時点の入力（変更後の人数）を正とする。パネルを開いた後に変えても反映漏れしない */
-    const formCount=cascadeCountValue($("f_headcount").value.trim());
+    const formCount=formEffectiveHeadcount();
     const newCount=(formCount!=null&&formCount>0)?formCount:hcPanelState.newCount;
     hcPanelState.newCount=newCount;
     const checkedIds=new Set([...panel.querySelectorAll("input[data-hc-target]:checked")].map(b=>b.dataset.hcTarget));
@@ -6065,6 +6107,7 @@ async function init(){
     if(resFormDirty()&&!confirm("未保存の変更があります。\n保存せずに閉じると、変更は破棄されます。閉じますか？"))e.preventDefault();
   });
   $("f_headcount").addEventListener("input",hcRefreshPanelCount);
+  for(const cid of["f_change_item","f_change_from","f_change_to"])$(cid).addEventListener("input",hcRefreshPanelCount);
   const repeatDlg=$("repeatDialog");
   if(repeatDlg)repeatDlg.addEventListener("click",e=>{if(e.target===repeatDlg)repeatDlg.close();});
   $("resPrintBtn").addEventListener("click",onResPrint);
