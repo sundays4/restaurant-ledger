@@ -1690,7 +1690,7 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <label>昼／夜<span class="req">必須</span><select id="f_slot"><option value="lunch">昼</option><option value="dinner">夜</option></select></label>
 <label>会場<span class="req">必須</span><select id="f_venue"></select></label>
 <label>予約名称（催名）<span class="req">必須</span><input id="f_name" placeholder="例：○○会 懇親会"></label>
-<div class="headcount-field"><label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label><button type="button" id="headcountApplyBtn">期間内の変更</button><span class="hint">押すと期間（開始日〜終了日）を選んで、翌日以降の連日・同名・同会場予約へ人数の増減を反映できます（前日以前・別会場は変更しません）</span><div id="headcountPanel" class="hidden" aria-live="polite"></div></div>
+<div class="headcount-field"><label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label><button type="button" id="headcountApplyBtn">期間内の変更</button><span class="hint">押すと期間（開始日〜終了日）を選んで、期間内の同名・同会場予約へ人数の増減を反映できます（前日以前の日も期間内なら対象です。別会場は変更しません）</span><div id="headcountPanel" class="hidden" aria-live="polite"></div></div>
 <label>予約者<span class="req">必須</span><input id="f_booker" placeholder="例：幹事の方のお名前"></label>
 <label>連絡先<span class="req">必須</span><input id="f_contact" placeholder="例：090-0000-0000"></label>
 <label>受付日<span class="req">必須</span><input type="date" id="f_received_date"><span class="hint">予約を受けた日</span></label>
@@ -1768,7 +1768,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-15";
+const APP_VERSION="v2026.12.30-16";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -3072,11 +3072,11 @@ function collectForm(){
     status:curStatus, ukesho
   };
 }
-/* ---------- 連日・同名予約の人数増減（ボタン操作） ----------
-   人数を保存しただけでは翌日以降は変わらない。
+/* ---------- 同名予約の人数増減（ボタン操作） ----------
+   人数を保存しただけでは他の日は変わらない。
    「期間内の変更」ボタンを押したときだけ、現在の人数（増減どちらでも）を
-   翌日以降に連日で続く同名・同会場予約にも同じ人数で反映する。
-   前日以前と別会場は絶対に変更しない。 */
+   選んだ期間内の同名・同会場予約にも同じ人数で反映する。
+   前日以前の日も期間内なら対象。別会場は変更しない。 */
 function cascadeCountValue(v){
   if(v==null||String(v).trim()==="")return null;
   const n=Number(v);
@@ -3114,58 +3114,23 @@ function isSameHeadcountGroup(base,x){
   return !!n&&normalizeResName(x&&x.name)===n;
 }
 function headcountApplyAnalysis(base,newCount){
-  /* 翌日から1日ずつ、連日で続く同名・取消でない予約を集める。
-     反映対象はそのうち「同じ会場」の予約だけ。別会場の連日・同名は
-     excludedVenue に残して理由表示する（対象リストには出さない）。
-     連日が途切れたら、それより先の同名には反映しない（理由表示用に later へ残す）。
-     前日以前は対象にしない。すでに同じ人数の日は変更不要なので targets から除く。 */
+  /* 同名（または期間連携）・同会場・取消でない予約をすべて対象候補にする。
+     前日以前の日も含め、実際に反映する範囲はパネルで選ぶ期間とチェックで決める。
+     別会場は対象にせず、対象外の一覧も表示しない。
+     すでに同じ人数の日は変更不要なので targets から除く（行は表示する）。 */
   const empty={targets:[],consecutive:[],later:[],excludedVenue:[]};
   if(!base||base.status==="cancelled"||newCount==null)return empty;
-  const future=reservations.filter(x=>x.id!==base.id&&x.status!=="cancelled"&&x.date>base.date&&isSameHeadcountGroup(base,x))
-    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-  const chain=[],targets=[];
-  let expected=addDays(base.date,1);
-  for(const x of future){
-    if(x.date===expected){chain.push(x);expected=addDays(x.date,1);}
-    else if(x.date<expected){chain.push(x);} /* 同じ日に複数件ある場合 */
-    else break;
-  }
-  const consecutive=chain.filter(x=>x.venue===base.venue);
-  const excludedVenue=chain.filter(x=>x.venue!==base.venue);
-  const chainIds=new Set(chain.map(x=>x.id));
-  for(const x of consecutive){
-    if(cascadeCountValue(x.headcount)!==newCount)targets.push(x);
-  }
-  return{targets,consecutive,later:future.filter(x=>!chainIds.has(x.id)),excludedVenue};
-}
-function headcountExcludedVenueNote(base,analysis){
-  if(!analysis.excludedVenue||!analysis.excludedVenue.length)return"";
-  const md=ds=>{const[,m,d]=ds.split("-").map(Number);return `${m}月${d}日`};
-  const list=analysis.excludedVenue.map(x=>`${md(x.date)}（${x.venue||"会場未入力"}）`).join("・");
-  return `別会場のため対象外：${list}（この予約は${base.venue}のため、同会場だけに反映します）`;
+  const consecutive=reservations
+    .filter(x=>x.id!==base.id&&x.status!=="cancelled"&&x.venue===base.venue&&isSameHeadcountGroup(base,x))
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.slot<b.slot?-1:a.slot>b.slot?1:0));
+  const targets=consecutive.filter(x=>cascadeCountValue(x.headcount)!==newCount);
+  return{targets,consecutive,later:[],excludedVenue:[]};
 }
 function headcountApplyTargets(base,newCount){
   return headcountApplyAnalysis(base,newCount).targets;
 }
 function headcountNoTargetMessage(base,newCount,analysis){
-  const md=ds=>{const[,m,d]=ds.split("-").map(Number);return `${m}月${d}日`};
-  const venueNote=headcountExcludedVenueNote(base,analysis);
-  if(analysis.consecutive.length){
-    const dates=[...new Set(analysis.consecutive.map(x=>md(x.date)))].join("・");
-    let msg=`翌日以降の連日・同名・同会場${analysis.consecutive.length}件（${dates}）は、すでに${newCount}名のため変更はありませんでした。`;
-    if(venueNote)msg+=`\n${venueNote}`;
-    if(analysis.later.length)msg+=`\n${md(analysis.later[0].date)}にも同名がありますが、連日が途切れているため対象外です。`;
-    return msg;
-  }
-  if(venueNote){
-    let msg=`翌日以降の連日・同名はありますが、同会場（${base.venue}）の予約がないため反映先はありませんでした。\n${venueNote}`;
-    if(analysis.later.length)msg+=`\n${md(analysis.later[0].date)}にも同名がありますが、連日が途切れているため対象外です。`;
-    return msg;
-  }
-  if(analysis.later.length){
-    return `${md(analysis.later[0].date)}に同名（${base.name}）がありますが、連日ではないため対象外です。\n（翌日${md(addDays(base.date,1))}に同名の予約がありません）`;
-  }
-  return `翌日以降に同名（${base.name}）の予約はありませんでした。\n（取消済みの予約は対象外です）`;
+  return `同名・同会場（${base.venue}）の予約はありませんでした。\n（取消済みの予約は対象外です）`;
 }
 /* 保存・人数反映の同時実行防止。反映中に下部の「保存」を押す等で
    自分の保存が競合判定されるのを防ぐ（画面側でもボタンを無効化する） */
@@ -3323,24 +3288,17 @@ function onHeadcountApply(ev){
     const rows=analysis.consecutive.map(x=>{
       const cur=cascadeCountValue(x.headcount);
       const same=cur===newCount;
-      return `<label class="hc-row${same?" hc-same":""}"><input type="checkbox" data-hc-target="${esc(x.id)}" data-hc-date="${esc(x.date)}" data-hc-same="${same?"1":"0"}" checked><span class="hc-main"><b>${esc(hcShortDate(x.date))}</b> ${x.slot==="lunch"?"昼":"夜"}・${esc(x.venue||"")} ${esc(x.name||"")}</span><span class="hc-change">${cur==null?"未入力":cur+"名"}→${newCount}名${same?"<small>すでに同じ人数</small>":""}</span></label>`;
+      return `<label class="hc-row${same?" hc-same":""}"><input type="checkbox" data-hc-target="${esc(x.id)}" data-hc-date="${esc(x.date)}" data-hc-same="${same?"1":"0"}"><span class="hc-main"><b>${esc(hcShortDate(x.date))}</b> ${x.slot==="lunch"?"昼":"夜"}・${esc(x.venue||"")} ${esc(x.name||"")}</span><span class="hc-change">${cur==null?"未入力":cur+"名"}→${newCount}名${same?"<small>すでに同じ人数</small>":""}</span></label>`;
     }).join("");
-    let laterNote="";
-    const venueNote=headcountExcludedVenueNote(base,analysis);
-    if(venueNote)laterNote+=`<p class="hc-msg">${esc(venueNote)}</p>`;
-    if(analysis.later.length){
-      const md=ds=>{const[,m,d]=ds.split("-").map(Number);return `${m}月${d}日`};
-      laterNote+=`<p class="hc-msg">${md(analysis.later[0].date)}にも同名がありますが、連日が途切れているため一覧には入れていません。</p>`;
-    }
     const panel=hcShowPanel(
       `<h4>期間内の変更（${esc(base.name)}）</h4>`+
-      `<p class="hc-msg">期間（開始日〜終了日）を選び、期間内をチェックして、この予約（${esc(fmtDate(base.date))}・${esc(base.venue)}）の人数 ${newCount}名 を翌日以降の対象日に反映します。\n同会場の予約だけが対象です。変えたくない日はチェックを外してください。前日以前・別会場は変更しません。\n反映すると、この予約も現在の入力内容で保存します。</p>`+
+      `<p class="hc-msg">期間（開始日〜終了日）を選び、「期間内をチェック」を押して、この予約（${esc(fmtDate(base.date))}・${esc(base.venue)}）の人数 ${newCount}名 を期間内の対象日に反映します。\n同会場の予約だけが対象です。前日以前の日も期間内なら含まれます。変えたくない日はチェックを外してください。\n反映すると、この予約も現在の入力内容で保存します。</p>`+
       `<div class="hc-tools"><button type="button" data-hc-all="1">すべて選択</button><button type="button" data-hc-none="1">すべて解除</button><button type="button" class="hc-close" data-hc-close="1">閉じる</button></div>`+
       `<div class="hc-period"><span class="hc-period-title">期間内の変更（開始日〜終了日の対象だけをチェック／解除）</span>`+
       `<label>開始日<input type="date" data-hc-from value="${esc(analysis.consecutive[0].date)}" min="${esc(analysis.consecutive[0].date)}" max="${esc(analysis.consecutive[analysis.consecutive.length-1].date)}"></label>`+
       `<label>終了日<input type="date" data-hc-to value="${esc(analysis.consecutive[analysis.consecutive.length-1].date)}" min="${esc(analysis.consecutive[0].date)}" max="${esc(analysis.consecutive[analysis.consecutive.length-1].date)}"></label>`+
       `<button type="button" data-hc-period-check="1">期間内をチェック</button><button type="button" data-hc-period-uncheck="1">期間内を解除</button></div>`+
-      rows+laterNote+
+      rows+
       `<button type="button" class="hc-apply" data-hc-apply="1">反映</button><p class="hc-result" data-hc-result></p>`);
     panel.querySelector("[data-hc-close]").addEventListener("click",()=>panel.classList.add("hidden"));
     panel.querySelector("[data-hc-all]").addEventListener("click",()=>{
@@ -3378,7 +3336,7 @@ async function applyHeadcountChecked(){
     const newCount=hcPanelState.newCount;
     const checkedIds=new Set([...panel.querySelectorAll("input[data-hc-target]:checked")].map(b=>b.dataset.hcTarget));
     if(!checkedIds.size){resultEl.textContent="反映する日が選ばれていません。チェックを入れてください。";return}
-    /* 実行直前に再判定し、前日以前・連日外・取消済みが混ざらないようにする。
+    /* 実行直前に再判定し、別会場・取消済みが混ざらないようにする（前日以前でもチェック済みなら対象）。
        すでに同じ人数の行は更新せず、履歴にも入れない */
     const analysis=headcountApplyAnalysis(base,newCount);
     const targets=analysis.targets.filter(x=>checkedIds.has(x.id));
@@ -3412,7 +3370,7 @@ async function applyHeadcountChecked(){
     progress.updated=result.updated.length; progress.failed=result.failed;
     if(result.updated.length){
       const udates=result.updated.map(x=>shortDate(x.date)).join("・");
-      await addHistory("人数増減",`人数増減：${base.name} 翌日以降${udates}の人数を${newCount}名に合わせました（${fmtDate(base.date)}の「期間内の変更」で期間内をチェックした同会場（${base.venue}）の日のみ。前日以前・別会場は変更なし）`,base.id);
+      await addHistory("人数増減",`人数増減：${base.name} ${udates}の人数を${newCount}名に合わせました（${fmtDate(base.date)}の「期間内の変更」で期間内をチェックした同会場（${base.venue}）の日のみ。別会場は変更なし）`,base.id);
     }
     await loadAll();
     const savedBase=reservations.find(x=>x.id===base.id);
