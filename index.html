@@ -1760,7 +1760,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-1";
+const APP_VERSION="v2026.12.30-2";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -1829,6 +1829,18 @@ async function fetchAllRows(table,orderCols,filterFn){
   }
   return rows;
 }
+/* CLOSE帯の保存形式：day_flags.type のDB制約が stop/charter のみ許可のため、
+   CLOSEは type="charter"＋version=CLOSE_FLAG_MARKER で保存し、読み込み時に close へ戻す。
+   旧版で開くと貸切として見える（予約不可のまま）ので安全側。 */
+const CLOSE_FLAG_MARKER=999001;
+function encodeFlagForDb(f){
+  if(!f||f.type!=="close")return f;
+  return {...f,type:"charter",version:CLOSE_FLAG_MARKER};
+}
+function decodeFlagFromDb(f){
+  if(f&&f.type==="charter"&&Number(f.version)===CLOSE_FLAG_MARKER)return {...f,type:"close"};
+  return f;
+}
 async function loadAll(){
   const seq=++loadSeq;
   const cutoff=new Date(Date.now()-3*24*3600*1000).toISOString();
@@ -1843,7 +1855,7 @@ async function loadAll(){
       fetchAllRows("history",[["created_at",false],["id",false]],q=>q.gte("created_at",cutoff))
     ]);
     if(seq!==loadSeq)return; /* 後から始まった読み込みが先に終わっていたら古い結果で上書きしない */
-    reservations=r; dayFlags=f; historyItems=h;
+    reservations=r; dayFlags=f.map(decodeFlagFromDb); historyItems=h;
   }
   renderAll();
   /* 自動バックアップ：その日の分がなければ作る。失敗しても通常業務は止めない */
@@ -1896,9 +1908,18 @@ async function saveFlag(date,slot,type){ /* type=nullで解除 */
     if(type)d.dayFlags.push({id:uid(),date,slot,type,version:1});
     demoSave(d);
   }else{
+    const prev=dayFlags.find(f=>f.date===date&&f.slot===slot);
     const{error:de}=await sb.from("day_flags").delete().eq("date",date).eq("slot",slot);
     if(de)throw de;
-    if(type){const{error}=await sb.from("day_flags").insert({date,slot,type});if(error)throw error}
+    if(type){
+      const row=encodeFlagForDb({date,slot,type});
+      const{error}=await sb.from("day_flags").insert(row);
+      if(error){
+        /* 失敗したら元の帯を戻す（消えたままにしない） */
+        if(prev)await sb.from("day_flags").insert(encodeFlagForDb({date:prev.date,slot:prev.slot,type:prev.type})).then(()=>{},()=>{});
+        throw error;
+      }
+    }
   }
 }
 async function releaseStopBandsOnSave(stops,rec){
@@ -1951,7 +1972,7 @@ async function bulkImport(recs,flags,onProgress){
         if(de)throw de;
       }
       for(let i=0;i<flags.length;i+=CH){
-        const part=flags.slice(i,i+CH).map(f=>({date:f.date,slot:f.slot,type:f.type}));
+        const part=flags.slice(i,i+CH).map(f=>encodeFlagForDb({date:f.date,slot:f.slot,type:f.type}));
         const{error}=await sb.from("day_flags").insert(part);
         if(error)throw error;
         tick(part.length);
@@ -5744,7 +5765,7 @@ async function replaceAllData(next){
     }
   };
   await insertChunks("reservations",next.reservations,"予約");
-  await insertChunks("day_flags",next.day_flags,"帯");
+  await insertChunks("day_flags",next.day_flags.map(f=>encodeFlagForDb({...f})),"帯");
 }
 let snapshotRestoring=false;
 async function restoreSnapshot(id,btn){
