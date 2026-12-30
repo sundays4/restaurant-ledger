@@ -1243,6 +1243,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
 .history-table td{padding:7px 10px}
 .history-table .h-when{white-space:nowrap;width:150px;color:#41536a;font-weight:700}
 .history-table .h-act{white-space:nowrap;width:96px;text-align:center}
+.history-table .h-actor{white-space:nowrap;width:130px;font-weight:800;color:#1f3a5f}
 .act-badge{display:inline-block;border:1.5px solid #41536a;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:900;color:#1f3a5f;background:#eef2f7}
 .act-badge.add{background:#e8f5e9;border-color:#43a047;color:#1b5e20}
 .act-badge.cancel{background:#fdecec;border-color:#c62828;color:#b71c1c}
@@ -1768,7 +1769,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-16";
+const APP_VERSION="v2026.12.30-17";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -1869,7 +1870,22 @@ async function loadAll(){
   /* 自動バックアップ：その日の分がなければ作る。失敗しても通常業務は止めない */
   maybeAutoSnapshot().catch(e=>console.warn("自動バックアップ",e));
 }
-async function addHistory(action,summary,reservationId){
+function historyActorFromRec(rec,action){
+  /* 最終変更者：変更情報の担当者を最優先。取消は取消担当、それ以外は最終確認担当→受付担当 */
+  const u=(rec&&rec.ukesho)||{};
+  const name=(action==="予約取消"
+    ?(u._cancel_by||u._change_by||(rec&&rec.receiver)||u.final_checker)
+    :(u._change_by||u.final_checker||(rec&&rec.receiver)))||"";
+  return String(name).trim();
+}
+function historyActorFromForm(){
+  const g=id=>{const el=document.getElementById(id);return el?String(el.value||"").trim():""};
+  return g("f_change_by")||g("f_receiver")||"";
+}
+async function addHistory(action,summary,reservationId,actor){
+  /* 履歴には必ず最終変更者を残す。名前が無ければ「未入力」と明記する（DB列は増やさず要約末尾に保存） */
+  const who=String(actor==null?"":actor).trim()||"未入力";
+  if(!/（最終変更者：[^）]*）\s*$/.test(summary))summary+=`（最終変更者：${who}）`;
   const item={id:uid(),created_at:new Date().toISOString(),action,summary,reservation_id:reservationId||null};
   if(demoMode){const d=demoLoad();d.history.push(item);demoSave(d)}
   else{const{error}=await sb.from("history").insert(item);if(error)console.warn(error)}
@@ -1938,7 +1954,7 @@ async function confirmBandEntry(bands,rec){
   const slotLabel=s=>s==="lunch"?"昼":"夜";
   const list=bands.map(f=>`${fmtDate(f.date)} ${slotLabel(f.slot)}「${flagTypeLabel(f.type)}」`).join("、");
   if(!confirm(`${list}です。\n本当に入れますか？\n（OKすると、帯はそのまま残して予約を保存します。キャンセルすると保存しません）`))return false;
-  await addHistory("帯",`${list}へ確認のうえ予約を登録（帯はそのまま：${rec?rec.name:""}）`,rec?rec.id:null);
+  await addHistory("帯",`${list}へ確認のうえ予約を登録（帯はそのまま：${rec?rec.name:""}）`,rec?rec.id:null,historyActorFromRec(rec));
   return true;
 }
 async function confirmPeriodEntry(check,rec){
@@ -1950,7 +1966,7 @@ async function confirmPeriodEntry(check,rec){
   const lines=bands.map(f=>`${fmtDate(f.date)} ${slotLabel(f.slot)}「${flagTypeLabel(f.type)}」です。`)
     .concat(clashes.map(c=>`${fmtDate(c.date)}は${c.venue}に既存予約「${c.name}」があります。`));
   if(!confirm(lines.join("\n")+"\n本当に入れますか？\n（OKすると予約を保存します。帯はそのまま残ります。キャンセルすると保存しません）"))return false;
-  await addHistory("確認登録",`${lines.join("／")} 確認のうえ予約を登録（${rec?rec.name:""}）`,rec?rec.id:null);
+  await addHistory("確認登録",`${lines.join("／")} 確認のうえ予約を登録（${rec?rec.name:""}）`,rec?rec.id:null,historyActorFromRec(rec));
   return true;
 }
 async function bulkImport(recs,flags,onProgress){
@@ -1958,10 +1974,10 @@ async function bulkImport(recs,flags,onProgress){
   const now=new Date().toISOString();
   recs.forEach(r=>{r.version=1;r.created_at=now;r.updated_at=now;if(!r.id)r.id=uid()});
   const hist=recs.map(r=>({id:r.id,created_at:now,action:"取り込み",
-    summary:`取り込み：${fmtDate(r.date)} ${r.slot==="lunch"?"昼":"夜"} ${r.venue} ${r.name}${r.headcount?" "+r.headcount+"名":""}`,
+    summary:`取り込み：${fmtDate(r.date)} ${r.slot==="lunch"?"昼":"夜"} ${r.venue} ${r.name}${r.headcount?" "+r.headcount+"名":""}（最終変更者：${historyActorFromRec(r)||"未入力"}）`,
     reservation_id:r.id}));
   if(flags.length)hist.push({id:uid(),created_at:now,action:"帯取り込み",
-    summary:`帯取り込み：予約STOP／貸切 ${flags.length}件を設定`,reservation_id:null});
+    summary:`帯取り込み：予約STOP／貸切 ${flags.length}件を設定（最終変更者：未入力）`,reservation_id:null});
   const total=recs.length+flags.length; let done=0;
   const tick=n=>{done+=n; if(onProgress)onProgress(done,total)};
   if(demoMode){
@@ -2642,7 +2658,7 @@ async function setFlag(slot,type,btn){
   const busy=btnBusy(btn,"保存中…");
   try{
     await saveFlag(currentDay,slot,type);
-    await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${type?(flagTypeLabel(type))+"を設定":"通常に戻した"}`);
+    await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${type?(flagTypeLabel(type))+"を設定":"通常に戻した"}`,null,"");
     await loadAll();
     showToast("帯を保存したッ！");
   }catch(e){
@@ -2656,7 +2672,7 @@ async function toggleFlag(slot,type,btn){
   const busy=btnBusy(btn,"保存中…");
   try{
     await saveFlag(currentDay,slot,next);
-    await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${next?(flagTypeLabel(type))+"を設定":"帯を解除"}`);
+    await addHistory("帯",`${fmtDate(currentDay)} ${slot==="lunch"?"昼":"夜"} ${next?(flagTypeLabel(type))+"を設定":"帯を解除"}`,null,"");
     await loadAll();
     showToast("帯を保存したッ！");
   }catch(e){busy.fail();showToast("保存できませんでした："+(e.message||e),true)}
@@ -2667,9 +2683,14 @@ function historyActionClass(action){
   if(/帯/.test(action||""))return"band";
   return"";
 }
+function historyActorLine(h){
+  const t=String(h.summary||"");
+  const m=t.match(/（最終変更者：([^）]*)）\s*$/)||t.match(/（受付：([^）]*)）\s*$/);
+  return (m&&m[1].trim())||"未入力";
+}
 function historySummaryLine(h){
   /* 「予約追加：…」のような重複する接頭辞を落として1行で読みやすく */
-  let t=String(h.summary||"").trim();
+  let t=String(h.summary||"").trim().replace(/（(?:最終変更者|受付)：[^）]*）\s*$/,"");
   const prefixes=[h.action,"予約追加","予約変更","予約取消","取消を取消","受書記入","取り込み","帯取り込み"];
   for(const pre of prefixes){
     if(pre&&t.startsWith(pre+"：")){t=t.slice(pre.length+1);break}
@@ -2678,13 +2699,14 @@ function historySummaryLine(h){
 }
 function renderHistory(){
   $("historyList").innerHTML=historyItems.length?
-    '<table class="history-table"><tr><th>日時</th><th>変更</th><th>内容（誰が・何を）</th></tr>'+
+    '<table class="history-table"><tr><th>日時</th><th>変更</th><th>最終変更者</th><th>内容（何を）</th></tr>'+
     historyItems.map(h=>{
       const d=new Date(h.created_at);
       const when=isNaN(d)?"":`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
       const line=historySummaryLine(h);
       return `<tr><td class="h-when" title="${esc(isNaN(d)?"":d.toLocaleString("ja-JP"))}">${esc(when)}</td>
         <td class="h-act"><span class="act-badge ${historyActionClass(h.action)}">${esc(h.action||"変更")}</span></td>
+        <td class="h-actor">${esc(historyActorLine(h))}</td>
         <td class="h-sum" title="${esc(line)}">${esc(line)}</td></tr>`;
     }).join("")+"</table>"
     :"<p>履歴はありません。</p>";
@@ -3176,6 +3198,7 @@ async function applyHeadcountToTargets(targets,newCount,onProgress){
       /* 人数変更で会場・昼夜・日付は絶対に変えない */
       next.venue=target.venue; next.slot=target.slot; next.date=target.date;
       next.headcount=newCount;
+      {const actor=historyActorFromForm(); if(actor){next.ukesho={...(next.ukesho||{}),_change_by:actor};}}
       adjustLinkedHeadcountFields(next,oldTargetCount,newCount,true);
       next.version=(target.version||0)+1;
       next.updated_at=new Date().toISOString();
@@ -3233,6 +3256,27 @@ function hcUpdateApplyBtn(){
       :`チェックした${same}件に反映（変更なし）`;
   }
 }
+function hcRefreshPanelCount(){
+  /* パネルを開いた後に人数を変えても、変更後の人数で一覧・反映できるようにする。
+     「すでに同じ人数」だった行も、人数を変えれば通常行に戻ってチェック・反映できる */
+  const panel=$("headcountPanel");
+  if(!panel||panel.classList.contains("hidden")||!hcPanelState)return;
+  const raw=$("f_headcount").value.trim();
+  if(!/^\d+$/.test(raw)||parseInt(raw,10)<=0)return;
+  const newCount=parseInt(raw,10);
+  hcPanelState.newCount=newCount;
+  panel.querySelectorAll("input[data-hc-target]").forEach(b=>{
+    const cur=b.dataset.hcCur===""?null:Number(b.dataset.hcCur);
+    const same=cur===newCount;
+    b.dataset.hcSame=same?"1":"0";
+    const row=b.closest(".hc-row"); if(row)row.classList.toggle("hc-same",same);
+    const ch=row?row.querySelector(".hc-change"):null;
+    if(ch)ch.innerHTML=`${cur==null?"未入力":cur+"名"}→${newCount}名${same?"<small>すでに同じ人数</small>":""}`;
+  });
+  const msg=panel.querySelector(".hc-msg");
+  if(msg)msg.textContent=msg.textContent.replace(/人数 \d+名/,`人数 ${newCount}名`);
+  hcUpdateApplyBtn();
+}
 function hcApplyPeriod(panel,checked){
   const from=panel.querySelector("[data-hc-from]").value;
   const to=panel.querySelector("[data-hc-to]").value;
@@ -3288,7 +3332,7 @@ function onHeadcountApply(ev){
     const rows=analysis.consecutive.map(x=>{
       const cur=cascadeCountValue(x.headcount);
       const same=cur===newCount;
-      return `<label class="hc-row${same?" hc-same":""}"><input type="checkbox" data-hc-target="${esc(x.id)}" data-hc-date="${esc(x.date)}" data-hc-same="${same?"1":"0"}"><span class="hc-main"><b>${esc(hcShortDate(x.date))}</b> ${x.slot==="lunch"?"昼":"夜"}・${esc(x.venue||"")} ${esc(x.name||"")}</span><span class="hc-change">${cur==null?"未入力":cur+"名"}→${newCount}名${same?"<small>すでに同じ人数</small>":""}</span></label>`;
+      return `<label class="hc-row${same?" hc-same":""}"><input type="checkbox" data-hc-target="${esc(x.id)}" data-hc-date="${esc(x.date)}" data-hc-cur="${cur==null?"":cur}" data-hc-same="${same?"1":"0"}"><span class="hc-main"><b>${esc(hcShortDate(x.date))}</b> ${x.slot==="lunch"?"昼":"夜"}・${esc(x.venue||"")} ${esc(x.name||"")}</span><span class="hc-change">${cur==null?"未入力":cur+"名"}→${newCount}名${same?"<small>すでに同じ人数</small>":""}</span></label>`;
     }).join("");
     const panel=hcShowPanel(
       `<h4>期間内の変更（${esc(base.name)}）</h4>`+
@@ -3333,7 +3377,10 @@ async function applyHeadcountChecked(){
     if(!hcPanelState)throw new Error("一覧を開き直してください。");
     const base=reservations.find(x=>x.id===hcPanelState.baseId);
     if(!base)throw new Error("元の予約が見つかりません。一覧を開き直してください。");
-    const newCount=hcPanelState.newCount;
+    /* 人数は実行時点の入力（変更後の人数）を正とする。パネルを開いた後に変えても反映漏れしない */
+    const formCount=cascadeCountValue($("f_headcount").value.trim());
+    const newCount=(formCount!=null&&formCount>0)?formCount:hcPanelState.newCount;
+    hcPanelState.newCount=newCount;
     const checkedIds=new Set([...panel.querySelectorAll("input[data-hc-target]:checked")].map(b=>b.dataset.hcTarget));
     if(!checkedIds.size){resultEl.textContent="反映する日が選ばれていません。チェックを入れてください。";return}
     /* 実行直前に再判定し、別会場・取消済みが混ざらないようにする（前日以前でもチェック済みなら対象）。
@@ -3345,10 +3392,7 @@ async function applyHeadcountChecked(){
     progress={total:targets.length+sameChecked,updated:0,failed:0,same:sameChecked};
     let rec;
     try{ rec=collectForm(); }catch(e){ resultEl.textContent=e.message||String(e); return; }
-    if(cascadeCountValue(rec.headcount)!==newCount){
-      resultEl.textContent="人数が一覧を開いたときと変わっています。もう一度「期間内の変更」を押して開き直してください。";
-      return;
-    }
+    rec.headcount=newCount; /* 変更後の人数をこの予約にも対象日にも反映する */
     /* 既存予約の人数変更は、予約STOP／貸切／CLOSEの枠でもそのまま反映できる */
     if(applyBtn){applyBtn.disabled=true;applyBtn.textContent="反映中…";}
     formBtns.forEach(b=>b.disabled=true);
@@ -3370,7 +3414,7 @@ async function applyHeadcountChecked(){
     progress.updated=result.updated.length; progress.failed=result.failed;
     if(result.updated.length){
       const udates=result.updated.map(x=>shortDate(x.date)).join("・");
-      await addHistory("人数増減",`人数増減：${base.name} ${udates}の人数を${newCount}名に合わせました（${fmtDate(base.date)}の「期間内の変更」で期間内をチェックした同会場（${base.venue}）の日のみ。別会場は変更なし）`,base.id);
+      await addHistory("人数増減",`人数増減：${base.name} ${udates}の人数を${newCount}名に合わせました（${fmtDate(base.date)}の「期間内の変更」で期間内をチェックした同会場（${base.venue}）の日のみ。別会場は変更なし）`,base.id,historyActorFromRec(rec)||historyActorFromForm());
     }
     await loadAll();
     const savedBase=reservations.find(x=>x.id===base.id);
@@ -3433,9 +3477,8 @@ async function persist(rec,isNew,expectedVersion,actionLabel){
   /* 自分の保存で上がったバージョンをフォームへ即反映し、次の保存・反映で
      自分自身と競合しないようにする */
   if($("f_id").value===rec.id)$("f_version").value=rec.version;
-  const who=(rec.ukesho&&rec.ukesho.final_checker)||rec.receiver||"";
   const venueChange=prev&&prev.venue!==rec.venue?`（会場：${prev.venue}→${rec.venue}）`:"";
-  await addHistory(actionLabel,`${actionLabel}：${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}${rec.headcount?" "+rec.headcount+"名":""}${venueChange}${who?"（受付："+who+"）":""}`,rec.id);
+  await addHistory(actionLabel,`${actionLabel}：${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}${rec.headcount?" "+rec.headcount+"名":""}${venueChange}`,rec.id,historyActorFromRec(rec,actionLabel));
   await loadAll();
   return true;
 }
@@ -3497,8 +3540,7 @@ async function onResSaveInner(){
       });
       await saveReservationsBulk(recs);
       window._periodAttempt=null;
-      const who=rec.receiver||"";
-      await addHistory("予約追加",`予約追加（期間）：${fmtDate(rec.date)}〜${fmtDate(endDate)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}${rec.headcount?" "+rec.headcount+"名":""}（${dates.length}日間）${who?"（受付："+who+"）":""}`,rec.id);
+      await addHistory("予約追加",`予約追加（期間）：${fmtDate(rec.date)}〜${fmtDate(endDate)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}${rec.headcount?" "+rec.headcount+"名":""}（${dates.length}日間）`,rec.id,historyActorFromRec(rec));
       await loadAll();
       busy.ok("保存したッ！");
       showToast(`${dates.length}日分の予約を保存したッ！`+missingNote);
@@ -3547,7 +3589,7 @@ async function onResSaveInner(){
           y.version=m.version+1; y.updated_at=new Date().toISOString();
           try{await saveReservation(y,false,m.version)}catch(e){console.warn(e)}
         }
-        await addHistory("予約変更",`期間延長：${fmtDate(periodStart)}〜${fmtDate(endDate)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}（${addDates.length}日分を追加）`,rec.id);
+        await addHistory("予約変更",`期間延長：${fmtDate(periodStart)}〜${fmtDate(endDate)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}（${addDates.length}日分を追加）`,rec.id,historyActorFromRec(rec));
         await loadAll();
         busy.ok("保存したッ！");
         showToast((addDates.length?`${addDates.length}日分の予約を追加したッ！`:"期間を延ばしました（同名の既存予約がある日は重複作成していません）")+missingNote);
@@ -3590,6 +3632,16 @@ function resFormSnapshot(){
   return [...document.querySelectorAll("#resDialog input,#resDialog select,#resDialog textarea")]
     .filter(el=>el.id&&el.id!=="f_id"&&el.id!=="f_version"&&!el.id.startsWith("f_cancel_")&&!el.closest("#headcountPanel"))
     .map(el=>el.id+"="+(el.type==="checkbox"||el.type==="radio"?el.checked:el.value)).join("\n");
+}
+function resFormDirty(){
+  return window._resFormInitial!=null&&resFormSnapshot()!==window._resFormInitial;
+}
+function closeResDialog(){
+  /* タップ／閉じるボタン共通。保存・反映中は閉じず、未保存の変更は確認してから閉じる */
+  if(resSaveInFlight)return false;
+  if(resFormDirty()&&!confirm("未保存の変更があります。\n保存せずに閉じると、変更は破棄されます。閉じますか？"))return false;
+  $("resDialog").close();
+  return true;
 }
 function onResPrint(){
   const id=$("f_id").value;
@@ -5935,7 +5987,7 @@ async function restoreSnapshot(id,btn){
       +" "+String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0")+":"+String(now.getSeconds()).padStart(2,"0");
     await insertSnapshot(preLabel,snapshotDataNow());
     await replaceAllData(next);
-    await addHistory("自動バックアップ復元",`自動バックアップ（${when}）の時点に戻しました（予約${next.reservations.length}件・帯${next.day_flags.length}件）。復元前の状態も保存済みです。`,null);
+    await addHistory("自動バックアップ復元",`自動バックアップ（${when}）の時点に戻しました（予約${next.reservations.length}件・帯${next.day_flags.length}件）。復元前の状態も保存済みです。`,null,"");
     await pruneSnapshots().catch(e=>console.warn(e));
     snapshotCheckedDate=todayStr(); /* 復元直後に本日分を上書き作成しない */
     await loadAll();
@@ -5996,7 +6048,25 @@ async function init(){
   $("f_end_date").addEventListener("change",updateFlagNote);
   $("f_slot").addEventListener("change",updateFlagNote);
   $("f_venue").addEventListener("change",updateFlagNote);
-  $("resClose").addEventListener("click",()=>$("resDialog").close());
+  $("resClose").addEventListener("click",closeResDialog);
+  /* タップで閉じる：フォーム外（背景）をタップしたら閉じる。未保存時は確認する。
+     期間内の変更パネルを開いているときは、パネル外タップでパネルだけ閉じる */
+  $("resDialog").addEventListener("click",e=>{
+    if(e.target===$("resDialog")){closeResDialog();return;}
+    const panel=$("headcountPanel");
+    if(panel&&!panel.classList.contains("hidden")&&!resSaveInFlight
+      &&!e.target.closest("#headcountPanel")&&!e.target.closest(".headcount-field")
+      &&!e.target.closest(".form-actions")){
+      panel.classList.add("hidden");
+    }
+  });
+  $("resDialog").addEventListener("cancel",e=>{
+    if(resSaveInFlight){e.preventDefault();return;}
+    if(resFormDirty()&&!confirm("未保存の変更があります。\n保存せずに閉じると、変更は破棄されます。閉じますか？"))e.preventDefault();
+  });
+  $("f_headcount").addEventListener("input",hcRefreshPanelCount);
+  const repeatDlg=$("repeatDialog");
+  if(repeatDlg)repeatDlg.addEventListener("click",e=>{if(e.target===repeatDlg)repeatDlg.close();});
   $("resPrintBtn").addEventListener("click",onResPrint);
   $("resCancelBtn").addEventListener("click",()=>onResStatus("cancelled"));
   $("resRestoreBtn").addEventListener("click",()=>onResStatus("active"));
