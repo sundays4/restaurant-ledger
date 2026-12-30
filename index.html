@@ -1768,7 +1768,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-10";
+const APP_VERSION="v2026.12.30-11";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -2438,7 +2438,7 @@ function renderMonth(){
         let cell="";
         if(flag&&vi===0)cell+=flag.type==="stop"?'<span class="flag stop" title="予約STOP">STOP</span>':flag.type==="close"?'<span class="flag close">CLOSE</span>':'<span class="flag charter">貸切</span>';
         cell+=list.map(r=>`<div class="entry" onclick="openRes('${r.id}')" title="${esc(r.name)}${periodInfo(r)?"（期間 "+esc(periodLabel(r))+"）":""}（タップで変更）"><span class="nm">${esc(r.name)}</span>${periodBadge(r)}${r.headcount?`<span class="n">${esc(r.headcount)}名</span>`:""}</div>`).join("");
-        cells+=`<td class="${flag?"blocked-cell":""}" onclick="if(event.target===this)goDay('${ds}')">${cell}</td>`;
+        cells+=`<td class="${flag?"blocked-cell":""}" onclick="if(!event.target.closest('.entry'))goDay('${ds}')">${cell}</td>`;
       }
       slotCnt+=cnt; slotPeople+=people;
       const slotCell=vi===0?`<td class="slotcell" rowspan="${monthVenues.length+1}"><span class="slotbadge ${slot}" style="padding:3px 12px;font-size:15px">${slotLabel}</span></td>`:"";
@@ -2589,12 +2589,12 @@ function renderDay(){
       const venueState=venueOccupied?'<span class="venue-state occupied">● 予約あり</span>':'<span class="venue-state free">○ 空き</span>';
       const venueCls=venueOccupied?"occupied-venue":"free-venue";
       cards+=list.length?list.map(resCard).join("")
-        :flag?`<div class="venue-add blocked"><span class="rc-venue">${v}</span><span class="blocked-label">${flagLabel}</span><span class="gogogo" aria-hidden="true">ゴゴゴ…</span></div>`
+        :flag?`<div class="venue-add blocked"><span class="rc-venue">${v}</span><span class="blocked-label">${flagLabel}</span><button class="small noprint" onclick="openRes(null,'${slot}','${v}')">＋追加</button></div>`
         :`<div class="venue-add free noprint"><span class="rc-venue">${v}</span>${venueState}<button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></div>`;
       if(!list.length){
         html+=flag
           ?`<tr class="blocked"><td class="venue">${v}</td><td></td><td><span class="blocked-label">${flagLabel}</span><span class="gogogo" aria-hidden="true">ゴゴゴ…</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
-          <td class="op noprint"><span class="blocked-label">${flagLabel}</span></td></tr>`
+          <td class="op noprint"><button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></td></tr>`
           :`<tr class="free-row"><td class="venue free-venue">${v}${venueState}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
           <td class="op noprint"><button class="small" onclick="openRes(null,'${slot}','${v}')">＋追加</button></td></tr>`;
       }else{
