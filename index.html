@@ -186,7 +186,7 @@ legend{font-weight:700;font-size:16px;padding:0 8px}
 /* 予約フォーム */
 #resDialog{padding:22px 22px 0}
 #resDialog .form-lead{margin:0 0 6px;color:#41536a;font-size:13px}
-.form-group{border:1px solid #d7dee8;border-radius:12px;margin:14px 0;padding:6px 16px 14px;background:#fbfcfe}
+.form-group{border:none;border-top:1px solid #d7dee8;margin:10px 0;padding:2px 2px 10px;background:transparent}
 .form-group>h3{font-size:15px;margin:10px 0 2px;color:#1f3a5f;display:flex;align-items:center;gap:8px}
 .form-group>h3 .step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1f3a5f;color:#fff;font-size:13px;flex:none}
 .form-group .group-note{margin:0 0 4px;font-size:12.5px;color:#5a6a7d}
@@ -214,7 +214,7 @@ legend{font-weight:700;font-size:16px;padding:0 8px}
 #headcountPanel .hc-apply:disabled{opacity:.45}
 #headcountPanel .hc-result{margin-top:10px;font-size:14px;font-weight:800;line-height:1.6;white-space:pre-line}
 label.field-err input,label.field-err select{border-color:#c00;background:#fdf2f2}
-details.ukesho-details{border:1px solid #d7dee8;border-radius:12px;margin:14px 0;padding:6px 16px 14px;background:#fbfcfe}
+details.ukesho-details{border:none;border-top:1px solid #d7dee8;margin:10px 0;padding:2px 2px 10px;background:transparent}
 details.ukesho-details>summary{font-size:15px;font-weight:700;color:#1f3a5f;cursor:pointer;padding:8px 0;list-style-position:outside}
 details.ukesho-details>summary .step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1f3a5f;color:#fff;font-size:13px;margin-right:8px;vertical-align:-5px}
 .ukesho-subhead{font-size:14px;font-weight:700;color:#1f3a5f;margin:16px 0 2px;padding-bottom:3px;border-bottom:2px solid #d7dee8}
@@ -527,7 +527,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  /* 予約フォーム：全画面・1列・保存固定 */
  dialog#resDialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border:none;border-radius:0;padding:16px 14px 0}
  #resDialog .grid{grid-template-columns:1fr;gap:4px}
- .form-group,details.ukesho-details{padding:4px 12px 12px;margin:12px 0}
+ .form-group,details.ukesho-details{padding:2px 2px 10px;margin:10px 0}
  details.ukesho-details>summary{min-height:48px;display:flex;align-items:center;font-size:16px}
  .form-actions{margin:14px -14px 0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));gap:8px}
  .form-actions button{min-height:52px;flex:1 1 auto}
@@ -1165,7 +1165,7 @@ label.wide-field textarea{min-height:118px;white-space:pre-wrap;overflow-wrap:an
  .day td.venue{background:#f1e8d4}
  .divider{background:transparent}
  .res-card,.today-res,.mm-row{background:#fffdf6;border-color:#ddd0b2}
- .today-box,.form-group,details.ukesho-details,.day-summary,details.howto{background:#fffaf0;border-color:#ddd0b2}
+ .today-box,.day-summary,details.howto{background:#fffaf0;border-color:#ddd0b2}
  .venue-add{background:#fffaf0;border-color:#cdbd97}
  dialog{background:#fffdf6;border-color:#d8c9a8}
  .form-actions{background:#fffdf6;border-top-color:#ddd0b2}
@@ -1678,39 +1678,36 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <form id="resForm" method="dialog">
 <input type="hidden" id="f_id"><input type="hidden" id="f_version">
 <section class="form-group">
-<h3><span class="step">1</span>基本</h3>
-<p class="group-note">いつ・どこで開くか</p>
+<h3><span class="step">1</span>基本（必須項目）</h3>
+<p class="group-note">まず必須項目を入れてください</p>
 <div class="grid">
 <label>日付（開始日）<span class="req">必須</span><input type="date" id="f_date" required></label>
-<label>～終了日（任意）<input type="date" id="f_end_date"><span class="hint">入れると期間内の各日に同じ予約を作成（最大31日）</span></label>
 <label>昼／夜<span class="req">必須</span><select id="f_slot"><option value="lunch">昼</option><option value="dinner">夜</option></select></label>
 <label>会場<span class="req">必須</span><select id="f_venue"></select></label>
-<label>時間<input type="time" id="f_time"><span class="hint">開始時刻。未定なら空欄でOK</span></label>
+<label>予約名称（催名）<span class="req">必須</span><input id="f_name" required placeholder="例：○○会 懇親会"></label>
+<div class="headcount-field"><label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label><button type="button" id="headcountApplyBtn">翌日以降の増減</button><span class="hint">押すと翌日以降の連日・同名・同会場予約の一覧が開き、反映する日を選べます（前日以前・別会場は変更しません）</span><div id="headcountPanel" class="hidden" aria-live="polite"></div></div>
+<label>予約者<span class="req">必須</span><input id="f_booker" required placeholder="例：幹事の方のお名前"></label>
+<label>連絡先<span class="req">必須</span><input id="f_contact" required placeholder="例：090-0000-0000"></label>
+<label>受付日<span class="req">必須</span><input type="date" id="f_received_date" required><span class="hint">予約を受けた日</span></label>
+<label>最終受付日<span class="req">必須</span><input type="date" id="f_final_received_date" required><span class="hint">最後に受付・確認した日</span></label>
+<label>受付（担当）<span class="req">必須</span><input id="f_receiver" required placeholder="例：受付したスタッフ名"></label>
 </div>
 <p class="note hidden" id="f_periodNote"></p>
 <p class="err hidden" id="f_flagNote"></p>
-<h4 class="form-subhead">予約内容</h4>
-<p class="group-note">何の集まりで、何名か</p>
+<h4 class="form-subhead">任意項目</h4>
 <div class="grid">
-<label>予約名称（催名）<span class="req">必須</span><input id="f_name" required placeholder="例：○○会 懇親会"></label>
-<div class="headcount-field"><label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label><button type="button" id="headcountApplyBtn">翌日以降の増減</button><span class="hint">押すと翌日以降の連日・同名・同会場予約の一覧が開き、反映する日を選べます（前日以前・別会場は変更しません）</span><div id="headcountPanel" class="hidden" aria-live="polite"></div></div>
+<label>～終了日（任意）<input type="date" id="f_end_date"><span class="hint">入れると期間内の各日に同じ予約を作成（最大31日）</span></label>
+<label>時間<input type="time" id="f_time"><span class="hint">開始時刻。未定なら空欄でOK</span></label>
 <label>内容<input id="f_content" placeholder="例：郷土料理コース"><span class="hint">コース名など、ひとことで</span></label>
 </div>
+</section>
+<section class="form-group">
 <h4 class="form-subhead">②変更情報</h4>
 <p class="group-note">何を何へ変更したか（任意）</p>
 <div class="grid">
 <label>変更項目<input id="f_change_item" placeholder="例：人数"><span class="hint">何を変更したか（任意）</span></label>
 <label>変更前<input id="f_change_from" placeholder="例：20名"></label>
 <label>変更後<input id="f_change_to" placeholder="例：25名"><span class="hint">例：人数 20名→25名</span></label>
-</div>
-<h4 class="form-subhead">③受付情報</h4>
-<p class="group-note">誰から受けた予約か</p>
-<div class="grid">
-<label>予約者<span class="req">必須</span><input id="f_booker" required placeholder="例：幹事の方のお名前"></label>
-<label>連絡先<span class="req">必須</span><input id="f_contact" required placeholder="例：090-0000-0000"></label>
-<label>受付日<span class="req">必須</span><input type="date" id="f_received_date" required><span class="hint">予約を受けた日</span></label>
-<label>最終受付日<span class="req">必須</span><input type="date" id="f_final_received_date" required><span class="hint">最後に受付・確認した日</span></label>
-<label>受付（担当）<span class="req">必須</span><input id="f_receiver" required placeholder="例：受付したスタッフ名"></label>
 </div>
 </section>
 <section class="form-group" id="cancelInfoGroup">
@@ -1765,7 +1762,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-4";
+const APP_VERSION="v2026.12.30-5";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
