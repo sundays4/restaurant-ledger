@@ -1689,7 +1689,6 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 <label>予約者<span class="req">必須</span><input id="f_booker" required placeholder="例：幹事の方のお名前"></label>
 <label>連絡先<span class="req">必須</span><input id="f_contact" required placeholder="例：090-0000-0000"></label>
 <label>受付日<span class="req">必須</span><input type="date" id="f_received_date" required><span class="hint">予約を受けた日</span></label>
-<label>最終受付日<span class="req">必須</span><input type="date" id="f_final_received_date" required><span class="hint">最後に受付・確認した日</span></label>
 <label>受付（担当）<span class="req">必須</span><input id="f_receiver" required placeholder="例：受付したスタッフ名"></label>
 </div>
 <p class="note hidden" id="f_periodNote"></p>
@@ -1703,8 +1702,9 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 </section>
 <section class="form-group">
 <h4 class="form-subhead">②変更情報</h4>
-<p class="group-note">何を何へ変更したか（任意）</p>
+<p class="group-note">最終受付日は必須。何を何へ変更したかは任意</p>
 <div class="grid">
+<label>最終受付日<span class="req">必須</span><input type="date" id="f_final_received_date" required><span class="hint">最後に受付・確認した日</span></label>
 <label>変更項目<input id="f_change_item" placeholder="例：人数"><span class="hint">何を変更したか（任意）</span></label>
 <label>変更前<input id="f_change_from" placeholder="例：20名"></label>
 <label>変更後<input id="f_change_to" placeholder="例：25名"><span class="hint">例：人数 20名→25名</span></label>
@@ -1762,7 +1762,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-5";
+const APP_VERSION="v2026.12.30-6";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
