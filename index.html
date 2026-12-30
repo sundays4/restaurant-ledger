@@ -1679,22 +1679,22 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 
 <dialog id="resDialog">
 <h2 id="resDialogTitle">予約</h2>
-<p class="form-lead">「基本」を入れて「保存」すれば登録できます。受書用項目は後からでも大丈夫です（受書画面で直接記入もできます）。<span class="req">必須</span> は必ず入れてください。</p>
+<p class="form-lead">「基本」を入れて「保存」すれば登録できます。受書用項目は後からでも大丈夫です（受書画面で直接記入もできます）。<span class="req">必須</span> は入れてほしい項目の表示です。空欄でも保存・変更できます。</p>
 <form id="resForm" method="dialog">
 <input type="hidden" id="f_id"><input type="hidden" id="f_version">
 <section class="form-group">
 <h3><span class="step">1</span>基本（必須項目）</h3>
-<p class="group-note">まず必須項目を入れてください</p>
+<p class="group-note">必須表示の項目も、空欄のまま保存・変更できます</p>
 <div class="grid">
-<label>日付（開始日）<span class="req">必須</span><input type="date" id="f_date" required></label>
+<label>日付（開始日）<span class="req">必須</span><input type="date" id="f_date"></label>
 <label>昼／夜<span class="req">必須</span><select id="f_slot"><option value="lunch">昼</option><option value="dinner">夜</option></select></label>
 <label>会場<span class="req">必須</span><select id="f_venue"></select></label>
-<label>予約名称（催名）<span class="req">必須</span><input id="f_name" required placeholder="例：○○会 懇親会"></label>
+<label>予約名称（催名）<span class="req">必須</span><input id="f_name" placeholder="例：○○会 懇親会"></label>
 <div class="headcount-field"><label>人数（合計のみ）<span class="req">必須</span><span class="unit-wrap"><input id="f_headcount" inputmode="numeric" placeholder="例：25"><span class="unit">名</span></span><span class="hint">合計の数字だけ（「10＋5」はNG）</span></label><button type="button" id="headcountApplyBtn">翌日以降の増減</button><span class="hint">押すと翌日以降の連日・同名・同会場予約の一覧が開き、反映する日を選べます（前日以前・別会場は変更しません）</span><div id="headcountPanel" class="hidden" aria-live="polite"></div></div>
-<label>予約者<span class="req">必須</span><input id="f_booker" required placeholder="例：幹事の方のお名前"></label>
-<label>連絡先<span class="req">必須</span><input id="f_contact" required placeholder="例：090-0000-0000"></label>
-<label>受付日<span class="req">必須</span><input type="date" id="f_received_date" required><span class="hint">予約を受けた日</span></label>
-<label>受付（担当）<span class="req">必須</span><input id="f_receiver" required placeholder="例：受付したスタッフ名"></label>
+<label>予約者<span class="req">必須</span><input id="f_booker" placeholder="例：幹事の方のお名前"></label>
+<label>連絡先<span class="req">必須</span><input id="f_contact" placeholder="例：090-0000-0000"></label>
+<label>受付日<span class="req">必須</span><input type="date" id="f_received_date"><span class="hint">予約を受けた日</span></label>
+<label>受付（担当）<span class="req">必須</span><input id="f_receiver" placeholder="例：受付したスタッフ名"></label>
 </div>
 <p class="note hidden" id="f_periodNote"></p>
 <p class="err hidden" id="f_flagNote"></p>
@@ -1707,9 +1707,9 @@ button.ukesho-alert-count[aria-expanded="true"]{background:#7f0000}
 </section>
 <section class="form-group">
 <h4 class="form-subhead">②変更情報</h4>
-<p class="group-note">最終受付日は必須。何を何へ変更したかは任意</p>
+<p class="group-note">最終受付日は必須表示（空欄でも保存可）。何を何へ変更したかは任意</p>
 <div class="grid">
-<label>最終受付日<span class="req">必須</span><input type="date" id="f_final_received_date" required><span class="hint">最後に受付・確認した日</span></label>
+<label>最終受付日<span class="req">必須</span><input type="date" id="f_final_received_date"><span class="hint">最後に受付・確認した日</span></label>
 <label>変更項目<input id="f_change_item" placeholder="例：人数"><span class="hint">何を変更したか（任意）</span></label>
 <label>変更前<input id="f_change_from" placeholder="例：20名"></label>
 <label>変更後<input id="f_change_to" placeholder="例：25名"><span class="hint">例：人数 20名→25名</span></label>
@@ -1768,7 +1768,7 @@ const CONFIG = {
 <script>
 "use strict";
 /* アプリのバージョン：更新時はここだけ上げる（形式 vYYYY.MM.DD-通し番号） */
-const APP_VERSION="v2026.12.30-9";
+const APP_VERSION="v2026.12.30-10";
 const VENUES=["会議室","A①","A②","A③","A④","A⑤","B","弁当","ケータリング"];
 const PHYSICAL_VENUES=["会議室","A①","A②","A③","A④","A⑤","B"];
 const MONTH_VENUES=[["ホール（宴会）A",["A①","A②","A③","A④","A⑤"]],["ホール（宴会）B",["B"]],["会議室",["会議室"]],["弁当",["弁当"]],["ケータリング",["ケータリング"]]];
@@ -1930,16 +1930,15 @@ async function saveFlag(date,slot,type){ /* type=nullで解除 */
     }
   }
 }
-async function releaseStopBandsOnSave(stops,rec){
-  /* 保存時に確認して予約STOPだけを解除する。stops=[{date,slot}]。
-     貸切はここでは扱わない（従来どおり保存不可）。
-     解除できたら true、キャンセルなら false（保存しない）。 */
-  if(!stops||!stops.length)return true;
+async function confirmBandEntry(bands,rec){
+  /* 予約STOP／貸切／CLOSEの枠へ予約を入れる前の確認。bands=[{date,slot,type}]。
+     OKなら帯はそのまま残して予約だけ保存する（帯を消すと他の予約まで
+     入れられるようになってしまうため）。キャンセルなら false（保存しない）。 */
+  if(!bands||!bands.length)return true;
   const slotLabel=s=>s==="lunch"?"昼":"夜";
-  const list=stops.map(f=>`${fmtDate(f.date)} ${slotLabel(f.slot)}`).join("、");
-  if(!confirm(`${list}は「予約STOP」です。\n予約STOPを解除して保存しますか？\n（キャンセルすると保存しません）`))return false;
-  for(const f of stops)await saveFlag(f.date,f.slot,null);
-  await addHistory("帯",`${list} 予約STOPを解除（予約保存時：${rec?rec.name:""}）`,rec?rec.id:null);
+  const list=bands.map(f=>`${fmtDate(f.date)} ${slotLabel(f.slot)}「${flagTypeLabel(f.type)}」`).join("、");
+  if(!confirm(`${list}です。\n本当に入れますか？\n（OKすると、帯はそのまま残して予約を保存します。キャンセルすると保存しません）`))return false;
+  await addHistory("帯",`${list}へ確認のうえ予約を登録（帯はそのまま：${rec?rec.name:""}）`,rec?rec.id:null);
   return true;
 }
 async function bulkImport(recs,flags,onProgress){
@@ -2197,17 +2196,16 @@ function periodProblems(dates,slot,venue,excludeId){
   return problems;
 }
 function periodSaveCheck(dates,slot,venue,excludeId){
-  /* 期間保存用：貸切・同一会場の重なりは保存不可（hard）。
-     予約STOPは保存時に確認してまとめて解除できるよう分けて返す。 */
-  const hard=[],stops=[];
+  /* 期間保存用：予約STOP／貸切／CLOSEは保存時にまとめて確認して入れられるよう
+     bands に分けて返す。同一会場の重なりだけ hard（保存不可）。 */
+  const hard=[],bands=[];
   for(const ds of dates){
     const flag=flagFor(ds,slot);
-    if(flag&&flag.type==="stop")stops.push({date:ds,slot});
-    else if(flag)hard.push(`${fmtDate(ds)}は「${flagTypeLabel(flag.type)}」`);
+    if(flag)bands.push({date:ds,slot,type:flag.type});
     const clash=reservations.find(x=>x.id!==excludeId&&x.status!=="cancelled"&&x.date===ds&&x.slot===slot&&x.venue===venue);
     if(clash)hard.push(`${fmtDate(ds)}は${venue}に既存予約「${clash.name}」`);
   }
-  return{hard,stops};
+  return{hard,bands};
 }
 /* ---------- リピート判定 ----------
    予約名称・予約者・連絡先（電話番号は数字のみ）の完全一致で、
@@ -2927,16 +2925,10 @@ function updateFlagNote(){
   const existing=reservations.find(x=>x.id===$("f_id").value);
   const sameSlot=existing&&existing.date===date&&existing.slot===slot;
   if(flag&&!sameSlot){
-    if(flag.type==="stop"){
-      /* 予約STOPは保存時に確認して解除できるので、保存ボタンは有効のままにする */
-      note.textContent=`${fmtDate(date)} ${slot==="lunch"?"昼":"夜"}は「予約STOP」です。保存すると、予約STOPを解除してよいか確認します。`;
-      note.classList.remove("hidden");
-      $("resSave").disabled=false;
-    }else{
-      note.textContent=`${fmtDate(date)} ${slot==="lunch"?"昼":"夜"}は「${flagTypeLabel(flag.type)}」のため、新しい予約は登録できません。日付か昼／夜を変えてください。`;
-      note.classList.remove("hidden");
-      $("resSave").disabled=true;
-    }
+    /* 予約STOP／貸切／CLOSEでも保存ボタンは有効。保存時に「本当に入れますか？」と確認する */
+    note.textContent=`${fmtDate(date)} ${slot==="lunch"?"昼":"夜"}は「${flagTypeLabel(flag.type)}」です。保存すると「本当に入れますか？」と確認します。`;
+    note.classList.remove("hidden");
+    $("resSave").disabled=false;
   }else{
     note.textContent=""; note.classList.add("hidden");
     $("resSave").disabled=false;
@@ -3056,7 +3048,10 @@ function collectForm(){
   }
   return{
     id:$("f_id").value||uid(),
-    date:$("f_date").value, slot:$("f_slot").value, venue:$("f_venue").value,
+    /* 日付が空欄のときだけ、元の予約の日付（新規は表示中の日）で保存する。
+       日付なしでは月間表・日別表に表示できないため。それ以外の必須表示項目は空欄のまま保存する */
+    date:$("f_date").value||(existingForUkesho?existingForUkesho.date:currentDay)||todayStr(),
+    slot:$("f_slot").value, venue:$("f_venue").value,
     time:$("f_time").value||null, name:$("f_name").value.trim(),
     headcount:hcRaw?parseInt(hcRaw,10):null, content:$("f_content").value.trim(),
     received_date:$("f_received_date").value||null, booker:$("f_booker").value.trim(),
@@ -3228,10 +3223,8 @@ function checkResRequired(){
   const required=[["f_date","日付"],["f_slot","昼／夜"],["f_venue","会場"],["f_name","予約名称（催名）"],["f_headcount","人数（合計のみ）"],["f_booker","予約者"],["f_contact","連絡先"],["f_received_date","受付日"],["f_final_received_date","最終受付日"],["f_receiver","受付（担当）"]];
   const missing=required.filter(([id])=>!$(id).value.trim());
   required.forEach(([id])=>markFieldErr(id,missing.some(m=>m[0]===id)));
-  if(missing.length){
-    $(missing[0][0]).focus();
-    throw new Error("必須項目が未入力です："+missing.map(m=>m[1]).join("、"));
-  }
+  /* 必須表示は残すが、空欄でも保存・変更を止めない。未入力は注意表示だけ */
+  return missing;
 }
 let hcPanelState=null;
 function hcShowPanel(html){
@@ -3295,14 +3288,8 @@ function onHeadcountApply(ev){
       /* 人数変更のついでにホール・昼夜まで変わる事故を防ぐ */
       hcPanelMessage("翌日以降の増減",`会場・昼夜が元の予約（${base.slot==="lunch"?"昼":"夜"}・${base.venue}）と違います。人数の反映では会場は変更しません。\n会場を変える場合は、先に「保存」してから、もう一度押してください。`);return;
     }
-    /* 必須不足もパネル内に出す（フォーム下部のエラーだけだと画面外で無反応に見える） */
-    const required=[["f_date","日付"],["f_slot","昼／夜"],["f_venue","会場"],["f_name","予約名称（催名）"],["f_headcount","人数（合計のみ）"],["f_booker","予約者"],["f_contact","連絡先"],["f_received_date","受付日"],["f_final_received_date","最終受付日"],["f_receiver","受付（担当）"]];
-    const missing=required.filter(([fid])=>!String($(fid).value??"").trim());
-    required.forEach(([fid])=>markFieldErr(fid,missing.some(m=>m[0]===fid)));
-    if(missing.length){
-      hcPanelMessage("翌日以降の増減","必須項目が未入力です："+missing.map(m=>m[1]).join("、")+"\n入力してから、もう一度押してください。");
-      return;
-    }
+    /* 必須表示の項目が空欄でも人数反映は止めない（人数そのものは下で確認する） */
+    checkResRequired();
     let rec;
     try{ rec=collectForm(); markFieldErr("f_headcount",false); }
     catch(e){ markFieldErr("f_headcount",true); hcPanelMessage("翌日以降の増減",e.message||String(e)); return; }
@@ -3389,13 +3376,7 @@ async function applyHeadcountChecked(){
       resultEl.textContent="人数が一覧を開いたときと変わっています。もう一度「翌日以降の増減」を押して開き直してください。";
       return;
     }
-    const flag=flagFor(rec.date,rec.slot);
-    if(flag&&rec.slot!==base.slot){
-      const label=flagTypeLabel(flag.type);
-      updateFlagNote();
-      resultEl.textContent=`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「${label}」のため登録できません。昼／夜を変えてください。`;
-      return;
-    }
+    /* 既存予約の人数変更は、予約STOP／貸切／CLOSEの枠でもそのまま反映できる */
     if(applyBtn){applyBtn.disabled=true;applyBtn.textContent="反映中…";}
     formBtns.forEach(b=>b.disabled=true);
     panelControls.forEach(el=>el.disabled=true);
@@ -3500,7 +3481,9 @@ async function onResSaveInner(){
   let busy=null;
   try{
     const isNew=!$("f_id").value;
-    checkResRequired();
+    const missingRequired=checkResRequired();
+    const missingNote=missingRequired.length?`（必須表示の未入力：${missingRequired.map(m=>m[1]).join("、")}）`:"";
+    if(missingRequired.length)$("resErr").textContent="必須表示の未入力がありますが、そのまま保存します："+missingRequired.map(m=>m[1]).join("、");
     let rec;
     try{ rec=collectForm(); markFieldErr("f_headcount",false); }
     catch(e){ markFieldErr("f_headcount",true); $("f_headcount").focus(); throw e; }
@@ -3520,12 +3503,12 @@ async function onResSaveInner(){
       if(check.hard.length){
         throw new Error("期間内に登録できない日があるため、1件も保存していません："+check.hard.join("／"));
       }
-      if(check.stops.length){
-        /* 予約STOPは確認してまとめて解除してから保存する。キャンセルなら保存しない */
-        const released=await releaseStopBandsOnSave(check.stops,rec);
-        if(!released){
-          $("resErr").textContent="予約STOPを解除しなかったため、保存していません。";
-          showToast("保存していません（予約STOPはそのままです）",true);
+      if(check.bands.length){
+        /* 予約STOP／貸切／CLOSEの日はまとめて「本当に入れますか？」と確認する。キャンセルなら保存しない */
+        const okBand=await confirmBandEntry(check.bands,rec);
+        if(!okBand){
+          $("resErr").textContent="確認でキャンセルしたため、保存していません。";
+          showToast("保存していません（帯はそのままです）",true);
           return;
         }
         updateFlagNote();
@@ -3548,7 +3531,7 @@ async function onResSaveInner(){
       await addHistory("予約追加",`予約追加（期間）：${fmtDate(rec.date)}〜${fmtDate(endDate)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}${rec.headcount?" "+rec.headcount+"名":""}（${dates.length}日間）${who?"（受付："+who+"）":""}`,rec.id);
       await loadAll();
       busy.ok("保存したッ！");
-      showToast(`${dates.length}日分の予約を保存したッ！`);
+      showToast(`${dates.length}日分の予約を保存したッ！`+missingNote);
       setTimeout(()=>{$("resDialog").close()},450);
       return;
     }
@@ -3565,9 +3548,9 @@ async function onResSaveInner(){
         const addDates=periodDates(addDays(origEnd,1),endDate).filter(ds=>!(group0&&reservations.some(x=>periodGroupOf(x)===group0&&x.date===ds&&x.slot===rec.slot)));
         const check=periodSaveCheck(addDates,rec.slot,rec.venue,rec.id);
         if(check.hard.length)throw new Error("期間内に登録できない日があるため、1件も保存していません："+check.hard.join("／"));
-        if(check.stops.length){
-          const released=await releaseStopBandsOnSave(check.stops,rec);
-          if(!released){$("resErr").textContent="予約STOPを解除しなかったため、保存していません。";showToast("保存していません（予約STOPはそのままです）",true);return;}
+        if(check.bands.length){
+          const okBand=await confirmBandEntry(check.bands,rec);
+          if(!okBand){$("resErr").textContent="確認でキャンセルしたため、保存していません。";showToast("保存していません（帯はそのままです）",true);return;}
           updateFlagNote();
         }
         busy=btnBusy(saveBtn,"保存中…");
@@ -3595,7 +3578,7 @@ async function onResSaveInner(){
         await addHistory("予約変更",`期間延長：${fmtDate(periodStart)}〜${fmtDate(endDate)} ${rec.slot==="lunch"?"昼":"夜"} ${rec.venue} ${rec.name}（${addDates.length}日分を追加）`,rec.id);
         await loadAll();
         busy.ok("保存したッ！");
-        showToast(`${addDates.length}日分の予約を追加したッ！`);
+        showToast(`${addDates.length}日分の予約を追加したッ！`+missingNote);
         setTimeout(()=>{$("resDialog").close()},450);
         return;
       }
@@ -3605,27 +3588,21 @@ async function onResSaveInner(){
       const existing=reservations.find(x=>x.id===rec.id);
       const slotChanged=!existing||existing.date!==rec.date||existing.slot!==rec.slot;
       if(flag&&slotChanged&&rec.status!=="cancelled"){
-        if(flag.type==="stop"){
-          /* 予約STOPは保存時に確認して解除できる。キャンセルなら保存しない */
-          const released=await releaseStopBandsOnSave([{date:rec.date,slot:rec.slot}],rec);
-          if(!released){
-            $("resErr").textContent="予約STOPを解除しなかったため、保存していません。";
-            showToast("保存していません（予約STOPはそのままです）",true);
-            return;
-          }
-          updateFlagNote();
-        }else{
-          /* 貸切は従来どおり保存不可 */
-          updateFlagNote();
-          throw new Error(`${fmtDate(rec.date)} ${rec.slot==="lunch"?"昼":"夜"}は「${flagTypeLabel(flag.type)}」のため登録できません。日付か昼／夜を変えてください。`);
+        /* 予約STOP／貸切／CLOSEでも「本当に入れますか？」の確認で入れられる。キャンセルなら保存しない */
+        const okBand=await confirmBandEntry([{date:rec.date,slot:rec.slot,type:flag.type}],rec);
+        if(!okBand){
+          $("resErr").textContent="確認でキャンセルしたため、保存していません。";
+          showToast("保存していません（帯はそのままです）",true);
+          return;
         }
+        updateFlagNote();
       }
     }
     busy=btnBusy(saveBtn,"保存中…");
     const ok=await persist(rec,isNew,parseInt($("f_version").value||"0",10),isNew?"予約追加":"予約変更");
     if(ok){
       busy.ok("保存したッ！");
-      showToast("保存したッ！");
+      showToast("保存したッ！"+missingNote);
       setTimeout(()=>{$("resDialog").close()},450);
     }else{
       busy.fail();
@@ -4756,7 +4733,7 @@ async function saveUkesho(){
       else if(k==="time"||k==="received_date")rec[k]=v||null;
       else rec[k]=v;
     });
-    if(!rec.date||!rec.name)throw new Error("ご予約日と催名は必須です。");
+    if(!rec.date)rec.date=r.date; /* 必須表示でも空欄で保存可。日付だけは空だと表示できないため元の日付を維持 */
     {const hcEl=$("ukeshoView").querySelector('[data-basic="headcount"]');
      if(hcEl&&hcEl.value.trim()&&(!/^\d+$/.test(hcEl.value.trim())||parseInt(hcEl.value,10)<=0))
        throw new Error("人数は1名以上の数字で入力してください。");}
@@ -5925,7 +5902,7 @@ function validateSnapshotData(d){
   if(!d||!Array.isArray(d.reservations)||!Array.isArray(d.day_flags))
     throw new Error("自動バックアップの内容が壊れているため、復元を中止しました");
   for(const r of d.reservations){
-    if(!r||!r.id||!r.date||!r.slot||!r.venue||!r.name)
+    if(!r||!r.id||!r.date)
       throw new Error("自動バックアップ内に不完全な予約があるため、復元を中止しました");
   }
   for(const f of d.day_flags){
